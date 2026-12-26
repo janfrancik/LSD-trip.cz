@@ -20,7 +20,7 @@ const rootDir = path.join(__dirname, '..');
 
 // Co všechno tvoří klienta: celá administrace plus sdílený modul času,
 // který se jí servíruje z src/.
-const SLEDOVANE = [
+export const SLEDOVANE = [
   path.join(rootDir, 'public', 'admin'),
   path.join(rootDir, 'src', 'cas.js'),
 ];
@@ -37,9 +37,9 @@ function projdi(cesta, zapis) {
   zapis(`${path.relative(rootDir, cesta)}:${udaje.size}:${Math.floor(udaje.mtimeMs)}`);
 }
 
-export function spocitejVerziKlienta() {
+export function spocitejVerziKlienta(sledovane = SLEDOVANE) {
   const otisk = crypto.createHash('sha256');
-  for (const cesta of SLEDOVANE) {
+  for (const cesta of sledovane) {
     try {
       projdi(cesta, (radek) => otisk.update(radek));
     } catch {

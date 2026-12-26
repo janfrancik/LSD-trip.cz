@@ -9,7 +9,10 @@
 
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -279,26 +282,42 @@ test('administrace pozná, že v záložce běží starý kód', async () => {
 
   assert.ok(verze, 'každá odpověď administrace nese otisk klientské části');
 
-  const { spocitejVerziKlienta } = await import('../src/verze.js');
+  const { spocitejVerziKlienta, SLEDOVANE } = await import('../src/verze.js');
   assert.equal(verze, spocitejVerziKlienta(), 'otisk odpovídá souborům administrace');
+  assert.ok(
+    SLEDOVANE.includes(path.join(rootDir, 'public', 'admin')),
+    'otisk hlídá celou administraci'
+  );
+});
 
-  // Když se klient změní, změní se i otisk - administrace pak nabídne
-  // načtení znovu. Přesně tohle chybělo, když audit v otevřené záložce
-  // ukazoval časy podle starých pravidel.
-  const soubor = path.join(rootDir, 'public', 'admin', 'assets', 'js', 'ui.js');
-  const puvodni = statSync(soubor);
+test('otisk klienta se změní se souborem a po jeho vrácení zas sedí', async () => {
+  const { spocitejVerziKlienta } = await import('../src/verze.js');
+  const koren = mkdtempSync(path.join(tmpdir(), 'lsd-verze-'));
   try {
-    utimesSync(soubor, puvodni.atime, new Date(puvodni.mtime.getTime() + 60_000));
+    const slozka = path.join(koren, 'assets', 'js');
+    const soubor = path.join(slozka, 'ui.js');
+    mkdirSync(slozka, { recursive: true });
+    writeFileSync(soubor, 'export {};\n');
+
+    // Celé sekundy: zlomky milisekund z disku se přes utimes přesně nevrátí.
+    const puvodni = new Date('2026-07-15T10:00:00Z');
+    const pozdejsi = new Date('2026-07-15T10:01:00Z');
+
+    utimesSync(soubor, puvodni, puvodni);
+    const verze = spocitejVerziKlienta([koren]);
+
+    utimesSync(soubor, pozdejsi, pozdejsi);
     assert.notEqual(
-      spocitejVerziKlienta(),
+      spocitejVerziKlienta([koren]),
       verze,
       'po změně souboru administrace se musí otisk změnit'
     );
-  } finally {
-    utimesSync(soubor, puvodni.atime, puvodni.mtime);
-  }
 
-  assert.equal(spocitejVerziKlienta(), verze, 'po vrácení souboru sedí otisk zas');
+    utimesSync(soubor, puvodni, puvodni);
+    assert.equal(spocitejVerziKlienta([koren]), verze, 'po vrácení souboru sedí otisk zas');
+  } finally {
+    rmSync(koren, { recursive: true, force: true });
+  }
 });
 
 test('veřejný web i administrace dostanou týž cas.js', async () => {
