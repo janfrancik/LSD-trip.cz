@@ -95,7 +95,8 @@ router.get(
                   AND (k.jen_admin = 0 OR ? = 'admin')
                   AND (k.role_filtr IS NULL OR k.role_filtr = '' OR FIND_IN_SET(?, k.role_filtr))
                   AND (
-                    NOT EXISTS (SELECT 1 FROM akceptace_testeri t WHERE t.verze_id = v.id)
+                    (v.testeri_vybrani = 0
+                     AND NOT EXISTS (SELECT 1 FROM akceptace_testeri t WHERE t.verze_id = v.id))
                     OR EXISTS (SELECT 1 FROM akceptace_testeri t
                                 WHERE t.verze_id = v.id AND t.uzivatel_id = ?)
                   )) AS ceka_na_me,
@@ -679,6 +680,11 @@ router.delete(
       );
     }
 
+    // Od téhle chvíle je výběr výslovný, i kdyby po odebrání nikdo nezbyl.
+    // Bez toho by prázdná tabulka znamenala zase výchozí výběr a odebraný
+    // člověk by se do seznamu vrátil.
+    await pool.query('UPDATE akceptace_verze SET testeri_vybrani = 1 WHERE id = ?', [verzeId]);
+
     await zapisAudit({
       req,
       akce: 'akceptace_tester_odebran',
@@ -693,7 +699,11 @@ router.delete(
       ok: true,
       testeri: po.testeri,
       vychozi: po.vychozi,
-      zprava: `${odebirany.jmeno} už verzi netestuje. Zapsané výsledky zůstávají v historii.`,
+      zprava:
+        `${odebirany.jmeno} už verzi netestuje. Zapsané výsledky zůstávají v historii.` +
+        (po.testeri.length
+          ? ''
+          : ' Verzi teď netestuje nikdo — koho čekat, vyber v „Kdo testuje“.'),
     });
   })
 );
@@ -721,6 +731,12 @@ router.put(
     const platni = moznosti.map((m) => m.id);
 
     await pool.query('DELETE FROM akceptace_testeri WHERE verze_id = ?', [verzeId]);
+    // Prázdný seznam přes „Kdo testuje" je výslovné zrušení výběru - tím se
+    // verze vrací k výchozímu "testují všichni, kdo na to mají právo".
+    await pool.query('UPDATE akceptace_verze SET testeri_vybrani = ? WHERE id = ?', [
+      platni.length ? 1 : 0,
+      verzeId,
+    ]);
     for (const id of platni) {
       await pool.query(
         'INSERT INTO akceptace_testeri (verze_id, uzivatel_id, prirazeno_id) VALUES (?, ?, ?)',

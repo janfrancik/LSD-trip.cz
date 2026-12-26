@@ -103,6 +103,59 @@ test('odebraný tester přestane blokovat schválení, výsledky mu zůstanou', 
   assert.equal(vysledky.length, 1, 'zapsané výsledky se nesmí ztratit');
 });
 
+test('odebrání posledního vybraného testera se samo nezruší', async () => {
+  await naimportuj(await zadani([{ kod: 'ukol-a', nazev: 'Úkol A' }]));
+  const sef = await prihlas('admin');
+  await prihlas('provoz', 'katrina@example.invalid', 'Katřina Fojtová');
+
+  const [[katrina]] = await pool.query('SELECT id FROM uzivatele WHERE email = ?', [
+    'katrina@example.invalid',
+  ]);
+
+  // Výslovný výběr jediného člověka. Dokud se "kdo testuje" poznávalo podle
+  // toho, jestli v tabulce nějaký řádek je, odebrání posledního testera
+  // znamenalo prázdnou tabulku - a tím zase výchozí výběr, ve kterém byl
+  // odebraný člověk zpátky, a s ním i všichni ostatní.
+  const vyber = await sef.put('/api/admin/akceptace/verze/zkouska/testeri', {
+    uzivatele: [katrina.id],
+  });
+  assert.equal(vyber.status, 200);
+
+  const odebrani = await sef.del(`/api/admin/akceptace/verze/zkouska/testeri/${katrina.id}`);
+  assert.equal(odebrani.status, 200);
+  assert.deepEqual(odebrani.data.testeri, [], 'odebráním posledního nesmí nikdo přibýt');
+  assert.equal(odebrani.data.vychozi, false, 'prázdný výběr je výslovný, ne výchozí');
+
+  const znovu = await sef.get('/api/admin/akceptace/verze/zkouska/testeri');
+  assert.deepEqual(znovu.data.testeri, [], 'ani po znovunačtení se nesmí vrátit');
+  assert.equal(znovu.data.vychozi, false);
+
+  const detail = await sef.get('/api/admin/akceptace/verze/zkouska');
+  assert.ok(
+    !detail.data.duvody_proti_schvaleni.some((d) => d.includes('Katřina')),
+    'odebraný člověk nesmí blokovat schválení'
+  );
+});
+
+test('zrušení výběru v „Kdo testuje“ vrátí výchozí seznam', async () => {
+  await naimportuj(await zadani([{ kod: 'ukol-a', nazev: 'Úkol A' }]));
+  const sef = await prihlas('admin');
+  await prihlas('provoz', 'katrina@example.invalid', 'Katřina Fojtová');
+
+  const [[katrina]] = await pool.query('SELECT id FROM uzivatele WHERE email = ?', [
+    'katrina@example.invalid',
+  ]);
+  await sef.put('/api/admin/akceptace/verze/zkouska/testeri', { uzivatele: [katrina.id] });
+  await sef.del(`/api/admin/akceptace/verze/zkouska/testeri/${katrina.id}`);
+
+  // Prázdný seznam poslaný přes "Kdo testuje" je něco jiného než odebrání:
+  // výslovně ruší výběr, takže verzi zase testují všichni, kdo na to mají právo.
+  const zruseni = await sef.put('/api/admin/akceptace/verze/zkouska/testeri', { uzivatele: [] });
+  assert.equal(zruseni.status, 200);
+  assert.equal(zruseni.data.vychozi, true);
+  assert.equal(zruseni.data.testeri.length, 2, 've výchozím výběru jsou zase oba');
+});
+
 test('odebrání se zapíše do auditu', async () => {
   await naimportuj(await zadani([{ kod: 'ukol-a', nazev: 'Úkol A' }]));
   const sef = await prihlas('admin');

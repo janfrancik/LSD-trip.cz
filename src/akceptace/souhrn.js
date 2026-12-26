@@ -81,7 +81,16 @@ export async function testeriVerze(verzeId) {
       ORDER BY u.jmeno`,
     [verzeId]
   );
-  if (prirazeni.length) return { testeri: prirazeni, vychozi: false };
+  // Prázdný seznam ještě neznamená výchozí výběr. Když se odebere poslední
+  // tester, nebo když vybraný člověk mezitím přestal být aktivní, musí zůstat
+  // prázdno - jinak by se výběr sám zrušil a čekalo by se zase na všechny.
+  const [[verze]] = await pool.query(
+    'SELECT testeri_vybrani FROM akceptace_verze WHERE id = ?',
+    [verzeId]
+  );
+  if (prirazeni.length || verze?.testeri_vybrani) {
+    return { testeri: prirazeni, vychozi: false };
+  }
 
   const [vychozi] = await pool.query(
     `SELECT id, jmeno, email, role FROM uzivatele
@@ -274,7 +283,8 @@ export async function pocetKOtestovani(uzivatel) {
         AND (u.jen_admin = 0 OR ? = 'admin')
         AND (u.role_filtr IS NULL OR u.role_filtr = '' OR FIND_IN_SET(?, u.role_filtr))
         AND (
-          NOT EXISTS (SELECT 1 FROM akceptace_testeri t WHERE t.verze_id = v.id)
+          (v.testeri_vybrani = 0
+           AND NOT EXISTS (SELECT 1 FROM akceptace_testeri t WHERE t.verze_id = v.id))
           OR EXISTS (SELECT 1 FROM akceptace_testeri t
                       WHERE t.verze_id = v.id AND t.uzivatel_id = ?)
         )`,

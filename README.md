@@ -449,7 +449,10 @@ Jak to funguje:
    stav přihlášeného člověka — to, že úkol zkusil někdo jiný, nikoho jiného nezbavuje
    povinnosti zkusit ho taky.
 5. Kdo verzi testuje, vybírá admin tlačítkem „Kdo testuje“. Bez výběru platí výchozí stav:
-   všichni s rolí `tester`, `provoz` nebo `admin`. Úkol může být omezený na role
+   všichni s rolí `tester`, `provoz` nebo `admin`. Jednotlivce odebere tlačítko
+   „Odebrat … z testování“ u překážky; tím se výchozí výběr zhmotní a dál platí
+   výslovně, i kdyby nakonec nezůstal nikdo (`akceptace_verze.testeri_vybrani`).
+   Zpátky k výchozímu stavu se dá jen přes „Kdo testuje“ s prázdným výběrem. Úkol může být omezený na role
    (`role: provoz` v YAML) nebo jen pro admina (`jen_admin: true`) — ostatním se neukáže.
 6. Provoz a admin mají navíc záložku **Přehled testerů**: tabulka úkoly × testeři
    (✓ funguje, ✕ nefunguje, ? nejasné zadání, ↻ k přetestování, · neotestováno, – netýká se),
