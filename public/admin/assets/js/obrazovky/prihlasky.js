@@ -270,7 +270,9 @@ async function karta(koren, id) {
                  <p class="sekce__napoveda">Smaže osobní údaje, přihlášky zůstanou kvůli účetnictví. Nedá se vrátit.</p>`
               : ''}
           ${p.zprava ? `<p class="sekce__udaj" style="margin-top:14px">
-            <span class="text-faint">Vzkaz od zákazníka:</span><br />${esc(p.zprava)}</p>` : ''}
+            <span class="text-faint">${p.zdroj === 'telefon'
+              // U přihlášky po telefonu to psala obsluha, ne zákazník.
+              ? 'Zapsáno po telefonu:' : 'Vzkaz od zákazníka:'}</span><br />${esc(p.zprava)}</p>` : ''}
         `)}
 
         ${sekce('Peníze', 'Platby zatím vede provoz ručně — brána přijde ve fázi 4.', `

@@ -46,6 +46,21 @@ export const schemaSeznam = z.object({
   razeni: z.string().trim().max(60).optional(),
 });
 
+// Schéma pro PATCH, kde klient posílá jen to, co mění.
+//
+// `schema.partial()` samo nestačí: zod 4 u chybějícího klíče pořád uplatní
+// `.default()`, takže PATCH s jedním polem zapíše výchozí hodnoty i do všech
+// ostatních. Na termínech to vynulovalo kapacitu pokaždé, když se zrušený
+// termín otevřel znovu. Výchozí hodnoty proto pro úpravu sundáme - chybějící
+// klíč pak zůstane `undefined` a volající ho přeskočí.
+export function schemaProUpravu(schema) {
+  const bezVychozich = {};
+  for (const [klic, pole] of Object.entries(schema.shape)) {
+    bezVychozich[klic] = pole?.def?.type === 'default' ? pole.unwrap() : pole;
+  }
+  return z.object(bezVychozich).partial();
+}
+
 // Zvaliduje data a při chybě vyhodí ChybaApi s detaily po polích.
 export function zvaliduj(schema, data) {
   const vysledek = schema.safeParse(data);

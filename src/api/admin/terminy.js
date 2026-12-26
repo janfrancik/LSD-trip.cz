@@ -18,7 +18,7 @@ import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
-import { zvaliduj, schemaSeznam } from '../../validace.js';
+import { zvaliduj, schemaSeznam, schemaProUpravu } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { isoDatum, datumyVRozsahu, pocetDni } from '../../cas.js';
@@ -86,7 +86,7 @@ const schemaTermin = z.object({
 
 // PATCH posílá jen to, co se změnilo. `stav` se dá přepnout, ale zrušení ne -
 // to má vlastní cestu, protože bez důvodu se rušit nemá.
-const schemaUprava = schemaTermin.partial().extend({
+const schemaUprava = schemaProUpravu(schemaTermin).extend({
   stav: z.enum(['otevreno', 'plno', 'probehlo'], {
     error: 'Zrušení termínu má vlastní tlačítko — je k němu potřeba důvod.',
   }).optional(),

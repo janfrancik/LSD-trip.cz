@@ -39,9 +39,30 @@ function jeSchranka(rezim) {
 // přitom je to stav, kdy lidem nedochází potvrzení přihlášky.
 function upozorneniNaRezim(data) {
   const neodeslane = data.pocty?.neodeslano ?? 0;
+  const pruhy = [];
+
+  // V testovacích režimech stojí u každého e-mailu adresa zákazníka a štítek
+  // "odesláno" - bez tohohle pruhu to čte jako "odešlo mu to". Že se příjemce
+  // přepsal, je vidět až v detailu na řádku "Doopravdy odesláno na".
+  if (data.rezim === 'test' || data.rezim === 'schranka') {
+    pruhy.push(`
+      <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
+        <strong>Testovací prostředí — zákazníkům odsud nic nechodí.</strong>
+        <div class="text-faint" style="margin-top:4px">
+          ${data.rezim === 'test'
+            ? 'U e-mailu je napsané, komu by patřil, ale odchází na testovací ' +
+              'adresu. V detailu to je vidět na řádcích „Komu“ a „Doopravdy ' +
+              'odesláno na“.'
+            : 'E-maily se jen ukládají sem do schránky a neodcházejí vůbec. ' +
+              'U e-mailu je napsané, komu by patřil.'}
+          Kdyby přesto někdy došel e-mail skutečnému zákazníkovi, je to chyba —
+          dejte vědět hned.
+        </div>
+      </div>`);
+  }
 
   if (data.rezim === 'jen_provoz') {
-    return `
+    pruhy.push(`
       <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
         <strong>Zákazníkům se neposílá — jen upozornění provozu.</strong>
         <div class="text-faint" style="margin-top:4px">
@@ -53,24 +74,24 @@ function upozorneniNaRezim(data) {
           Ozvěte se jim telefonem. Až bude doména ověřená a přepne se režim,
           dají se neodeslané rozeslat hromadně.
         </div>
-      </div>`;
+      </div>`);
   }
 
   if (data.rezim === 'vypnuto') {
-    return `
+    pruhy.push(`
       <div class="panel panel--tesny" style="border-left:3px solid var(--chyba);margin-bottom:14px">
         <strong>Odesílání e-mailů je vypnuté — nechodí nic.</strong>
         <div class="text-faint" style="margin-top:4px">
           Ani zákazníkům, ani vám. O nových přihláškách a poptávkách se dozvíte
           jen tady v administraci.${neodeslane ? ` Neodeslaných čeká ${neodeslane}.` : ''}
         </div>
-      </div>`;
+      </div>`);
   }
 
   // Režim umí odeslat a něco tu leží z dřívějška - tohle je ta chvíle, kdy
   // se to má rozeslat.
   if (data.muze_zakaznikovi && neodeslane) {
-    return `
+    pruhy.push(`
       <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
         <strong>${neodeslane} ${sklon(
           neodeslane,
@@ -85,10 +106,10 @@ function upozorneniNaRezim(data) {
         <button type="button" class="btn btn--obrys btn--maly" data-hromadne>
           Rozeslat neodeslané…
         </button>
-      </div>`;
+      </div>`);
   }
 
-  return '';
+  return pruhy.join('');
 }
 
 // ------------------------------------------------------------------ seznam

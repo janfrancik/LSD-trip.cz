@@ -11,7 +11,7 @@ import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
-import { zvaliduj, schemaSeznam } from '../../validace.js';
+import { zvaliduj, schemaSeznam, schemaProUpravu } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { prosit as prositSoubor } from './soubory.js';
@@ -68,7 +68,7 @@ const schemaProdukt = z.object({
 });
 
 // PATCH posílá jen to, co se změnilo.
-const schemaUprava = schemaProdukt.partial();
+const schemaUprava = schemaProUpravu(schemaProdukt);
 
 // Dvojí kontrola, kterou zod sám neumí: jedno pole závisí na druhém.
 function zkontrolujSouvislosti(data) {

@@ -333,7 +333,7 @@ test('zrušený termín jde zase otevřít a důvod zmizí', async () => {
   const klient = await prihlas();
   const kurz = await zalozKurz(klient);
   const { data: termin } = await klient.post('/api/admin/terminy', {
-    produkt_id: kurz.id, datum: zaDni(20),
+    produkt_id: kurz.id, datum: zaDni(20), kapacita_mist: 6, viditelny: false,
   });
   await klient.post(`/api/admin/terminy/${termin.id}/zrusit`, { duvod: 'Nepřeje počasí.' });
 
@@ -341,6 +341,25 @@ test('zrušený termín jde zase otevřít a důvod zmizí', async () => {
   assert.equal(znovu.data.stav, 'otevreno');
   assert.equal(znovu.data.zruseno_duvod, null, 'u živého termínu nesmí svítit důvod zrušení');
   assert.equal(znovu.data.zruseno_at, null);
+
+  // Otevřít znovu posílá jen `stav`. Dokud se na úpravu používalo schéma
+  // s `.default()`, zapsala se u všech ostatních polí výchozí hodnota -
+  // kapacita spadla na 0 a termín se tiše stal neomezeným.
+  assert.equal(znovu.data.kapacita_mist, 6, 'otevření znovu nesmí přepsat kapacitu');
+  assert.equal(znovu.data.viditelny, 0, 'otevření znovu nesmí termín vystrčit na web');
+});
+
+test('úprava nepřepíše pole, která klient neposlal', async () => {
+  const klient = await prihlas();
+  const kurz = await zalozKurz(klient);
+  const { data: termin } = await klient.post('/api/admin/terminy', {
+    produkt_id: kurz.id, datum: zaDni(21), kapacita_mist: 8, viditelny: false,
+  });
+
+  const po = await klient.patch(`/api/admin/terminy/${termin.id}`, { nazev_prepis: 'Jarní běh' });
+  assert.equal(po.data.nazev_prepis, 'Jarní běh');
+  assert.equal(po.data.kapacita_mist, 8, 'kapacita se nesmí vynulovat');
+  assert.equal(po.data.viditelny, 0, 'viditelnost se nesmí sama zapnout');
 });
 
 test('zrušit se přes běžnou úpravu nedá', async () => {

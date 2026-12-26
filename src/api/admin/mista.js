@@ -12,7 +12,7 @@ import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
-import { zvaliduj } from '../../validace.js';
+import { zvaliduj, schemaProUpravu } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 
@@ -36,7 +36,7 @@ const schemaMisto = z.object({
   aktivni: z.coerce.boolean().default(true),
 });
 
-const schemaUprava = schemaMisto.partial();
+const schemaUprava = schemaProUpravu(schemaMisto);
 
 const UPRAVITELNE = ['nazev', 'adresa', 'gps_lat', 'gps_lon', 'poznamka', 'aktivni'];
 
