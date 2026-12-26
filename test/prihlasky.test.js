@@ -678,7 +678,10 @@ test('zkrácený odkaz na přihlášku neposílá zákazníka mezi kurzy', async
 
     const html = await odpoved.text();
     assert.doesNotMatch(html, /Takový kurz tu není/, cesta);
-    assert.match(html, /odkaz/i, `${cesta}: stránka má mluvit o odkazu z e-mailu`);
+    // Zadání pro testery (docs/akceptace/kurzy-1.yml, úkol web-stav-prihlasky)
+    // slibuje přesně tenhle nadpis - ať se text stránky a zadání nerozejdou.
+    assert.match(html, /Tenhle odkaz přihlášku neotevře/, cesta);
+    assert.match(html, /e-mailu/, `${cesta}: stránka má poslat člověka zpátky k e-mailu`);
   }
 });
 

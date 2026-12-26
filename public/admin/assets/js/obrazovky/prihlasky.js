@@ -224,10 +224,11 @@ async function karta(koren, id) {
           </div>
           ${p.stav === 'storno' && p.storno_duvod
             ? `<p class="karta-hlavicka__duvod">Důvod storna: ${esc(p.storno_duvod)}</p>` : ''}
-          ${p.termin_stav === 'zruseno'
+          ${p.termin_stav === 'zruseno' && p.stav !== 'storno'
             // Zrušený termín byl vidět jen na kartě termínu. Přihláška se dál
             // tvářila jako platná, i když zákazníkovi už odešel e-mail, že se
-            // termín nekoná.
+            // termín nekoná. U stornované přihlášky se ale náhradní termín
+            // nedomlouvá - tam by ta výzva byla vedle.
             ? `<p class="karta-hlavicka__duvod" style="color:var(--varovani)">
                  Termín je zrušený${p.termin_zruseno_duvod
                    ? ` — ${esc(p.termin_zruseno_duvod)}` : ''}.

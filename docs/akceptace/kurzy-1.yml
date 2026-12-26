@@ -183,12 +183,17 @@ ukoly:
       3. Klikněte na Potvrdit. V dialogu nechte zapnuté „Poslat zákazníkovi
          e-mail“ a potvrďte.
       4. Potom klikněte na Zaplaceno, ale přepínač e-mailu **vypněte**.
+         Tím se žádný e-mail o platbě neodešle — zkouší se právě ten vypínač.
       5. Otevřete E-maily (Testovací schránka).
     vysledek: |
-      Stav přihlášky se mění na potvrzená a pak zaplacená. Ve schránce je
-      e-mail o potvrzení, ale **ne** o zaplacení — poslal se jen ten, u kterého
-      jste přepínač nechali zapnutý. V kartě přihlášky dole je seznam
-      odeslaných e-mailů.
+      Stav přihlášky se mění na potvrzená a pak zaplacená. Ve schránce přibyl
+      e-mail o potvrzení. E-mail o zaplacení tam **není a nemá být** — vypnula
+      jste ho v kroku 4. Stejně tak není v seznamu e-mailů dole na kartě
+      přihlášky, kde zůstane jen potvrzení.
+
+      Do vaší skutečné schránky nepřijde nic ani u toho potvrzení: na testu se
+      příjemce přepisuje na testovací adresu. Vidíte to v detailu e-mailu na
+      řádcích „Komu“ a „Doopravdy odesláno na“.
 
   - kod: prihlaska-storno
     nazev: Storno přihlášky uvolní místo
@@ -258,7 +263,10 @@ ukoly:
       Termín je zrušený, na webu se přestane nabízet a je u něj vidět důvod.
       Napíše se, kolik přihlášek na něm zůstalo a kolika lidem odešel e-mail.
       **Přihláška zůstává** — nikdo ji neruší za vás, přesun domlouváte sama.
-      Po „Otevřít znovu“ se termín zase nabízí a důvod zrušení zmizí.
+
+      Na kartě té přihlášky je nahoře žlutě „Termín je zrušený“ i s důvodem,
+      který jste napsala. Totéž uvidí zákazník na svém odkazu z e-mailu.
+      Po „Otevřít znovu“ se termín zase nabízí a upozornění zmizí.
 
   - kod: kapacita-plno
     nazev: Plný termín už nikoho nepustí
@@ -297,13 +305,16 @@ ukoly:
     postup: |
       1. Po odeslané přihlášce klepněte na „Zobrazit přihlášku“ (nebo použijte
          odkaz z e-mailu v Testovací schránce).
-      2. Nechte si stránku poslat sobě a otevřete ji znovu později.
+      2. Adresu stránky si zkopírujte stranou a otevřete ji znovu o kus
+         později — třeba v jiné záložce nebo na telefonu.
       3. Zkuste z adresy smazat část za otazníkem a stránku načíst.
       4. Požádejte provoz, ať přihlášku potvrdí, a stránku obnovte.
     vysledek: |
       Na stránce je číslo přihlášky, termín, místo, počet osob, cena a stav.
-      Bez části adresy za otazníkem se stránka neotevře — ukáže se „Takový kurz
-      tu není“. Po potvrzení se stav na stránce změní.
+      Ze zkopírované adresy se otevře znovu a vypadá stejně.
+      Bez části adresy za otazníkem se nic neotevře — ukáže se stránka
+      „Tenhle odkaz přihlášku neotevře“ s radou vrátit se k e-mailu.
+      Po potvrzení se stav na stránce změní.
 
   - kod: web-limity
     nazev: Účastník mimo limit projde, ale je o tom vědět

@@ -32,6 +32,20 @@ function pripravKopii() {
   return koren;
 }
 
+// Soubory .js ve složce; s `doHloubky` i ve všech podsložkách.
+function vypisJs(adresar, doHloubky = false) {
+  const nalezene = [];
+  for (const polozka of readdirSync(adresar, { withFileTypes: true })) {
+    const cesta = path.join(adresar, polozka.name);
+    if (polozka.isDirectory()) {
+      if (doHloubky) nalezene.push(...vypisJs(cesta, true));
+    } else if (polozka.name.endsWith('.js')) {
+      nalezene.push(cesta);
+    }
+  }
+  return nalezene;
+}
+
 test('stránkování vykreslí druhou stranu, ne výjimku', async () => {
   const koren = pripravKopii();
   try {
@@ -57,29 +71,36 @@ test('co modul posílá dál, si nejdřív naimportuje', () => {
   // `export { x } from './y.js'` je v pořádku, dokud soubor sám `x` nepoužije.
   // Jakmile ho použije, musí ho mít i naimportovaný - jinak je to chyba, která
   // se ukáže až za běhu a jen na některých datech.
-  const adresare = [zdrojJs, path.join(zdrojJs, 'obrazovky'), path.join(rootDir, 'public', 'assets', 'js')];
+  // Administrace, veřejný web i server - na serveru by taková chyba shodila
+  // rovnou požadavek, takže se nehlídá jen tam, kde se to stalo.
+  const soubory = [
+    ...vypisJs(zdrojJs),
+    ...vypisJs(path.join(zdrojJs, 'obrazovky')),
+    ...vypisJs(path.join(rootDir, 'public', 'assets', 'js')),
+    ...vypisJs(path.join(rootDir, 'src'), true),
+  ];
 
-  for (const adresar of adresare) {
-    for (const soubor of readdirSync(adresar).filter((f) => f.endsWith('.js'))) {
-      const cesta = path.join(adresar, soubor);
-      const obsah = readFileSync(cesta, 'utf8');
+  assert.ok(soubory.length > 40, 'moduly se nenašly — změnila se struktura složek?');
 
-      for (const blok of obsah.matchAll(/export\s*\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g)) {
-        const zbytek = obsah.slice(0, blok.index) + obsah.slice(blok.index + blok[0].length);
+  for (const cesta of soubory) {
+    const soubor = path.relative(rootDir, cesta);
+    const obsah = readFileSync(cesta, 'utf8');
 
-        for (const kus of blok[1].split(',')) {
-          // `a as b` posílá ven jméno b, ale v souboru nezakládá ani jedno.
-          const jmeno = kus.trim().split(/\s+as\s+/)[0].trim();
-          if (!jmeno) continue;
+    for (const blok of obsah.matchAll(/export\s*\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g)) {
+      const zbytek = obsah.slice(0, blok.index) + obsah.slice(blok.index + blok[0].length);
 
-          const pouziva = new RegExp(`(?<![\\w$.])${jmeno}\\s*\\(`).test(zbytek);
-          assert.ok(
-            !pouziva,
-            `${soubor} volá ${jmeno}(), ale jen ho posílá dál přes "export … from" — ` +
-              'takový zápis jméno v souboru nezaloží a za běhu spadne na ' +
-              `"${jmeno} is not defined". Naimportuj ho a reexportuj zvlášť.`
-          );
-        }
+      for (const kus of blok[1].split(',')) {
+        // `a as b` posílá ven jméno b, ale v souboru nezakládá ani jedno.
+        const jmeno = kus.trim().split(/\s+as\s+/)[0].trim();
+        if (!jmeno) continue;
+
+        const pouziva = new RegExp(`(?<![\\w$.])${jmeno}\\s*\\(`).test(zbytek);
+        assert.ok(
+          !pouziva,
+          `${soubor} volá ${jmeno}(), ale jen ho posílá dál přes "export … from" — ` +
+            'takový zápis jméno v souboru nezaloží a za běhu spadne na ' +
+            `"${jmeno} is not defined". Naimportuj ho a reexportuj zvlášť.`
+        );
       }
     }
   }
