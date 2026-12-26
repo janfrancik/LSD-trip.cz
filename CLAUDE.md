@@ -62,7 +62,11 @@ Na tomhle spadl start testu po přepnutí na `EMAIL_REZIM=schranka`: validace si
 
 ## Nasazení
 
-- Vyvíjí se ve větvi `test`. **Do `main` nic bez výslovného souhlasu majitele repozitáře.**
+- Vyvíjí se ve větvi `test`. Když deploy na test projde, **sluč rovnou do `main`**
+  (`git push origin test:main`) a ověř produkci — na svolení se neptej. Platí od
+  26. 12. 2026, dokud neběží ostrá doména www.lsd-trip.cz: produkce na lsd.francik.eu
+  zatím nemá skutečné zákazníky. Až se ostrá doména spustí, pravidlo padá a merge
+  se zase schvaluje.
 - Deploy čeká, až kontejner nahlásí `healthy`; když ne, selže a vypíše log. `docker compose up -d`
   sám o sobě neznamená, že aplikace běží.
 - Soubor `.env` na serveru vytváří člověk; workflow ho nikdy nepřepisuje.

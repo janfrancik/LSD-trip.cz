@@ -325,7 +325,11 @@ stáhne nová verze.
 ## Nasazení
 
 **Vyvíjí se ve větvi `test`.** Do `main` se nic nepíše přímo — jen se do něj slučuje
-ověřený `test` (`git merge --ff-only test`), a to až po schválení.
+ověřený `test` (`git push origin test:main`, tedy fast-forward).
+
+Dokud neběží ostrá doména `www.lsd-trip.cz`, slučuje se hned po zeleném deployi na test,
+bez zvláštního schvalování: produkce na `lsd.francik.eu` zatím nemá skutečné zákazníky.
+Po spuštění ostré domény se merge zase schvaluje.
 
 Produkce i test běží v Dockeru na VPS za Caddy reverse proxy v externí síti `web`.
 Kontejnery nejsou publikované na hostitele, Caddy na ně míří přes `reverse_proxy <kontejner>:3000`.
