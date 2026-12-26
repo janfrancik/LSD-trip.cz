@@ -224,6 +224,15 @@ async function karta(koren, id) {
           </div>
           ${p.stav === 'storno' && p.storno_duvod
             ? `<p class="karta-hlavicka__duvod">Důvod storna: ${esc(p.storno_duvod)}</p>` : ''}
+          ${p.termin_stav === 'zruseno'
+            // Zrušený termín byl vidět jen na kartě termínu. Přihláška se dál
+            // tvářila jako platná, i když zákazníkovi už odešel e-mail, že se
+            // termín nekoná.
+            ? `<p class="karta-hlavicka__duvod" style="color:var(--varovani)">
+                 Termín je zrušený${p.termin_zruseno_duvod
+                   ? ` — ${esc(p.termin_zruseno_duvod)}` : ''}.
+                 Domluvte se se zákazníkem na náhradním.
+               </p>` : ''}
           ${mimoLimit
             ? `<p class="karta-hlavicka__duvod" style="color:var(--varovani)">
                  ${mimoLimit} ${sklon(mimoLimit, 'účastník je', 'účastníci jsou', 'účastníků je')} mimo limit kurzu — viz níž.
@@ -365,15 +374,25 @@ function vykresliUcastniky(koren, muze) {
       <div class="polozka${u.varovani.length ? ' polozka--pozor' : ''}">
         ${u.varovani.length
           ? `<p class="fotka__chybi-popis">Mimo limit: ${esc(u.varovani.join('; '))}</p>` : ''}
-        <input class="pole" type="text" data-u="${i}" data-klic="jmeno" value="${esc(u.jmeno)}"
-               placeholder="Jméno a příjmení" aria-label="Jméno účastníka ${i + 1}" ${muze ? '' : 'readonly'} />
+        <div class="pole-skupina">
+          <label class="pole-skupina__popisek" for="ucastnik-${i}-jmeno">Jméno a příjmení</label>
+          <input class="pole" type="text" id="ucastnik-${i}-jmeno" data-u="${i}" data-klic="jmeno"
+                 value="${esc(u.jmeno)}" placeholder="Jméno a příjmení" ${muze ? '' : 'readonly'} />
+        </div>
         <div class="mrizka mrizka--2">
-          <input class="pole" type="date" data-u="${i}" data-klic="datum_narozeni"
-                 value="${esc(u.datum_narozeni ? String(u.datum_narozeni).slice(0, 10) : '')}"
-                 aria-label="Datum narození účastníka ${i + 1}" ${muze ? '' : 'readonly'} />
-          <input class="pole" type="number" data-u="${i}" data-klic="vaha_kg" min="20" max="300"
-                 value="${esc(u.vaha_kg ?? '')}" placeholder="kg"
-                 aria-label="Hmotnost účastníka ${i + 1}" ${muze ? '' : 'readonly'} />
+          <div class="pole-skupina">
+            <label class="pole-skupina__popisek" for="ucastnik-${i}-narozeni">Datum narození</label>
+            <input class="pole" type="date" id="ucastnik-${i}-narozeni"
+                   data-u="${i}" data-klic="datum_narozeni"
+                   value="${esc(u.datum_narozeni ? String(u.datum_narozeni).slice(0, 10) : '')}"
+                   ${muze ? '' : 'readonly'} />
+          </div>
+          <div class="pole-skupina">
+            <label class="pole-skupina__popisek" for="ucastnik-${i}-vaha">Hmotnost (kg)</label>
+            <input class="pole" type="number" id="ucastnik-${i}-vaha"
+                   data-u="${i}" data-klic="vaha_kg" min="20" max="300"
+                   value="${esc(u.vaha_kg ?? '')}" placeholder="kg" ${muze ? '' : 'readonly'} />
+          </div>
         </div>
         <div class="sekce__napoveda">
           ${u.vek != null ? `${u.vek} let ke dni termínu` : 'věk neznámý'}
@@ -613,14 +632,24 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
   function vykresli() {
     obalUcastniku.innerHTML = ucastnici.map((u, i) => `
         <div class="polozka">
-          <input class="pole" type="text" data-u="${i}" data-klic="jmeno" value="${esc(u.jmeno)}"
-                 placeholder="Jméno a příjmení" aria-label="Jméno účastníka ${i + 1}" />
+          <div class="pole-skupina">
+            <label class="pole-skupina__popisek" for="nova-ucastnik-${i}-jmeno">Jméno a příjmení</label>
+            <input class="pole" type="text" id="nova-ucastnik-${i}-jmeno"
+                   data-u="${i}" data-klic="jmeno" value="${esc(u.jmeno)}"
+                   placeholder="Jméno a příjmení" />
+          </div>
           <div class="mrizka mrizka--2">
-            <input class="pole" type="date" data-u="${i}" data-klic="datum_narozeni"
-                   value="${esc(u.datum_narozeni)}" aria-label="Datum narození účastníka ${i + 1}" />
-            <input class="pole" type="number" data-u="${i}" data-klic="vaha_kg" min="20" max="300"
-                   value="${esc(u.vaha_kg)}" placeholder="kg"
-                   aria-label="Hmotnost účastníka ${i + 1}" />
+            <div class="pole-skupina">
+              <label class="pole-skupina__popisek" for="nova-ucastnik-${i}-narozeni">Datum narození</label>
+              <input class="pole" type="date" id="nova-ucastnik-${i}-narozeni"
+                     data-u="${i}" data-klic="datum_narozeni" value="${esc(u.datum_narozeni)}" />
+            </div>
+            <div class="pole-skupina">
+              <label class="pole-skupina__popisek" for="nova-ucastnik-${i}-vaha">Hmotnost (kg)</label>
+              <input class="pole" type="number" id="nova-ucastnik-${i}-vaha"
+                     data-u="${i}" data-klic="vaha_kg" min="20" max="300"
+                     value="${esc(u.vaha_kg)}" placeholder="kg" />
+            </div>
           </div>
           ${ucastnici.length > 1
             ? `<div class="polozka__akce">

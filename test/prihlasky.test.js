@@ -643,6 +643,45 @@ test('účastník vidí svou přihlášku jen se správným odkazem', async () =
   assert.equal((await fetch(`${server.url}/api/prihlasky/${kod}?t=spatny`)).status, 404);
 });
 
+test('zrušený termín je vidět i na přihlášce zákazníka', async () => {
+  // Zrušení bylo vidět jen na kartě termínu. Zákazníkovi přitom odešel e-mail,
+  // že se termín nekoná, a na své přihlášce dál četl "Těšíme se na vás".
+  const klient = await prihlas();
+  const { termin } = await pripravKurz(klient);
+  const { odkaz } = await (await posliPrihlasku({}, termin.id)).json();
+
+  await klient.post(`/api/admin/terminy/${termin.id}/zrusit`, {
+    duvod: 'Nepřeje počasí.', poslat_email: false,
+  });
+
+  const odpoved = await fetch(server.url + odkaz);
+  assert.equal(odpoved.status, 200);
+  const html = await odpoved.text();
+
+  assert.match(html, /museli zrušit/, 'o zrušení termínu se zákazník musí dozvědět');
+  assert.match(html, /Nepřeje počasí\./, 'i s důvodem, který napsal provoz');
+  assert.doesNotMatch(html, /Těšíme se na vás/, 'na zrušený termín se nikdo netěší');
+});
+
+test('zkrácený odkaz na přihlášku neposílá zákazníka mezi kurzy', async () => {
+  // Bez tokenu se vracela stránka "Takový kurz tu není" se seznamem kurzů -
+  // člověku, kterému se odkaz z e-mailu zalomil, to neřeklo vůbec nic.
+  const klient = await prihlas();
+  const { termin } = await pripravKurz(klient);
+  const { kod } = await (await posliPrihlasku({}, termin.id)).json();
+
+  for (const cesta of [`/prihlaska/${kod}`, `/prihlaska/${kod}?t=spatny`]) {
+    const odpoved = await fetch(server.url + cesta);
+    // Pořád 404, a stejná pro špatný token i pro výmysl: z odpovědi nesmí jít
+    // poznat, jestli takové číslo přihlášky existuje.
+    assert.equal(odpoved.status, 404, cesta);
+
+    const html = await odpoved.text();
+    assert.doesNotMatch(html, /Takový kurz tu není/, cesta);
+    assert.match(html, /odkaz/i, `${cesta}: stránka má mluvit o odkazu z e-mailu`);
+  }
+});
+
 test('stránka kurzu nabídne přihlášku, dokud je kam se přihlásit', async () => {
   // Požadavek 5: přihláška nahradí formulář „Mám zájem" u kurzů s termínem,
   // u kurzů bez termínu zůstane poptávka.

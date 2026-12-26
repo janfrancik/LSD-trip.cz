@@ -165,6 +165,33 @@ async function strankaNenalezeno() {
   });
 }
 
+// Odkaz na přihlášku má vlastní stránku. Dřív tu padalo "Takový kurz tu není"
+// se seznamem kurzů, což člověku, kterému se cestou zkrátil odkaz z e-mailu,
+// neřeklo vůbec nic. Pořád se ale nesmí prozradit, jestli takové číslo
+// přihlášky existuje - proto stejná odpověď na špatný token i na výmysl.
+async function strankaPrihlaskaNenalezena() {
+  return stranka({
+    stranka: 'prihlaska-nenalezena',
+    cesta: '/kurzy',
+    titulek: 'Přihlášku se nepovedlo otevřít — LSD',
+    popis: 'Odkaz na přihlášku neplatí.',
+    obsah: `
+      <div class="container container--narrow section--first" style="text-align:center">
+        <p class="eyebrow">404</p>
+        <h1 class="display" style="margin-bottom:18px">Tenhle odkaz přihlášku neotevře</h1>
+        <p class="lead" style="margin-bottom:18px">
+          Odkaz z potvrzovacího e-mailu je dlouhý a patří k němu i část za
+          otazníkem. Když se cestou zkrátil nebo zalomil, přihlášku už neotevře.
+        </p>
+        <p class="prose" style="margin-bottom:30px">
+          Zkuste na něj klepnout znovu přímo v e-mailu. Kdyby to nepomohlo,
+          ozvěte se nám s číslem přihlášky a najdeme ji.
+        </p>
+        <a class="btn btn--primary" href="/#/kontakt">Napsat nám</a>
+      </div>`,
+  });
+}
+
 // ---------------------------------------------------------------- detail
 
 function radekTerminu(t) {
@@ -543,7 +570,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const p = await nactiPrihlaskuPodleKodu(String(req.params.kod));
     if (!p || p.verejny_token !== String(req.query.t ?? '')) {
-      return res.status(404).type('html').send(await strankaNenalezeno());
+      return res.status(404).type('html').send(await strankaPrihlaskaNenalezena());
     }
 
     const radek = (popisek, hodnota) =>
@@ -560,14 +587,24 @@ router.get(
           ? `<p class="lead">Tahle přihláška je stornovaná.${
               p.storno_duvod ? ` Důvod: ${escHtml(p.storno_duvod)}` : ''
             }</p>`
-          : `<p class="lead">${
-              p.stav === 'nova'
-                ? 'Přihlášku máme. Ozveme se vám s potvrzením.'
-                : 'Přihláška je potvrzená. Těšíme se na vás.'
-            }</p>`}
+          : p.termin_stav === 'zruseno'
+            // Zrušený termín přebíjí stav přihlášky. Jinak by tu stálo
+            // "Těšíme se na vás" u termínu, který se nekoná - a zákazník by
+            // četl pravý opak toho, co mu přišlo e-mailem.
+            ? `<p class="lead">Tenhle termín jsme museli zrušit.${
+                p.termin_zruseno_duvod ? ` Důvod: ${escHtml(p.termin_zruseno_duvod)}` : ''
+              }</p>
+               <p class="prose">
+                 Vaše přihláška platí dál — ozveme se vám s náhradním termínem.
+               </p>`
+            : `<p class="lead">${
+                p.stav === 'nova'
+                  ? 'Přihlášku máme. Ozveme se vám s potvrzením.'
+                  : 'Přihláška je potvrzená. Těšíme se na vás.'
+              }</p>`}
 
         <div class="panel" style="margin-top:28px">
-          ${radek('Termín', popisTerminu(p))}
+          ${radek('Termín', popisTerminu(p) + (p.termin_stav === 'zruseno' ? ' — zrušeno' : ''))}
           ${p.misto_nazev ? radek('Místo', p.misto_nazev) : ''}
           ${radek('Počet osob', String(p.pocet_osob))}
           ${radek('Cena', p.cena_hal ? koruny(p.cena_hal) : 'domluvíme')}
