@@ -20,11 +20,19 @@ export function esc(hodnota) {
 // každá strana psala po svém, rozejdou se: přesně tak vznikl export, kde čas
 // vygenerování byl v UTC a časy testů v pražském čase.
 //
+// Nejdřív import, teprve pak reexport. Samotné `export … from` jméno jen
+// propustí dál a v tomhle souboru ho nezaloží - `sklon` pak ve `strankovani`
+// níž spadl na „sklon is not defined", jakmile měl seznam víc než jednu stranu.
+import {
+  datum, datumSlovy, cas, datumCas, pred, sklon, okamzik,
+  isoDatum, denVTydnu, oDniDal,
+} from './cas.js';
+
 // Reexport, aby obrazovky mohly dál psát `import { datumCas } from '../ui.js'`.
 export {
   datum, datumSlovy, cas, datumCas, pred, sklon, okamzik,
   isoDatum, denVTydnu, oDniDal,
-} from './cas.js';
+};
 
 // Peníze držíme v haléřích, zobrazujeme v korunách.
 export function kc(halere) {
