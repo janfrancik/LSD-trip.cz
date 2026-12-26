@@ -73,6 +73,23 @@ Na tomhle spadl start testu po přepnutí na `EMAIL_REZIM=schranka`: validace si
 - Na VPS běží vedle i cizí aplikace (Kompas, Todo) ve sdílené síti `web`. Žádný
   `docker system prune`, žádný zásah mimo adresáře `lsdtrip*` a volumes `lsd_*`.
 
+## Ruční testování dělá Claude, ne majitelka
+
+Platí od 26. 12. 2026. Akceptační scénáře z `docs/akceptace/*.yml` před nasazením
+na produkci neprochází Kateřina ani Jan — projde je Claude sám v testovací
+administraci (`https://test-lsd.francik.eu`) a vady rovnou opraví.
+
+- Rozsah jednoho kola: scénáře dotčené změnou plus rychlý průchod hlavní cestou
+  (přihláška z webu → potvrzení → e-mail v testovací schránce). Ne celý seznam verze.
+- Výsledky se zapisují pod účtem, do kterého Claudea přihlásí člověk. Zvláštní
+  účet „Claude“ se nezakládá — výsledek je v `akceptace_vysledky` vedený na
+  `uzivatel_id`, takže v auditu vypadá jako práce přihlášeného člověka.
+- Přihlášení (heslo + TOTP) dělá vždy člověk. Relace platí `SESSION_DNI` dní
+  a posouvá se při aktivitě, takže jedno přihlášení vydrží na víc kol.
+- Tlačítko „Oznámit testerům“ se nepoužívá: v režimu `test` se příjemce přepisuje
+  na `EMAIL_TEST_PRIJEMCE`, takže by e-mail majitelce stejně nedošel.
+- Co vyjde jako přání, ne vada, se neopravuje bez zadání — jen se vypíše.
+
 ## Ostatní pravidla, která se snadno poruší
 
 - **Na testu nesmí odejít e-mail zákazníkovi.** Všechno jde přes `src/email/posli.js`,
