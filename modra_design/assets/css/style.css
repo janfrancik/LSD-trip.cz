@@ -93,9 +93,9 @@ main { overflow-x: clip; }
 .mrak--u1 { width: 218px; left: 140px; top: 118px; }
 .mrak--u2 { width: 232px; left: 1136px; top: 126px; }
 .letadlo { position: absolute; width: 318px; left: 392px; top: 16px; }
-.vrtule { transform-origin: 46px 108px; animation: vrtule .28s linear infinite; }
+.vrtule { transform-origin: 86px 100px; animation: vrtule .28s linear infinite; }
 @keyframes vrtule { 50% { transform: scaleY(.25); } }
-.skokan { position: absolute; width: 72px; left: 588px; top: 146px; animation: houpani 5s ease-in-out infinite; }
+.skokan { position: absolute; width: 72px; left: 588px; top: 168px; animation: houpani 5s ease-in-out infinite; }
 .dvojice { position: absolute; width: 580px; max-width: none; left: 786px; top: 140px; animation: houpani 7s ease-in-out infinite; }
 .vytazny { position: absolute; width: 92px; left: 946px; top: 8px; animation: houpani 7s ease-in-out infinite; }
 @keyframes houpani { 50% { transform: translateY(-9px); } }
@@ -190,7 +190,7 @@ main { overflow-x: clip; }
     linear-gradient(#cdeafb 0, #cdeafb 38%, #9ad2f5 62%, var(--nebe-3) 100%); }
   .scena { width: 100%; left: 0; margin: 0; }
   .letadlo { left: 50%; margin-left: -165px; top: 20px; width: 300px; }
-  .skokan { left: calc(50% + 40px); top: 146px; width: 62px; }
+  .skokan { left: calc(50% + 22px); top: 163px; width: 62px; }
   .mrak--u1 { width: 170px; left: 3%; top: 60px; }
   .mrak--u2 { width: 180px; left: auto; right: 3%; top: 130px; }
   .dvojice { --s: 500px; width: var(--s); left: 50%; margin-left: calc(var(--s) / -2); top: auto; bottom: 40px; }
@@ -227,7 +227,7 @@ main { overflow-x: clip; }
   .tlacitka { gap: 12px; }
   .tl { font-size: 19px; padding-inline: 22px; }
   .letadlo { width: 230px; margin-left: -130px; top: 18px; }
-  .skokan { width: 50px; left: calc(50% + 26px); top: 116px; }
+  .skokan { width: 50px; left: calc(50% + 14px); top: 127px; }
   .mrak--u1 { width: 104px; left: -14px; top: 96px; }
   .mrak--u2 { width: 112px; right: -18px; top: 40px; }
   .dvojice { --s: min(96vw, 470px); width: var(--s); margin-left: calc(var(--s) / -2); bottom: 34px; }
