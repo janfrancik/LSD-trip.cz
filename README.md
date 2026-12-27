@@ -131,6 +131,22 @@ docker compose -f docker-compose.dev.yml exec app node scripts/vytvor-uzivatele.
 
 Administrace pak žije na <http://127.0.0.1:3000/admin>.
 
+### Claude Code: plugin ECC
+
+Projekt používá plugin [ECC](https://github.com/affaan-m/ECC) ve verzi `v2.2.3`. Zdroj,
+verze a zapnutí jsou v `.claude/settings.json`. Na novém počítači otevři složku v Claude
+Code, potvrď, že jí důvěřuješ, a jednou spusť:
+
+```bash
+claude plugin install ecc@ecc --scope project
+```
+
+V cloudu se zdroje pluginů z repozitáře nenačítají. Tam se ECC přidává k účtu na
+[claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+
+ECC je plugin třetí strany a při práci spouští vlastní skripty s právy přihlášeného
+uživatele. Novou verzi proto před změnou `ref` nejdřív projdi.
+
 ## Testy
 
 Testy běží proti skutečné MariaDB z vývojového composu, ale do oddělené databáze
