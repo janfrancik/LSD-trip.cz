@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Vzhůru do oblak — Letecká společnost dobrodruhů (návrh vzhledu)</title>
+<meta name="description" content="Návrh nového světle modrého vzhledu úvodní stránky. Tandemové seskoky a kurzy." />
+<meta name="theme-color" content="#EAF6FF" />
+<link rel="icon" href="assets/img/logo.webp" type="image/webp" />
+<link rel="preload" href="assets/fonts/fredoka-cz-600.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="assets/css/style.css" />
+<script src="assets/js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skok" href="#obsah">Přeskočit na obsah</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="g-mrak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".45" stop-color="#fff" /><stop offset="1" stop-color="#cfe8fa" />
+    </linearGradient>
+    <linearGradient id="g-kupa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".1" stop-color="#fff" /><stop offset="1" stop-color="#bfe3fa" />
+    </linearGradient>
+  </defs>
+  <symbol id="mrak" viewBox="-4 -4 220 84">
+    <path d="M20 70C0 71-3 53 17 50c1-15 19-23 33-14C54 12 84 0 108 10c22-10 49 5 50 27 15-7 31 0 32 15 22 0 23 19 3 18-12 6-25 5-36 1-24 7-52 7-73 0-21 6-45 5-64-1z" fill="url(#g-mrak)" stroke="#8fb6d3" stroke-width="2.6" stroke-linejoin="round" />
+    <path d="M60 34c6-10 17-14 27-11M128 26c9 1 15 6 18 14" fill="none" stroke="#bcd9ec" stroke-width="2.4" stroke-linecap="round" />
+  </symbol>
+</svg>
+
+<div class="vyskomer" aria-hidden="true">
+  <div class="vyskomer__stupnice"></div>
+  <div class="vyskomer__ukazatel">
+    <svg viewBox="0 0 44 44" width="38" height="38">
+      <path d="M4 19C5 6 14 2 22 2s17 4 18 17c-3-3-9-3-12 0-3-3-9-3-12 0-3-3-9-3-12 0z" fill="#ff8a3d" stroke="#0b2a4a" stroke-width="2" stroke-linejoin="round" />
+      <path d="M5 20l16 15M16 20l5 15M28 20l-5 15M39 20L23 35" stroke="#0b2a4a" stroke-width="1.6" fill="none" />
+      <circle cx="22" cy="38" r="4" fill="#0b2a4a" />
+    </svg>
+  </div>
+</div>
+
+<header class="hlavicka">
+  <div class="obal hlavicka__obsah">
+    <a class="znacka" href="#nahoru" aria-label="Letecká společnost dobrodruhů, začátek stránky">
+      <img src="assets/img/logo.webp" width="220" height="180" alt="" />
+      <span>Letecká<br />společnost<br />dobrodruhů</span>
+    </a>
+    <nav class="menu" aria-label="Hlavní menu">
+      <a href="/#/tandem">Tandem</a>
+      <a href="/kurzy">Kurzy</a>
+      <a href="/#/poukaz">Poukazy</a>
+      <a href="/#/kontakt">Kontakt</a>
+    </nav>
+  </div>
+</header>
+
+<main id="obsah">
+
+<section class="uvod" id="nahoru">
+  <div class="uvod__nebe" aria-hidden="true">
+    <svg class="uvod__opar uvod__opar--1" viewBox="0 0 420 90"><path d="M0 70C70 58 90 20 170 34 220 6 300 0 420 12v66C300 96 120 92 0 70z" fill="#fff" opacity=".28" /></svg>
+    <svg class="uvod__opar uvod__opar--2" viewBox="0 0 420 60"><path d="M0 44C60 30 130 34 180 22 250 4 340 10 420 26 330 40 180 62 0 44z" fill="#fff" opacity=".35" /></svg>
+    <div class="scena">
+      <svg class="mrak mrak--u1" data-hloubka="-.10"><use href="#mrak" /></svg>
+      <svg class="mrak mrak--u2" data-hloubka="-.16"><use href="#mrak" /></svg>
+
+      <svg class="letadlo" viewBox="0 0 330 190" fill="none" stroke="#33536f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+        <g transform="rotate(-9 165 95)">
+          <path d="M150 62 34 26c-9-2-12 7-4 11l104 40z" fill="#eef6fc" />
+          <path d="M150 62 34 26c-4-1-7 0-8 3l110 40z" fill="#cfe3f2" stroke-width="1.6" />
+          <path d="M272 78 262 20c0-4 2-6 6-6h18c4 0 6 2 7 6l12 62z" fill="#fff" />
+          <path d="M263 28 262 20c0-4 2-6 6-6h18c4 0 6 2 7 6l5 26z" fill="#7cc4f2" stroke-width="1.8" />
+          <path d="M52 106c1-14 14-22 36-25l22-20c4-3 9-5 15-5h70c34 0 72 12 112 24 5 2 5 8 0 10-44 14-84 32-130 40-40 7-94 8-114 2-9-3-12-12-11-26z" fill="#fff" />
+          <path d="M53 118c44 10 96 8 140-1 40-8 76-22 114-31l0 4c-44 14-84 32-130 40-40 7-94 8-114 2-6-2-9-7-10-14z" fill="#cfe3f2" stroke="none" />
+          <path d="M54 112c50 9 98 5 142-4 40-8 74-18 112-25" stroke="#3f8fd0" stroke-width="4.5" />
+          <path d="m92 81 20-18c3-2 6-3 10-3h8l-5 22c-10 1-22 0-33-1z" fill="#a9d8f6" />
+          <path d="m137 61-3 21h14l1-21z" fill="#a9d8f6" />
+          <rect x="164" y="66" width="28" height="44" rx="4" fill="#24435f" />
+          <g fill="#a9d8f6" stroke-width="1.8"><rect x="204" y="72" width="11" height="13" rx="4" /><rect x="221" y="74" width="11" height="12" rx="4" /><rect x="238" y="77" width="10" height="11" rx="4" /></g>
+          <path d="m262 86 56 18c6 2 5 9-1 9h-12l-62-18z" fill="#eef6fc" />
+          <path d="M140 60 252 146c8 6 18 8 27 6 6-1 7-7 2-10L190 57z" fill="#fff" />
+          <path d="m140 60 112 86c5 4 11 6 17 6L166 59z" fill="#dbeaf6" stroke-width="1.6" />
+          <path d="m146 122 62-10" stroke-width="3.4" />
+          <path d="m80 132-4 18M150 132l10 20" stroke-width="4" />
+          <circle cx="75" cy="156" r="9" fill="#4a6579" /><circle cx="75" cy="156" r="3" fill="#fff" stroke="none" />
+          <circle cx="162" cy="159" r="10" fill="#4a6579" /><circle cx="162" cy="159" r="3.4" fill="#fff" stroke="none" />
+          <g class="vrtule"><ellipse cx="46" cy="108" rx="5" ry="36" fill="#7cc4f2" opacity=".45" stroke="none" /><path d="M46 74v68" stroke-width="3" /></g>
+          <path d="M53 98c-9 2-12 6-12 11s4 8 12 9z" fill="#ff8a3d" />
+        </g>
+      </svg>
+
+      <svg class="skokan" viewBox="0 0 84 74" stroke="#33536f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none">
+        <path d="M27 30C17 25 12 17 12 7M37 25c0-8 2-14 6-20" stroke="#ff8a3d" stroke-width="7" />
+        <path d="M50 46c10 4 14 4 24 0M46 52c8 8 14 11 24 12" stroke="#3f8fd0" stroke-width="7.5" />
+        <path d="M24 32c4-8 14-9 20-3l12 14c3 5-3 12-9 10l-15-6c-6-3-10-9-8-15z" fill="#3f8fd0" />
+        <path d="m36 27 14 15-7 6-13-13z" fill="#0b2a4a" />
+        <circle cx="22" cy="28" r="8.5" fill="#fff" /><path d="M14 29c4 3 9 3 13-1" stroke="#0b2a4a" stroke-width="3.4" />
+      </svg>
+
+      <svg class="vytazny" viewBox="0 0 110 160" fill="none" stroke="#8a9aa6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M22 48c10 12 18 18 26 28M88 48c-14 12-24 18-32 28M55 54v22" />
+        <path d="M53 76C46 104 42 128 42 164" stroke="#b5a88a" stroke-width="7" />
+        <path d="M14 42C4 34 8 18 22 16 28 2 46-1 56 5c12-6 28 0 31 12 14 2 18 17 8 26-6 9-18 10-24 4-8 8-22 8-30 0-8 7-22 5-27-5z" fill="#fff" />
+        <path d="M41 47C36 30 42 14 56 5c13 10 18 26 15 42M22 16c-2 12 2 22 9 32M87 17c2 12-3 22-10 32" stroke="#c4d3de" />
+      </svg>
+      <img class="dvojice" src="assets/img/hero-tandem.webp" width="587" height="538" alt="" fetchpriority="high" />
+    </div>
+
+    <svg class="kupa kupa--vlevo" data-hloubka=".06" viewBox="0 0 620 330" fill="url(#g-kupa)" stroke="#8fb6d3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-20 340V44C10 8 62-4 106 18c40 20 62 54 64 92 34-28 82-26 112 4 20 20 30 42 30 66 44-22 92-12 118 22 20 26 30 40 34 62 40-14 80 4 100 34 14 20 20 32 22 42z" opacity=".78" stroke-opacity=".75" />
+      <path d="M-20 340V146c40-20 92-12 124 20 26 26 38 50 40 80 34-14 78-6 98 22 10 14 14 24 16 36 34-10 70 4 88 36z" />
+      <path d="M250 206c24-26 70-20 98 14M40 250c18 4 36 18 44 40" fill="none" stroke="#a9cbe2" />
+    </svg>
+    <svg class="kupa kupa--vpravo" data-hloubka=".1" viewBox="0 0 640 330" fill="url(#g-kupa)" stroke="#8fb6d3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M260 340C240 250 270 160 330 130 350 80 420 50 480 72c50-40 120-46 190-20v288z" stroke="none" />
+      <path d="M0 340c10-50 48-84 94-80 18-6 44-4 58 8 14-50 62-82 118-74 36 4 58 20 72 40 40-30 110-10 130 50l20 56z" />
+      <path d="M270 340c10-28 38-46 72-42 14-34 48-50 86-42 6-52 48-92 100-90 30-48 82-60 142-44v218z" />
+      <path d="M366 190c20-30 56-44 96-34M286 262c16-26 50-40 84-24" fill="none" stroke="#a9cbe2" />
+    </svg>
+  </div>
+
+  <svg class="draha draha--uvod" viewBox="0 0 1449 790" aria-hidden="true">
+    <path data-draha d="M676 184C716 188 752 206 780 234" />
+    <path data-draha d="M908 505C868 541 800 566 744 554 700 545 678 506 690 484 702 462 738 468 741 498 744 530 716 556 660 580 590 604 520 608 456 656 412 690 396 724 391 758" />
+    <path data-sipka d="M381 748 391 762 400 750" />
+  </svg>
+
+  <div class="obal uvod__text">
+    <h1>Vzhůru do oblak</h1>
+    <p>Tandemové seskoky a kurzy</p>
+    <div class="tlacitka">
+      <a class="tl tl--plne" href="/#/kalendar">Chci skočit</a>
+      <a class="tl tl--obrys" href="/#/poukaz">Koupit poukaz</a>
+    </div>
+  </div>
+</section>
+
+<section class="obal nabidka" aria-label="Co u nás zažiješ">
+  <a class="karta" href="/#/tandem">
+    <img src="assets/img/tandem.webp" width="800" height="450" alt="Instruktor a usměvavá pasažérka v otevřených dveřích letadla těsně před seskokem" />
+    <h2>Tandem</h2>
+  </a>
+  <a class="karta" href="/kurzy">
+    <img src="assets/img/kurzy.webp" width="800" height="453" alt="Skupina parašutistů s padáky na zádech si na letišti povídá před seskokem" />
+    <h2>Kurzy</h2>
+  </a>
+  <svg class="mrak mrak--n1" data-hloubka="-.05" aria-hidden="true"><use href="#mrak" /></svg>
+  <svg class="mrak mrak--n2" data-hloubka="-.03" aria-hidden="true"><use href="#mrak" /></svg>
+</section>
+
+<svg class="spojka" viewBox="0 0 120 96" aria-hidden="true"><path data-draha d="M20 6C70 4 104 22 92 44 82 62 54 54 60 38 68 20 100 42 62 84" /><path data-sipka d="M62 72 60 87 74 82" /></svg>
+
+<section class="obal prubeh" aria-labelledby="n-prubeh">
+  <h2 id="n-prubeh">Jak to probíhá</h2>
+  <svg class="mrak mrak--p1" data-hloubka="-.08" aria-hidden="true"><use href="#mrak" /></svg>
+  <div class="prubeh__plocha">
+    <svg class="draha draha--kroky" viewBox="0 0 990 333" aria-hidden="true">
+      <path data-draha d="M-51-135C-96-80-92 4-16 31" /><path data-sipka d="M-24 19-12 33-28 36" />
+      <path data-draha d="M108 246C126 310 200 314 244 292" /><path data-sipka d="M232 288 247 290 240 304" />
+      <path data-draha d="M475 288C530 316 594 306 614 256" /><path data-sipka d="M602 262 616 252 620 268" />
+      <path data-draha d="M733 48C790 16 864 24 879 80" /><path data-sipka d="M867 74 881 85 887 69" />
+      <path data-draha d="M991 279C1086 292 1130 420 1064 488 1046 506 1024 514 1010 518" /><path data-sipka d="M1016 508 1006 519 1021 526" />
+    </svg>
+    <ol class="kroky">
+      <li><img loading="lazy" src="assets/img/priprava.webp" width="330" height="279" alt="Instruktor na letišti kontroluje pasažérce postroj" /><h3>Příprava</h3></li>
+      <li><img loading="lazy" src="assets/img/let.webp" width="440" height="373" alt="Tandemová dvojice vyskakuje z modrožlutého letadla" /><h3>Let</h3></li>
+      <li><img loading="lazy" src="assets/img/volny-pad.webp" width="440" height="372" alt="Tandemová dvojice s rozpaženýma rukama ve volném pádu" /><h3>Volný pád</h3></li>
+      <li><img loading="lazy" src="assets/img/pristani.webp" width="425" height="359" alt="Tandemová dvojice pod padákem těsně nad trávou letiště" /><h3>Přistání</h3></li>
+    </ol>
+  </div>
+</section>
+
+<svg class="spojka" viewBox="0 0 120 96" aria-hidden="true"><path data-draha d="M100 6C50 4 16 22 28 44 38 62 66 54 60 38 52 20 20 42 58 84" /><path data-sipka d="M46 82 60 87 58 72" /></svg>
+
+<section class="obal">
+  <div class="poukaz">
+    <div class="poukaz__pozadi" aria-hidden="true">
+      <svg class="mrak mrak--k1" data-hloubka="-.02"><use href="#mrak" /></svg>
+      <svg class="mrak mrak--k2" data-hloubka="-.03"><use href="#mrak" /></svg>
+      <svg class="poukaz__kupa" viewBox="0 0 240 116" fill="url(#g-kupa)" stroke="#8fb6d3" stroke-width="2.6"><path d="M2 120c4-22 24-34 44-28 4-26 28-40 54-32 8-26 34-40 60-30 14-22 44-32 90-28v120z" /></svg>
+    </div>
+    <svg class="poukaz__padak" viewBox="0 0 200 214" aria-hidden="true" fill="none" stroke="#0b2a4a" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 88 92 140M42 74l50 66M104 58l-8 82M150 60 98 140" stroke-width="2.2" />
+      <path d="M4 88C-2 34 34 4 74 3c40-2 74 22 78 56-10-6-22-4-28 4-12-6-26-4-32 6-12-6-26-3-32 7-8-4-20-2-24 6-10-2-24-2-32 6z" fill="#fff" />
+      <path d="M4 88C-2 40 26 10 62 4 40 24 32 52 36 82c-10-2-24-2-32 6zM62 4c8-2 16-2 24 0 10 14 12 44 6 65-12-6-26-3-32 7-10-26-10-54 2-72zM86 4c36 4 62 26 66 55-10-6-22-4-28 4C122 38 108 16 86 4z" fill="#ff8a3d" />
+      <g transform="rotate(-13 100 172)">
+        <path d="M34 146h88v52H34c-3 0-5-2-5-5v-10c5 0 8-4 8-9s-3-9-8-9v-14c0-3 2-5 5-5z" fill="#ff8a3d" />
+        <path d="M122 146h38c3 0 5 2 5 5v14c-5 0-8 4-8 9s3 9 8 9v10c0 3-2 5-5 5h-38z" fill="#fff" />
+        <path d="M122 150v46" stroke-dasharray="4 5" />
+        <path d="M66 146v52M36 172h86" stroke-width="2.2" />
+        <path d="M66 172c-14-18-26-10-18-2 4 4 12 4 18 2zm0 0c14-18 26-10 18-2-4 4-12 4-18 2zm0 0-9 13m9-13 9 13" fill="#ffb27a" stroke-width="2.4" />
+        <path d="M134 156v32M139 156v32M145 156v32M150 156v32" stroke-width="2" />
+      </g>
+      <path d="m172 112 8-18M184 122l16-10M188 136h12" stroke-width="2.4" />
+    </svg>
+    <div class="poukaz__text">
+      <h2>Darujte zážitek</h2>
+      <a class="tl tl--plne" href="/#/poukaz">Koupit poukaz</a>
+    </div>
+    <svg class="draha draha--poukaz" viewBox="0 0 280 120" aria-hidden="true">
+      <path data-draha d="M6 100C70 120 150 104 178 56 188 30 172 6 152 7 128 8 122 34 136 54 160 84 220 90 264 42" />
+    </svg>
+  </div>
+</section>
+
+<section class="obal galerie" aria-labelledby="n-galerie">
+  <h2 id="n-galerie">Fotogalerie</h2>
+  <div class="galerie__fotky">
+    <a href="assets/img/galerie-1.webp"><img loading="lazy" src="assets/img/galerie-1.webp" width="533" height="533" alt="Tandemová dvojice ve volném pádu nad krajinou" /></a>
+    <a href="assets/img/galerie-2.webp"><img loading="lazy" src="assets/img/galerie-2.webp" width="533" height="533" alt="Tandem přistává pod modrobílým padákem" /></a>
+    <a href="assets/img/galerie-3.webp"><img loading="lazy" src="assets/img/galerie-3.webp" width="450" height="450" alt="Modrožlutý dvouplošník na trávě letiště" /></a>
+    <a href="assets/img/galerie-4.webp"><img loading="lazy" src="assets/img/galerie-4.webp" width="450" height="450" alt="Společná fotka instruktora a pasažérky na letišti" /></a>
+  </div>
+</section>
+
+</main>
+
+<footer class="paticka">
+  <div class="obal hlavicka__obsah">
+    <a class="znacka" href="#nahoru" aria-label="Letecká společnost dobrodruhů, začátek stránky">
+      <img src="assets/img/logo.webp" width="220" height="180" alt="" />
+      <span>Letecká<br />společnost<br />dobrodruhů</span>
+    </a>
+    <nav class="menu" aria-label="Menu v patičce">
+      <a href="/#/tandem">Tandem</a>
+      <a href="/kurzy">Kurzy</a>
+      <a href="/#/poukaz">Poukazy</a>
+      <a href="/#/kontakt">Kontakt</a>
+    </nav>
+  </div>
+</footer>
+
+<dialog class="nahled" aria-label="Zvětšená fotografie">
+  <img alt="" />
+  <form method="dialog"><button aria-label="Zavřít fotografii">×</button></form>
+</dialog>
+
+</body>
+</html>

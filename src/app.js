@@ -109,11 +109,12 @@ export function vytvorApp() {
 
   // Statické návrhy pro majitelku: složka navrh_2/ se servíruje na /navrh-2/.
   // Další návrh stačí přidat jako složku navrh_3/ s vlastním index.html,
-  // nic se nikde nenastavuje.
+  // nic se nikde nenastavuje. Složka modra_design/ má vlastní jméno, aby se
+  // adresa /modra-design/ dala majitelce snadno nadiktovat.
   function najdiNavrhy() {
     return fs
       .readdirSync(rootDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && /^navrh_\d+$/.test(entry.name))
+      .filter((entry) => entry.isDirectory() && /^(navrh_\d+|modra_design)$/.test(entry.name))
       .map((entry) => ({
         dir: path.join(rootDir, entry.name),
         cesta: '/' + entry.name.replace('_', '-'),
