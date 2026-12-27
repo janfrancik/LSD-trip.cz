@@ -37,4 +37,8 @@ potvrdit. V nejlepší dostupné kvalitě mají 800 px na delší straně.
 | `galerie-3.webp` | Fotogalerie | `1670591049_image_vlcsnap-2022-10-09-09h33m46s044.png` (Jihlava 7.–9. 10.) |
 | `galerie-4.webp` | Fotogalerie | `1660281759_image_vlcsnap-2022-08-08-19h02m47s565.png` (Klatovy 2022) |
 
+`pinupka.webp` je kresba z `public/assets/img/pinup.png`. Text, který byl součástí
+obrázku, je na stránce jako HTML; samotná kresba je beze změny. Autora a práva ke
+kresbě má majitelka teprve potvrdit.
+
 `logo.webp` je `public/assets/img/logo-mark.png` přebarvené na tmavě modrou.
