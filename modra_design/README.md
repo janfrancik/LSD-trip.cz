@@ -18,24 +18,25 @@ doplněné skriptem `scripts/dopln-cestinu-fredoka.py`.
 
 Tlačítka a menu vedou na stránky současného webu, sám návrh nic neprodává.
 
-## Původ fotek
+## Původ obrázků
 
-Všechny fotky jsou ze starého webu lsd-trip.cz a práva k nim má majitelka teprve
-potvrdit. V nejlepší dostupné kvalitě mají 800 px na delší straně.
+Majitelka 28. 12. 2026 vybrala jako finální vzhled přesně původní předlohu, jen
+s modrožlutým letadlem OK-AJH místo bílého. Obrázky jsou proto vyříznuté přímo
+z předlohy, kterou vytvořila umělá inteligence (Gemini, 1530 × 2720 px).
+**Lidé na nich nejsou skuteční zákazníci ani členové LSD.** Před ostrým spuštěním
+je potřeba rozhodnout, které fotky nahradit skutečnými, hlavně ve Fotogalerii.
 
-| Soubor | Místo na stránce | Původní soubor (album) |
-| --- | --- | --- |
-| `hero-tandem.webp` | úvod, výřez bez pozadí | `1686813095_image_mai3.jpeg` (Jihlava 26.–28. 5.) |
-| `tandem.webp` | karta Tandem | `1512969318_image_gopr3595_00_00_49_00_49.jpg` (e-shop) |
-| `kurzy.webp` | karta Kurzy | `1685887889_image_dsc_3076.jpg` (Jihlava 26.–28. 5.) |
-| `priprava.webp` | Příprava | `1659179809_image_img_4750.jpg` (Jihlava 22.–24. 7.) |
-| `let.webp` | Let | `1670590588_image_vlcsnap-2022-10-09-09h26m58s998.png` (Jihlava 7.–9. 10.) |
-| `volny-pad.webp` | Volný pád | `1692250008_image_img_9064_edit.jpg` (11.–13. 8.) |
-| `pristani.webp` | Přistání | `1655889651_image_snímek-obrazovky-2022-06-22-v 9.34.25.png` (Jihlava 17.–19. 6.) |
-| `galerie-1.webp` | Fotogalerie | `1692250103_image_img_9631_edit.jpg` (11.–13. 8.) |
-| `galerie-2.webp` | Fotogalerie | `1692250053_image_img_9356_edit.jpg` (11.–13. 8.) |
-| `galerie-3.webp` | Fotogalerie | `1670591049_image_vlcsnap-2022-10-09-09h33m46s044.png` (Jihlava 7.–9. 10.) |
-| `galerie-4.webp` | Fotogalerie | `1660281759_image_vlcsnap-2022-08-08-19h02m47s565.png` (Klatovy 2022) |
+| Soubor | Původ |
+| --- | --- |
+| `uvod.webp` | předloha bez textu, letadla a dráhy, po stranách prodloužená pro široké obrazovky |
+| `skokan.webp`, `tandem.webp`, `priprava.webp`, `volny-pad.webp`, `pristani.webp`, `galerie-1`, `-2`, `-4` | výřezy z předlohy |
+| `kurzy.webp` | výřez z předlohy, letadlo v pozadí přebarvené na modrožluté |
+| `letadlo.webp` | skutečné OK-AJH, výřez z fotky `1653462816_image_unadjustednonraw_thumb_3555.jpg` překreslený do stylu předlohy |
+| `let.webp` | obloha a parašutista z předlohy, letadlo z téže fotky OK-AJH |
+| `galerie-3.webp` | skutečná fotka, výřez z téže fotky OK-AJH |
+
+Výřezy z předlohy jsou malé (kroky jen asi 200 px), na jemných displejích proto
+nejsou úplně ostré. Práva k fotce letadla má majitelka teprve potvrdit.
 
 `pinupka.webp` je kresba z `public/assets/img/pinup.png`. Text, který byl součástí
 obrázku, je na stránce jako HTML; samotná kresba je beze změny. Autora a práva ke
