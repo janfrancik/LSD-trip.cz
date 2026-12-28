@@ -17,6 +17,7 @@ import verejneApi from './api/verejne.js';
 import adminApi from './api/admin/index.js';
 import mediaApi from './api/media.js';
 import webKurzy from './web/kurzy.js';
+import { obarviKurzy } from './web/obarvi-kurzy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, '..');
@@ -109,7 +110,7 @@ export function vytvorApp() {
 
   // Statické návrhy pro majitelku: složka navrh_2/ se servíruje na /navrh-2/.
   // Další návrh stačí přidat jako složku navrh_3/ s vlastním index.html,
-  // nic se nikde nenastavuje. Složky modra_design/ a modra_design_2/ mají
+  // nic se nikde nenastavuje. Složky modra_design/ až modra_design_3/ mají
   // vlastní jméno, aby se adresa dala majitelce snadno nadiktovat.
   function najdiNavrhy() {
     return fs
@@ -122,6 +123,10 @@ export function vytvorApp() {
       .filter((navrh) => fs.existsSync(path.join(navrh.dir, 'index.html')))
       .sort((a, b) => a.cesta.localeCompare(b.cesta));
   }
+
+  // Návrh 3 je současný web v jiných barvách. Kurzy vykresluje server, takže
+  // dostanou stejné obarvení tady; po rozhodnutí majitelky blok zmizí.
+  app.use('/modra-design-3', obarviKurzy('/modra-design-3'), webKurzy);
 
   for (const navrh of najdiNavrhy()) {
     // Bez koncového lomítka by relativní cesty k assets mířily do rootu,

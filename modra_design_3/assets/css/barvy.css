@@ -1,0 +1,137 @@
+/* Světle modré barvy pro současný web. Načítá se po /assets/css/style.css
+   a mění jen barvy, úvodní obrázek a podklady pod textem na fotkách. */
+
+:root {
+  color-scheme: light;
+
+  --bg:        #fff;
+  --panel:     #f3faff;
+  --panel-2:   #e3f2fd;
+  --row-hover: #eaf6ff;
+  --raise:     #d8eefc;
+
+  --text:   #0b2a4a;
+  --text-2: #1d3c5c;
+  --muted:  #36536f;
+  --dim:    #48637d;
+  --faint:  #4f6a83;
+  --ghost:  #5f788f;
+
+  /* Modrá nese text a odkazy, oranžová jen plochy a rámečky: na bílé by
+     oranžové písmo nemělo dostatečný kontrast. */
+  --accent:      #17639f;
+  --accent-dark: #0b2a4a;
+  --accent-lite: #b93a08;
+  --oranzova:    #ff8a3d;
+
+  --line:        #c3def0;
+  --line-soft:   #d9ebf7;
+  --line-strong: #7fa9c8;
+  --line-input:  #86a9c2;
+}
+
+body { background: linear-gradient(#eaf6ff, #fff 1400px); }
+a:hover { color: var(--text); }
+/* Fokus sem po změně stránky přesouvá skript kvůli čtečkám, rámeček by jen mátl. */
+#main:focus { outline: none; }
+
+/* --------------------------------------------------- hlavička a tlačítka */
+
+.site-header { background: rgb(234 246 255 / .92); border-color: var(--line); }
+.nav__item, .nav__item:hover, .nav__item--active { color: var(--text); }
+.nav__item:hover { color: var(--accent); }
+.nav__item--active::after { background: var(--oranzova); }
+@media (min-width: 1080px) and (max-width: 1180px) {
+  /* V užším okně by jinak tlačítko Rezervovat vyjelo z obrazovky. */
+  .nav__item { padding-inline: 7px; }
+  .header__inner { gap: 16px; }
+}
+.mobile-menu, .mobile-menu__item { border-color: var(--line); }
+
+.btn--primary, .btn--primary:hover { background: var(--oranzova); color: var(--text); font-weight: 500; }
+.btn--primary:hover { background: #ff9f5e; }
+.btn--outline { background: rgb(255 255 255 / .7); border-color: var(--line-strong); }
+.btn--outline:hover { background: #fff; border-color: var(--text); }
+
+/* ------------------------------------------------------------------ úvod */
+
+.hero, .stats-wrap { border-color: var(--line); }
+.hero { background: #bfe3fa; }
+.hero__media { filter: none; }
+.hero__content { text-shadow: none; }
+.hero__text { color: var(--text-2); }
+.hero__eyebrow {
+  width: fit-content; padding: 5px 10px; border-radius: 3px;
+  background: rgb(255 255 255 / .82); color: var(--accent); text-shadow: none;
+}
+.hero:not(.hero--sub) .hero__media { content: url(../img/uvod.webp); object-position: 52% 100%; }
+.hero:not(.hero--sub) .hero__scrim { background: linear-gradient(90deg, rgb(234 246 255 / .55), rgb(234 246 255 / 0) 50%); }
+.hero--sub .hero__scrim {
+  background:
+    linear-gradient(0deg, rgb(234 246 255 / .97) 8%, rgb(234 246 255 / .8) 42%, rgb(234 246 255 / 0) 88%);
+}
+.stats-wrap { background: #eaf6ff; }
+
+@media (min-width: 781px) {
+  /* Menší nadpis, aby nepřekryl obličeje dvojice vpravo. */
+  .hero:not(.hero--sub) .hero__title { font-size: clamp(42px, 6.2vw, 104px); }
+  .hero:not(.hero--sub) .hero__text { max-width: 44ch; }
+}
+
+@media (min-width: 781px) and (max-width: 1000px) {
+  .hero:not(.hero--sub) .hero__media { object-position: 54.3% 100%; }
+}
+
+@media (min-width: 1600px) {
+  .hero:not(.hero--sub) .hero__media { object-position: 47% 100%; }
+}
+
+@media (max-width: 780px) {
+  /* Na výšku by se dvojice schovala pod text, má proto vlastní místo nad ním. */
+  .hero:not(.hero--sub) { background: linear-gradient(#7cc4f2, #dff1fd 118vw); }
+  .hero:not(.hero--sub) .hero__media { height: 116vw; object-position: 73.6% 0; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+  .hero:not(.hero--sub) .hero__scrim { display: none; }
+  .hero:not(.hero--sub) .hero__content { padding-top: calc(116vw - var(--header-h) - 16px); }
+}
+
+/* ------------------------------------------------------- karty a dlaždice */
+
+.card { background: #fff; }
+.card--link:hover { border-color: var(--oranzova); }
+.card__tag { background: var(--text); color: #fff; }
+.feature__scrim { background: linear-gradient(0deg, rgb(234 246 255 / .97) 12%, rgb(234 246 255 / .86) 42%, rgb(234 246 255 / 0) 78%); }
+.feature__text { color: var(--text-2); }
+/* Původní fotka má v sobě černý nápis, který by pod světlým textem prosvítal. */
+.feature[data-arg="onas"] .feature__media { content: url(../img/tym.webp); object-position: 50% 20%; }
+.box { background: #eaf6ff; }
+.banner { background: linear-gradient(100deg, #eaf6ff, #bfe3fa); border-color: var(--oranzova); }
+.banner__text { color: var(--text-2); }
+
+/* -------------------------------------------- panely, formuláře, průvodce */
+
+.panel, .cardbox, .summary, .payopt, .voucher-opt, .step, .stepper,
+.stepper__btn:first-child, .stepper__btn:last-child { border-color: var(--line); }
+.payopt:hover, .voucher-opt:hover { border-color: var(--line-strong); }
+.payopt--active, .voucher-opt--active, .payopt--active:hover, .voucher-opt--active:hover { border-color: var(--oranzova); box-shadow: inset 0 0 0 1px var(--oranzova); }
+.checkbox__box, .radio, .field:hover { border-color: var(--line-strong); }
+.field:focus { border-color: var(--accent); }
+.radio__dot, .progress__bar, .pstep--on .pstep__bar { background: var(--oranzova); }
+.progress, .pstep__bar { background: #cfe5f4; }
+.filter:hover { border-color: var(--text); }
+.filter--active { background: var(--panel-2); border-color: var(--accent); color: var(--text); }
+.backlink:hover { color: var(--text); }
+.error-note { color: var(--accent-lite); }
+
+.voucher-preview__img { content: url(../img/uvod.webp); object-position: 78% 50%; }
+.voucher-preview__scrim { background: linear-gradient(120deg, rgb(234 246 255 / .97), rgb(234 246 255 / .3)); }
+.voucher-preview__for { color: var(--text-2); }
+
+.lightbox { background: rgb(11 42 74 / .93); }
+.lightbox__close, .lightbox__close:hover { color: #fff; }
+
+/* --------------------------------------------------------------- patička */
+
+.footer { background: #bfe3fa; border-color: #a9d3ee; }
+.footer__logo, .footer__links a { color: var(--text); }
+.footer__label, .footer__text, .footer__text a, .footer__bottom { color: #2b4a67; }
+.footer a:hover { color: var(--accent); }
