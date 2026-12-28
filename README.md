@@ -29,6 +29,7 @@ public/assets/               styly, obsahová data a aplikace webu
 public/admin/                administrace (samostatná aplikace, ES moduly)
 navrh_2/                     alternativní návrh vizuálu, servíruje se na /navrh-2/
 modra_design/                světle modrý návrh úvodní stránky, servíruje se na /modra-design/
+modra_design_2/              jeho střízlivější verze s fotkami, servíruje se na /modra-design-2/
 
 src/app.js                   sestavení Express aplikace
 src/server.js                spuštění serveru, údržba, ukončení
@@ -531,7 +532,7 @@ Většina webu routuje na hashi. **Kurzy mají normální adresu a vykresluje je
 
 ## Návrhy vizuálu
 
-Složka `navrh_2/` se servíruje na `/navrh-2/`, `navrh_3/` na `/navrh-3/` a tak dál, `modra_design/` na `/modra-design/` — mapování
+Složka `navrh_2/` se servíruje na `/navrh-2/`, `navrh_3/` na `/navrh-3/` a tak dál, `modra_design/` na `/modra-design/`, `modra_design_2/` na `/modra-design-2/` — mapování
 dělá `src/app.js` obecně podle názvu složky. Návrhy jsou dostupné jen přímou adresou.
 Produkcí je návrh 1 v `public/`; administrace používá jeho design tokeny.
 
