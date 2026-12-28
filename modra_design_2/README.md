@@ -24,4 +24,8 @@ Nové jsou:
 | `letadlo.webp` | úvod, výřez bez pozadí | `1653462816_image_unadjustednonraw_thumb_3555.jpg` |
 | `padak.webp` | poukaz, výřez bez pozadí, šňůry ztmavené | `1685887525_image_dsc_2673.jpg` (Jihlava 26.–28. 5.) |
 
-`mraky.webp` a `mrak.webp` jsou vypočítané ze šumu, ne z fotky.
+Úvodní dvojice `hero-dvojice.webp` je na přání zadavatele výřez z obrázku, který
+vytvořila umělá inteligence (Gemini). **Není to skutečná fotka ze seskoku.** Před
+ostrým spuštěním je potřeba rozhodnout, jestli ji nenahradit skutečnou.
+
+`mraky.webp`, `mrak.webp` a `kupa.webp` jsou vypočítané ze šumu, ne z fotky.

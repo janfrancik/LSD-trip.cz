@@ -61,7 +61,10 @@ main { overflow-x: clip; }
 .uvod { position: relative; height: 700px; overflow: hidden; background: linear-gradient(168deg, #7cc4f2 0, #9ad2f5 34%, #cdeafb 72%, var(--nebe-1) 100%); }
 .uvod__obsah { height: 100%; }
 .uvod__mrak { position: absolute; width: 560px; left: calc(50% + 330px); top: 60px; opacity: .85; }
-.dvojice { position: absolute; z-index: 1; right: -46px; top: 0; width: 640px; max-width: none; }
+.dvojice { position: absolute; z-index: 1; right: -30px; top: 34px; width: 650px; }
+.dvojice img { width: 100%; }
+/* Kresba v předloze zakrývala ruku a nohy mrakem, tady ho zastupuje tenhle. */
+.dvojice .dvojice__mrak { position: absolute; left: 37%; top: 67%; width: 70%; max-width: none; }
 .uvod__text { position: relative; z-index: 3; padding-top: 70px; width: 560px; }
 .letadlo { width: 372px; margin-left: -10px; filter: brightness(1.16) saturate(1.1); }
 .uvod h1 { margin-top: 34px; font-size: 68px; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
@@ -153,7 +156,7 @@ main { overflow-x: clip; }
 
 @media (max-width: 1240px) {
   .uvod { height: calc(300px + 30vw); }
-  .dvojice { width: 52vw; right: -4vw; }
+  .dvojice { width: 52vw; right: -3vw; top: 2.4vw; }
   .uvod__text { padding-top: 5vw; width: auto; }
   .letadlo { width: 31vw; }
   .uvod h1 { font-size: 5.4vw; margin-top: 2.6vw; }
@@ -187,7 +190,7 @@ main { overflow-x: clip; }
   .uvod p { font-size: 20px; margin: 10px 0 22px; }
   .tl { font-size: 17px; padding-inline: 20px; flex: 1 0 auto; }
   .uvod__obsah { flex-direction: column-reverse; justify-content: flex-end; }
-  .dvojice { position: relative; right: auto; width: 100vw; margin: 0 -20px 60px; mask-image: linear-gradient(90deg, transparent 60%, #000 60%), linear-gradient(transparent 3%, #000 16%); }
+  .dvojice { position: relative; right: auto; width: 100vw; margin: 0 -20px 60px; }
   .uvod__mrak { width: 300px; left: auto; right: -90px; top: 20px; }
   .uvod__mraky { height: 170px; background-size: 100% 100%, 900px auto; }
 
