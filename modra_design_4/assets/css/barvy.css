@@ -1,0 +1,35 @@
+/* Modro-černé barvy pro současný web. Načítá se po /assets/css/style.css:
+   černá zůstává, červenou nahrazuje světle modrá. */
+
+:root {
+  --accent:      #5cc3ff;
+  --accent-dark: #8dd6ff;
+  /* Web tímhle odstínem píše chybové hlášky, ty proto zůstávají načervenalé. */
+  --accent-lite: #ff8f7d;
+}
+
+a:hover { color: var(--accent-dark); }
+::selection { background: var(--accent); color: var(--bg); }
+/* Fokus sem po změně stránky přesouvá skript kvůli čtečkám, rámeček by jen mátl. */
+#main:focus { outline: none; }
+
+/* Na světle modré ploše je čitelné jen tmavé písmo. */
+.btn--primary, .btn--primary:hover, .skip-link, .skip-link:focus { color: var(--bg); font-weight: 500; }
+
+.card--link:hover { border-color: rgb(92 195 255 / .7); }
+.hero__eyebrow {
+  width: fit-content; padding: 5px 10px; border-radius: 3px;
+  background: rgb(6 6 7 / .84); color: var(--accent); text-shadow: none;
+}
+
+/* Původní fotky mají v sobě vepsané staré nápisy a ceny. */
+.feature[data-arg="onas"] .feature__media { content: url(/modra-design-3/assets/img/tym.webp); object-position: 50% 20%; }
+.voucher-preview__img { content: url(/modra-design-3/assets/img/uvod.webp); object-position: 78% 50%; }
+
+.error-note { color: var(--accent-lite); }
+
+@media (min-width: 1080px) and (max-width: 1180px) {
+  /* V užším okně by jinak tlačítko Rezervovat vyjelo z obrazovky. */
+  .nav__item { padding-inline: 7px; }
+  .header__inner { gap: 16px; }
+}

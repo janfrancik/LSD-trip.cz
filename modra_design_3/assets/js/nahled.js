@@ -1,9 +1,10 @@
 // Kód současného webu zná jen adresy na kořeni (/kurzy, /kurz/…, /#/…).
-// Tady se drží uvnitř návrhu, aby majitelka při klikání nevypadla do tmavého webu.
+// Tady se drží uvnitř návrhu, aby majitelka při klikání nevypadla do současného webu.
+// Skript sdílí návrhy 3 a 4, základ si proto bere z adresy stránky.
 
 'use strict';
 
-const ZAKLAD = '/modra-design-3';
+const ZAKLAD = location.pathname.match(/^\/modra-design-\d+/)[0];
 
 function adresaVNavrhu(adresa) {
   if (/^\/(#\/|kurzy|kurz\/)/.test(adresa)) return ZAKLAD + adresa;

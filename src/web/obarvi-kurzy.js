@@ -28,7 +28,7 @@ function obarvi(html, zaklad) {
       '</head>',
       `<meta name="robots" content="noindex, nofollow" />\n` +
         `<link rel="stylesheet" href="${zaklad}/assets/css/barvy.css" />\n` +
-        `<script src="${zaklad}/assets/js/nahled.js"></script>\n</head>`
+        `<script src="/modra-design-3/assets/js/nahled.js"></script>\n</head>`
     )
     .replace('/assets/img/logo-mark.png', `${zaklad}/assets/img/logo.webp`)
     .replace(/href="\/(#\/|kurzy|kurz\/)/g, `href="${zaklad}/$1`);
