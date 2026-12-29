@@ -6,8 +6,8 @@
 // odeslat, ale ne si ji přečíst - to umí jen administrace. U termínu jde ven
 // počet volných míst, ne jména přihlášených.
 //
-// Cesty jsou generické podle typu produktu, ne kurzové (docs/plan-kurzy.md §3):
-// tandem půjde stejnou cestou, až na něj přijde řada.
+// Cesty jsou generické podle typu produktu (docs/plan-kurzy.md §3): kurz
+// i tandem jdou stejnou cestou.
 
 import express from 'express';
 import { z } from 'zod';
@@ -16,9 +16,13 @@ import config from '../config.js';
 import { asyncHandler, chybaSpatnyVstup, chybaNenalezeno, chybaKonflikt } from '../chyby.js';
 import { zvaliduj, schemaEmail, schemaJmeno, schemaTelefon } from '../validace.js';
 import { isoDatum } from '../cas.js';
-import { limitPoptavky, limitPrihlasek } from '../auth/limit.js';
-import { nactiVerejneKurzy, nactiVerejnyKurz, nactiVerejneTerminyKurzu } from '../kurzy.js';
-import { zapisPrihlasku, nactiPrihlasku, nactiPrihlaskuPodleKodu, posliOznameni, popisTerminu } from '../prihlasky.js';
+import { limitPoptavky, limitPrihlasek, limitPoukazu } from '../auth/limit.js';
+import { nactiVerejneKurzy, nactiVerejnyKurz, nactiVerejneTerminy } from '../kurzy.js';
+import {
+  zapisPrihlasku, nactiPrihlasku, nactiPrihlaskuPodleKodu, posliOznameni, popisTerminu,
+  platbaPrihlasky,
+} from '../prihlasky.js';
+import { zalozPoukaz, nactiPoukaz, posliOPoukazu, odkazNaPoukaz, MAX_OSOB } from '../poukazy.js';
 import { posliZeSablony } from '../email/sablony.js';
 import { adresaProvozu } from '../email/provoz.js';
 
@@ -116,15 +120,14 @@ router.post(
 
 // ------------------------------------------------------------------ kurzy
 
-// GET /api/produkty?typ=kurz - přehled zveřejněných kurzů
-//
-// Jiný typ než kurz zatím nemá v databázi obsah (tandem je
-// zatím v data.js), takže se vrací prázdný seznam - ne chyba.
+const VEREJNE_TYPY = ['kurz', 'tandem'];
+
+// GET /api/produkty?typ=kurz|tandem - zveřejněná nabídka
 router.get(
   '/produkty',
   asyncHandler(async (req, res) => {
     const typ = String(req.query.typ ?? 'kurz');
-    const data = typ === 'kurz' ? await nactiVerejneKurzy() : [];
+    const data = VEREJNE_TYPY.includes(typ) ? await nactiVerejneKurzy(typ) : [];
     res.json({ data, celkem: data.length });
   })
 );
@@ -141,12 +144,12 @@ router.get(
   })
 );
 
-// GET /api/terminy?typ=kurz - termíny pro kalendář
+// GET /api/terminy?typ=kurz|tandem - termíny pro kalendář
 router.get(
   '/terminy',
   asyncHandler(async (req, res) => {
     const typ = String(req.query.typ ?? 'kurz');
-    const data = typ === 'kurz' ? await nactiVerejneTerminyKurzu() : [];
+    const data = VEREJNE_TYPY.includes(typ) ? await nactiVerejneTerminy(typ) : [];
     res.json({ data, celkem: data.length });
   })
 );
@@ -185,6 +188,9 @@ const schemaPrihlaska = z.object({
     .max(10, 'Víc než deset lidí naráz raději domluvíme telefonem.'),
   zprava: z.string().trim().max(2000).nullable().optional().or(z.literal(''))
     .transform((v) => (v ? v : null)),
+  varianta: z.string().trim().max(160).nullish().transform((v) => v || null),
+  poukaz_kod: z.string().trim().max(20, 'Kód poukazu má 8 znaků.').nullish()
+    .transform((v) => v || null),
   // Souhlasy jsou povinné všechny tři - bez nich přihlášku zpracovat nejde.
   souhlas_vop: z.coerce.boolean(),
   souhlas_gdpr: z.coerce.boolean(),
@@ -223,11 +229,21 @@ async function dalsiTerminy(produktId, kromeTerminu) {
 //
 // Neslibovat e-mail, který neodejde: v režimech bez odesílání zákazníkům by
 // se člověk díval do schránky na něco, co nikdy nepřijde.
-function zpravaPoPrihlasce() {
-  return config.muzeZakaznikovi
+async function odpovedNaPrihlasku(prihlaska, varovani = []) {
+  const potvrzeni = config.muzeZakaznikovi
     ? 'Přihlášku máme. Potvrzení jsme poslali e-mailem.'
     : 'Přihlášku máme a ozveme se vám. Potvrzovací e-mail zatím neposíláme — '
       + 'číslo přihlášky si prosím poznamenejte.';
+  const platba = await platbaPrihlasky(prihlaska);
+  return {
+    ok: true,
+    kod: prihlaska.kod,
+    odkaz: `/prihlaska/${prihlaska.kod}?t=${prihlaska.verejny_token}`,
+    termin: popisTerminu(prihlaska),
+    varovani,
+    zprava: potvrzeni,
+    lze_zaplatit: Boolean(platba),
+  };
 }
 
 // POST /api/prihlasky - přihláška na termín kurzu
@@ -267,14 +283,7 @@ router.post(
     if (duplicitni) {
       const puvodni = await nactiPrihlasku(duplicitni.id);
       console.log(`[prihlasky] zadrženo dvojí odeslání (shoda s ${puvodni.kod})`);
-      return res.status(201).json({
-        ok: true,
-        kod: puvodni.kod,
-        odkaz: `/prihlaska/${puvodni.kod}?t=${puvodni.verejny_token}`,
-        termin: popisTerminu(puvodni),
-        varovani: [],
-        zprava: zpravaPoPrihlasce(),
-      });
+      return res.status(201).json(await odpovedNaPrihlasku(puvodni));
     }
 
     let vysledek;
@@ -291,6 +300,8 @@ router.post(
         },
         zprava: vstup.zprava,
         zdroj: 'web',
+        varianta: vstup.varianta,
+        poukazKod: vstup.poukaz_kod,
       });
     } catch (chyba) {
       // Plný termín: místo slepé uličky nabídneme další termíny toho kurzu.
@@ -313,15 +324,8 @@ router.post(
       console.error('[prihlasky] e-mail se nepodařilo odeslat:', chyba.message);
     }
 
-    res.status(201).json({
-      ok: true,
-      kod: prihlaska.kod,
-      odkaz: `/prihlaska/${prihlaska.kod}?t=${prihlaska.verejny_token}`,
-      termin: popisTerminu(prihlaska),
-      // Účastník mimo limit se přihlásí, ale musí o tom vědět (rozhodnutí 3).
-      varovani: vysledek.varovani,
-      zprava: zpravaPoPrihlasce(),
-    });
+    // Účastník mimo limit se přihlásí, ale musí o tom vědět (rozhodnutí 3).
+    res.status(201).json(await odpovedNaPrihlasku(prihlaska, vysledek.varovani));
   })
 );
 
@@ -367,6 +371,57 @@ export function prositPrihlasku(p) {
     },
   };
 }
+
+// ---------------------------------------------------------------- poukazy
+
+const schemaPoukaz = z.object({
+  klic: z.uuid('Obnov prosím stránku a zkus to znovu.'),
+  slug: z.string({ error: 'Vyber zážitek.' }).trim().min(1, 'Vyber zážitek.').max(160),
+  pocet_osob: z.coerce.number({ error: 'Zadej počet osob.' }).int('Zadej počet osob.')
+    .min(1, 'Aspoň jedna osoba.')
+    .max(MAX_OSOB, `Víc než ${MAX_OSOB} osob raději domluvíme telefonem.`),
+  jmeno: schemaJmeno,
+  email: schemaEmail,
+  telefon: schemaTelefon,
+  pro_koho: z.string().trim().max(120, 'Jméno na poukazu je příliš dlouhé.').nullish()
+    .transform((v) => v || null),
+  vzkaz: z.string().trim().max(300, 'Vzkaz může mít nejvýš 300 znaků.').nullish()
+    .transform((v) => v || null),
+  souhlas: z.literal(true, { error: 'Bez souhlasu s podmínkami to nejde.' }),
+  web: z.string().max(200).optional(),
+});
+
+// POST /api/poukazy - objednávka dárkového poukazu
+//
+// Cenu určuje server z ceníku, z formuláře se nepřebírá.
+router.post(
+  '/poukazy',
+  limitPoukazu,
+  asyncHandler(async (req, res) => {
+    // Vyplněná past = robot. Odpovíme jako při úspěchu, ať se nemá čeho chytit.
+    if (req.body?.web) return res.status(201).json({ ok: true, cislo: null, odkaz: null });
+
+    const vstup = zvaliduj(schemaPoukaz, req.body ?? {});
+    const { id, novy } = await zalozPoukaz({
+      klic: vstup.klic,
+      slug: vstup.slug,
+      pocetOsob: vstup.pocet_osob,
+      kontakt: { jmeno: vstup.jmeno, email: vstup.email, telefon: vstup.telefon },
+      proKoho: vstup.pro_koho,
+      vzkaz: vstup.vzkaz,
+      souhlas: vstup.souhlas,
+      zdroj: 'web',
+    });
+    const poukaz = await nactiPoukaz(id);
+
+    if (novy) {
+      await posliOPoukazu('poukaz_objednan', poukaz);
+      const { adresa: provoz } = await adresaProvozu();
+      if (provoz) await posliOPoukazu('poukaz_provoz', poukaz, { prijemce: provoz });
+    }
+    res.status(201).json({ ok: true, cislo: poukaz.cislo, odkaz: odkazNaPoukaz(poukaz) });
+  })
+);
 
 // GET /api/health - dostupnost aplikace a databáze
 router.get(

@@ -17,6 +17,7 @@ import verejneApi from './api/verejne.js';
 import adminApi from './api/admin/index.js';
 import mediaApi from './api/media.js';
 import webKurzy from './web/kurzy.js';
+import webNakup from './web/nakup.js';
 import { obarviKurzy } from './web/obarvi-kurzy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -66,13 +67,10 @@ export function vytvorApp() {
   // ------------------------------------------------------------- administrace
 
   // Formátování času má celý projekt na jednom místě (src/cas.js) - server
-  // i prohlížeč. Administrace i veřejný web si ten samý soubor načtou jako
-  // modul odsud; kopie v public/ by se dřív nebo později rozešla se serverovou
+  // i prohlížeč. Administrace si ten samý soubor načte jako modul odsud; kopie v public/ by se dřív nebo později rozešla se serverovou
   // verzí a v exportu by zase svítil čas z jiné zóny.
   //
-  // Veřejný web ho potřebuje kvůli jediné věci: "který den je dnes v Praze",
-  // aby nenabízel termíny, které už proběhly. Vlastní výpočet nad UTC by
-  // kolem půlnoci ukázal včerejšek.
+  // /assets/js/cas.js zůstává pro starší app.js z mezipaměti prohlížečů.
   for (const cesta of ['/admin/assets/js/cas.js', '/assets/js/cas.js']) {
     app.get(cesta, (req, res) => {
       res.type('application/javascript; charset=utf-8');
@@ -105,6 +103,7 @@ export function vytvorApp() {
   // normální adresu, obsah rovnou v HTML a strukturovaná data. Musí být nad
   // statickým webem i nad shellem, jinak by je přebil obecný handler níž.
   app.use(webKurzy);
+  app.use(webNakup);
 
   app.use(express.static(publicDir));
 
@@ -127,7 +126,7 @@ export function vytvorApp() {
   // Návrhy 3 a 4 jsou současný web v jiných barvách. Kurzy vykresluje server,
   // takže dostanou stejné obarvení tady; po rozhodnutí majitelky blok zmizí.
   for (const navrh of ['/modra-design-3', '/modra-design-4']) {
-    app.use(navrh, obarviKurzy(navrh), webKurzy);
+    app.use(navrh, obarviKurzy(navrh), webKurzy, webNakup);
   }
 
   for (const navrh of najdiNavrhy()) {

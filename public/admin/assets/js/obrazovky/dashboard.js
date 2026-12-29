@@ -4,7 +4,9 @@
 
 import { api } from '../api.js';
 import { esc, pred, prazdno, sklon } from '../ui.js';
-import { jdiNa } from '../admin.js';
+import { jdiNa, stav } from '../admin.js';
+import { novaPrihlaska } from './prihlasky.js';
+import { novyProdej } from './poukazy.js';
 
 export async function vykresli(koren) {
   const d = await api.get('/dashboard');
@@ -41,7 +43,15 @@ export async function vykresli(koren) {
   }
 
   koren.innerHTML = `
-    <h1 class="nadpis" style="margin-bottom:16px">Přehled</h1>
+    <div class="panel__hlava" style="margin-bottom:16px">
+      <h1 class="nadpis">Přehled</h1>
+      <div class="hlava-akce">
+        ${stav.ja?.prava?.rezervace === 'menit'
+          ? '<button type="button" class="btn btn--obrys" data-nova-prihlaska>Zapsat na termín</button>' : ''}
+        ${stav.ja?.prava?.poukazy === 'menit'
+          ? '<button type="button" class="btn btn--hlavni" data-novy-poukaz>Prodat poukaz</button>' : ''}
+      </div>
+    </div>
 
     ${upozorneni.length
       ? `<div class="panel panel--tesny" style="border-left:3px solid var(--varovani)">
@@ -54,6 +64,7 @@ export async function vykresli(koren) {
     <div class="mrizka mrizka--karty" style="margin-bottom:18px">
       ${karta(d.poptavky.nove, 'Nové poptávky', d.poptavky.nove > 0)}
       ${karta(d.poptavky.vyrizuji_se, 'Rozpracované poptávky')}
+      ${karta(d.poukazy.cekaji, 'Poukazy čekající na platbu', d.poukazy.cekaji > 0)}
       ${karta(d.poptavky.stare, 'Poptávky starší 2 dnů', d.poptavky.stare > 0)}
       ${karta(d.emaily.za_tyden, 'E-mailů za týden')}
     </div>
@@ -104,6 +115,9 @@ export async function vykresli(koren) {
           .join('')}
       </div>
     </section>`;
+
+  koren.querySelector('[data-nova-prihlaska]')?.addEventListener('click', () => novaPrihlaska());
+  koren.querySelector('[data-novy-poukaz]')?.addEventListener('click', () => novyProdej());
 
   koren.querySelectorAll('[data-poptavka]').forEach((prvek) => {
     prvek.addEventListener('click', () => jdiNa(`poptavky/${prvek.dataset.poptavka}`));
@@ -182,6 +196,10 @@ const ENTITY = {
   uzivatel: 'uživatele',
   poptavka: 'poptávky',
   nastaveni: 'nastavení',
+  poukaz: 'poukazu',
+  rezervace: 'přihlášky',
+  termin: 'termínu',
+  produkt: 'nabídky',
 };
 
 function popisAkce(a) {

@@ -52,7 +52,7 @@ export async function nactiSoupisku(terminId) {
   const [ucastnici] = await pool.query(
     `SELECT u.id, u.jmeno, u.datum_narozeni, u.vaha_kg, u.telefon, u.email,
             u.doklada_prohlidku, u.zajisti_souhlas_zastupce, u.dorazil, u.poznamka,
-            r.id AS rezervace_id, r.kod, r.stav, r.uhrazeno_hal, r.k_uhrade_hal,
+            r.id AS rezervace_id, r.kod, r.stav, r.uhrazeno_hal, r.sleva_hal, r.k_uhrade_hal,
             r.zdroj, r.souhlas_vop_at, r.souhlas_zdravi_at,
             z.jmeno AS zakaznik_jmeno, z.telefon AS zakaznik_telefon, z.email AS zakaznik_email
        FROM rezervace_ucastnici u
@@ -76,7 +76,8 @@ export async function nactiSoupisku(terminId) {
     email: u.email ?? u.zakaznik_email,
     stav: u.stav,
     stav_popis: POPIS_STAVU[u.stav] ?? u.stav,
-    zaplaceno: u.stav === 'zaplacena' || (u.k_uhrade_hal > 0 && u.uhrazeno_hal >= u.k_uhrade_hal),
+    zaplaceno: u.stav === 'zaplacena' ||
+      (u.k_uhrade_hal + u.sleva_hal > 0 && u.uhrazeno_hal >= u.k_uhrade_hal),
     doklada_prohlidku: Boolean(u.doklada_prohlidku),
     zajisti_souhlas_zastupce: Boolean(u.zajisti_souhlas_zastupce),
     dorazil: Boolean(u.dorazil),

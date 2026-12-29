@@ -27,7 +27,7 @@ const UPRAVITELNE = [
   'cena_hal', 'cena_na_dotaz', 'dph_sazba_id', 'min_vek', 'max_vek', 'max_vaha_kg',
   'souhlas_zastupce_do_let', 'vyzaduje_lekarskou_prohlidku',
   'vyzaduje_zdravotni_prohlaseni', 'delka_text', 'uroven_text',
-  'seo_title', 'seo_description', 'aktivni',
+  'seo_title', 'seo_description', 'aktivni', 'poukaz_prodej',
 ];
 
 const prazdnyText = (max) =>
@@ -63,6 +63,7 @@ const schemaProdukt = z.object({
   seo_title: prazdnyText(200),
   seo_description: prazdnyText(400),
   aktivni: z.coerce.boolean().default(false),
+  poukaz_prodej: z.coerce.boolean().default(true),
   // Proč se cena mění. Do historie, ne do produktu.
   duvod_zmeny_ceny: z.string().trim().max(255).optional(),
 });
@@ -115,20 +116,20 @@ async function volnySlug(zaklad, krometoho = null) {
 
 // ------------------------------------------------------------------ seznam
 
-// GET /api/admin/produkty?typ=kurz
+// GET /api/admin/produkty?typ=kurz,tandem
 router.get(
   '/',
   vyzaduje('produkty'),
   asyncHandler(async (req, res) => {
     const { strana, na_strane, q } = zvaliduj(schemaSeznam, req.query);
-    const typ = TYPY.includes(req.query.typ) ? req.query.typ : null;
+    const typy = String(req.query.typ ?? '').split(',').filter((t) => TYPY.includes(t));
     const smazane = req.query.smazane === '1';
 
     const kde = [smazane ? 'p.smazano_at IS NOT NULL' : 'p.smazano_at IS NULL'];
     const params = [];
-    if (typ) {
-      kde.push('p.typ = ?');
-      params.push(typ);
+    if (typy.length) {
+      kde.push('p.typ IN (?)');
+      params.push(typy);
     }
     if (q) {
       kde.push('(p.nazev LIKE ? OR p.perex LIKE ? OR p.slug LIKE ?)');
@@ -148,7 +149,7 @@ router.get(
          FROM produkty p
          LEFT JOIN dph_sazby s ON s.id = p.dph_sazba_id
          ${kdeSql}
-        ORDER BY p.poradi, p.nazev
+        ORDER BY p.typ, p.poradi, p.nazev
         LIMIT ? OFFSET ?`,
       [...params, na_strane, (strana - 1) * na_strane]
     );
@@ -255,8 +256,8 @@ router.post(
           cena_hal, cena_na_dotaz, dph_sazba_id, min_vek, max_vek, max_vaha_kg,
           souhlas_zastupce_do_let, vyzaduje_lekarskou_prohlidku,
           vyzaduje_zdravotni_prohlaseni, delka_text, uroven_text,
-          seo_title, seo_description, aktivni, poradi, vytvoril_id, upravil_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          seo_title, seo_description, aktivni, poukaz_prodej, poradi, vytvoril_id, upravil_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         vstup.typ, slug, vstup.nazev, vstup.podtitul ?? null, vstup.stitek ?? null,
         vstup.perex ?? null, vstup.popis ?? null, vstup.co_je_v_cene ?? null,
@@ -267,7 +268,7 @@ router.post(
         vstup.vyzaduje_zdravotni_prohlaseni ? 1 : 0,
         vstup.delka_text ?? null, vstup.uroven_text ?? null,
         vstup.seo_title ?? null, vstup.seo_description ?? null,
-        vstup.aktivni ? 1 : 0, dalsi, req.uzivatel.id, req.uzivatel.id,
+        vstup.aktivni ? 1 : 0, vstup.poukaz_prodej ? 1 : 0, dalsi, req.uzivatel.id, req.uzivatel.id,
       ]
     );
     const id = vysledek.insertId;

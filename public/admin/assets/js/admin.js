@@ -13,6 +13,7 @@ import * as poptavky from './obrazovky/poptavky.js';
 import * as kurzy from './obrazovky/kurzy.js';
 import * as terminy from './obrazovky/terminy.js';
 import * as prihlasky from './obrazovky/prihlasky.js';
+import * as poukazy from './obrazovky/poukazy.js';
 import * as sablony from './obrazovky/sablony.js';
 import * as uzivatele from './obrazovky/uzivatele.js';
 import * as emaily from './obrazovky/emaily.js';
@@ -29,9 +30,10 @@ const ZAKLAD = '/admin';
 const OBRAZOVKY = [
   { cesta: '', nazev: 'Přehled', ikona: '◆', oblast: 'dashboard', modul: dashboard, vMenu: true },
   { cesta: 'poptavky', nazev: 'Poptávky', ikona: '✉', oblast: 'poptavky', modul: poptavky, vMenu: true },
-  { cesta: 'kurzy', nazev: 'Kurzy', ikona: '▲', oblast: 'produkty', modul: kurzy, vMenu: true },
-  { cesta: 'terminy', nazev: 'Termíny', ikona: '▦', oblast: 'terminy', modul: terminy, vMenu: true },
   { cesta: 'prihlasky', nazev: 'Přihlášky', ikona: '☑', oblast: 'rezervace', modul: prihlasky, vMenu: true },
+  { cesta: 'poukazy', nazev: 'Poukazy', ikona: '❖', oblast: 'poukazy', modul: poukazy, vMenu: true },
+  { cesta: 'terminy', nazev: 'Termíny', ikona: '▦', oblast: 'terminy', modul: terminy, vMenu: true },
+  { cesta: 'kurzy', nazev: 'Nabídka', ikona: '▲', oblast: 'produkty', modul: kurzy, vMenu: true },
   { cesta: 'emaily', nazev: 'E-maily', ikona: '▤', oblast: 'emaily_log', modul: emaily, vMenu: true },
   { cesta: 'uzivatele', nazev: 'Uživatelé', ikona: '☺', oblast: 'uzivatele', modul: uzivatele, vMenu: true },
   { cesta: 'nastaveni', nazev: 'Nastavení', ikona: '⚙', oblast: 'nastaveni', modul: nastaveni, vMenu: true },

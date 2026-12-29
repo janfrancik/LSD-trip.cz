@@ -15,43 +15,17 @@
 import express from 'express';
 import { asyncHandler } from '../chyby.js';
 import { nactiVerejneKurzy, nactiVerejnyKurz } from '../kurzy.js';
-import { nactiPrihlaskuPodleKodu } from '../prihlasky.js';
+import { nactiPrihlaskuPodleKodu, platbaPrihlasky, popisCeny } from '../prihlasky.js';
+import { nactiNabidkuPoukazu } from '../poukazy.js';
 import { hodnota } from '../nastaveni.js';
 import { popisTerminu } from '../prihlasky.js';
 import config from '../config.js';
 import { datum as formatujDatum } from '../cas.js';
+import { koruny } from '../castka.js';
 import { stranka, escHtml, odstavce } from './layout.js';
+import { nactiTextySouhlasu, formularPrihlasky, radekTerminu, blokPlatby } from './formular.js';
 
 const router = express.Router();
-
-const DNY = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
-
-function denVTydnu(iso) {
-  const den = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`).getUTCDay();
-  return DNY[den === 0 ? 6 : den - 1];
-}
-
-// Čas na letišti se nikam nepřevádí - "08:00:00" je 8:00 (viz migraci 011).
-function hodiny(cas) {
-  if (!cas) return '';
-  const [h, m] = String(cas).split(':');
-  return `${Number(h)}:${m}`;
-}
-
-function casTerminu(t) {
-  if (t.popis_casu) return t.popis_casu;
-  if (!t.cas_od) return '';
-  return t.cas_do ? `${hodiny(t.cas_od)}–${hodiny(t.cas_do)}` : `od ${hodiny(t.cas_od)}`;
-}
-
-// Peníze jsou v haléřích (INT). Oddělovač tisíců se skládá ručně, ne přes
-// toLocaleString: v projektu platí, že formátování podle národního prostředí
-// má jedno místo (src/cas.js u času), a cena se navíc nesmí zalomit na konci
-// řádku - proto pevná mezera.
-function koruny(hal) {
-  const kc = String(Math.round(hal / 100));
-  return `${kc.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Kč`;
-}
 
 function cenaPopis(kurz) {
   return kurz.cena_na_dotaz || kurz.cena_hal == null ? 'Cena na dotaz' : koruny(kurz.cena_hal);
@@ -194,22 +168,6 @@ async function strankaPrihlaskaNenalezena() {
 
 // ---------------------------------------------------------------- detail
 
-function radekTerminu(t) {
-  const plno = t.plno;
-  const volno = t.volno === null ? 'bez omezení' : plno ? 'obsazeno' : `volno ${t.volno}`;
-  return `<div class="termrow${plno ? ' termrow--full' : ''}">
-      <span class="termrow__date">${escHtml(formatujDatum(t.datum))}</span>
-      <span>
-        <span class="termrow__type">${escHtml(denVTydnu(t.datum))}${casTerminu(t) ? ` · ${escHtml(casTerminu(t))}` : ''}</span>
-        <span class="termrow__place">${escHtml(t.misto ?? '')}</span>
-      </span>
-      <span class="termrow__spots">${escHtml(volno)}</span>
-      <span class="termrow__cta${plno ? ' termrow__cta--off' : ''}">${
-        plno ? 'Obsazeno' : `${escHtml(t.cena_na_dotaz ? 'na dotaz' : koruny(t.cena_hal ?? 0))}`
-      }</span>
-    </div>`;
-}
-
 function pozadavkyVety(p) {
   const vety = [];
   if (p.min_vek && p.max_vek) vety.push(`Věk ${p.min_vek}–${p.max_vek} let.`);
@@ -240,6 +198,7 @@ router.get(
     // pak uloží v tom znění, jaké měl člověk před očima.
     const souhlasy = volne.length ? await nactiTextySouhlasu() : null;
     const meta = [kurz.delka_text, kurz.uroven_text].filter(Boolean);
+    const jakoDarek = (await nactiNabidkuPoukazu()).some((n) => n.slug === kurz.slug);
 
     const obsah = `
       <section class="hero hero--sub">
@@ -304,7 +263,7 @@ router.get(
               ? `<h2 class="subhead" id="terminy">Nejbližší termíny</h2>
                  <div class="termlist">${kurz.terminy.slice(0, 8).map(radekTerminu).join('')}</div>
                  <p class="prose" style="margin-top:16px">
-                   Místo se drží až po domluvě — napiš nám a termín potvrdíme.
+                   Po odeslání přihlášky ti místo hned podržíme.
                  </p>`
               : `<h2 class="subhead" id="terminy">Termíny</h2>
                  <p class="prose">Termín zatím vypsaný není. Napiš nám a domluvíme ho podle tebe.</p>`
@@ -353,7 +312,9 @@ router.get(
             }</a>
           </div>
           <div style="margin-top:10px">
-            <a class="btn btn--outline btn--block" href="/kurzy">Všechny kurzy</a>
+            <a class="btn btn--outline btn--block" href="${
+              jakoDarek ? `/darkovy-poukaz?na=${escHtml(kurz.slug)}` : '/kurzy'
+            }">${jakoDarek ? 'Koupit jako dárek' : 'Všechny kurzy'}</a>
           </div>
         </aside>
       </div>
@@ -445,120 +406,6 @@ router.get(
   })
 );
 
-// ------------------------------------------------------------- přihláška
-
-async function nactiTextySouhlasu() {
-  const [vop, vopOdkaz, gdpr, zdravi] = await Promise.all([
-    hodnota('souhlasy.vop_text'),
-    hodnota('souhlasy.vop_odkaz'),
-    hodnota('souhlasy.gdpr_text'),
-    hodnota('souhlasy.zdravi_text'),
-  ]);
-  return { vop, vopOdkaz, gdpr, zdravi };
-}
-
-function souhlas(klic, text, odkaz) {
-  return `<label class="souhlas">
-      <input type="checkbox" name="souhlas_${klic}" />
-      <span>${escHtml(text)}${
-        odkaz ? ` <a href="${escHtml(odkaz)}" target="_blank" rel="noopener">přečíst</a>` : ''
-      }</span>
-    </label>`;
-}
-
-// Řádek účastníka. Zaškrtnutí o prohlídce a souhlasu zástupce se ukazují
-// jen tam, kde je kurz vyžaduje - jinak by to byl formulář plný otázek,
-// které se daného kurzu netýkají.
-function ucastnik(kurz, poradi) {
-  const p = kurz.pozadavky;
-  return `<fieldset class="ucastnik" data-ucastnik>
-      <legend class="ucastnik__legenda">Účastník <span data-cislo>${poradi}</span></legend>
-      <div class="field-grid field-grid--tri">
-        <input class="field" type="text" data-pole="jmeno" autocomplete="name"
-               placeholder="Jméno a příjmení" aria-label="Jméno a příjmení účastníka" />
-        <input class="field" type="date" data-pole="datum_narozeni"
-               aria-label="Datum narození účastníka" title="Datum narození" />
-        <input class="field" type="number" data-pole="vaha_kg" inputmode="numeric" min="20" max="300"
-               placeholder="Hmotnost (kg)" aria-label="Hmotnost účastníka v kilogramech" />
-      </div>
-      <p class="ucastnik__napoveda">
-        Datum narození potřebujeme kvůli věkovému limitu${
-          p.souhlas_zastupce_do_let ? ' a souhlasu zákonného zástupce' : ''
-        }, hmotnost kvůli vybavení. Nic dalšího z nich nepočítáme.
-      </p>
-      ${p.lekarska_prohlidka
-        ? `<label class="souhlas souhlas--maly">
-             <input type="checkbox" data-pole="doklada_prohlidku" />
-             <span>Lékařskou prohlídku doložím na místě.</span>
-           </label>`
-        : ''}
-      ${p.souhlas_zastupce_do_let
-        ? `<label class="souhlas souhlas--maly">
-             <input type="checkbox" data-pole="zajisti_souhlas_zastupce" />
-             <span>Je mi méně než ${p.souhlas_zastupce_do_let} let — zajistím písemný souhlas zákonného zástupce.</span>
-           </label>`
-        : ''}
-      <div class="ucastnik__akce">
-        <button type="button" class="btn btn--outline btn--sm" data-odebrat hidden>Odebrat účastníka</button>
-      </div>
-    </fieldset>`;
-}
-
-function formularPrihlasky(kurz, volne, souhlasy) {
-  return `<section class="box" id="prihlaska">
-      <h2 class="subhead" style="margin-bottom:10px">Přihláška na kurz</h2>
-      <p class="prose" style="margin-bottom:24px">
-        Místo ti podržíme a ozveme se s potvrzením. Nic teď neplatíš.
-      </p>
-
-      <form class="poptavka" data-prihlaska data-kurz="${escHtml(kurz.nazev)}" novalidate>
-        <label class="pole-popisek" for="prihlaska-termin">Termín</label>
-        <select class="field" id="prihlaska-termin" name="termin_id" aria-label="Termín">
-          ${volne
-            .map(
-              (t) =>
-                `<option value="${t.id}">${escHtml(formatujDatum(t.datum))}${
-                  t.misto ? ` · ${escHtml(t.misto)}` : ''
-                }${t.volno !== null ? ` — volno ${t.volno}` : ''}</option>`
-            )
-            .join('')}
-        </select>
-
-        <div data-ucastnici>${ucastnik(kurz, 1)}</div>
-        <button type="button" class="btn btn--outline btn--sm" data-pridat-ucastnika
-                style="margin-bottom:22px">+ Další účastník</button>
-
-        <h3 class="pole-popisek">Kontakt na toho, kdo přihlášku podává</h3>
-        <div class="field-grid">
-          <input class="field" type="text" name="jmeno" autocomplete="name"
-                 placeholder="Jméno a příjmení" aria-label="Vaše jméno a příjmení" required />
-          <input class="field" type="email" name="email" autocomplete="email"
-                 placeholder="E-mail" aria-label="Váš e-mail" required />
-          <input class="field" type="tel" name="telefon" autocomplete="tel"
-                 placeholder="Telefon" aria-label="Váš telefon" />
-          <input class="field" type="text" name="mesto" autocomplete="address-level2"
-                 placeholder="Město" aria-label="Město" />
-        </div>
-        <textarea class="field" name="zprava" style="margin-top:14px;min-height:90px"
-                  placeholder="Poznámka (skupina, dárkový poukaz, cokoliv)" aria-label="Poznámka"></textarea>
-
-        <div class="souhlasy">
-          ${souhlas('vop', souhlasy.vop, souhlasy.vopOdkaz)}
-          ${souhlas('gdpr', souhlasy.gdpr, null)}
-          ${souhlas('zdravi', souhlasy.zdravi, null)}
-        </div>
-
-        <!-- Past na roboty: člověk pole nevidí, robot ho vyplní. -->
-        <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
-        <div style="margin-top:20px">
-          <button class="btn btn--primary" type="submit" data-odeslat>Odeslat přihlášku</button>
-        </div>
-        <p class="poptavka__stav" data-stav role="status"></p>
-      </form>
-    </section>`;
-}
-
 // ---------------------------------------------- přihláška pro účastníka
 
 // GET /prihlaska/:kod?t=token
@@ -607,9 +454,11 @@ router.get(
           ${radek('Termín', popisTerminu(p) + (p.termin_stav === 'zruseno' ? ' — zrušeno' : ''))}
           ${p.misto_nazev ? radek('Místo', p.misto_nazev) : ''}
           ${radek('Počet osob', String(p.pocet_osob))}
-          ${radek('Cena', p.cena_hal ? koruny(p.cena_hal) : 'domluvíme')}
+          ${radek('Cena', popisCeny(p))}
           ${radek('Stav', STAV_PRIHLASKY[p.stav] ?? p.stav)}
         </div>
+
+        ${blokPlatby(await platbaPrihlasky(p), p.splatnost)}
 
         <h2 class="subhead">Účastníci</h2>
         <div class="termlist">
@@ -633,7 +482,9 @@ router.get(
         <p class="prose" style="margin-top:26px">
           Potřebujete něco změnit? Napište nám a uveďte číslo přihlášky ${escHtml(p.kod)}.
         </p>
-        <a class="btn btn--outline" href="/kurz/${escHtml(p.produkt_slug)}">Zpátky na kurz</a>
+        <a class="btn btn--outline" href="${
+          p.produkt_typ === 'tandem' ? '/tandem' : `/kurz/${escHtml(p.produkt_slug)}`
+        }">Zpátky na web</a>
       </div>`;
 
     res.type('html').send(
@@ -641,7 +492,7 @@ router.get(
         stranka: 'prihlaska',
         cesta: `/prihlaska/${p.kod}`,
         titulek: `Přihláška ${p.kod} — LSD`,
-        popis: 'Stav vaší přihlášky na kurz.',
+        popis: 'Stav vaší přihlášky.',
         obsah,
       })
     );

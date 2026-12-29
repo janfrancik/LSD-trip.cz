@@ -1,7 +1,6 @@
-// Kurzy: seznam a karta kurzu.
+// Nabídka: seznam a karta kurzu, tandemu nebo zážitku jen na poukaz.
 //
-// Kurz je produkt s typ='kurz' (docs/plan-kurzy.md). Obrazovka proto pracuje
-// s /produkty?typ=kurz a stejný kód půjde později použít i pro tandem.
+// Všechno jsou produkty (docs/plan-kurzy.md), liší se jen typem.
 //
 // Pořadí se přehazuje šipkami, ne přetahováním. Na letišti se administrace
 // ovládá z telefonu jednou rukou a drag & drop je tam nespolehlivý.
@@ -15,7 +14,13 @@ import { nahrajFotku, MAX_BAJTU_FOTKA } from '../obrazky.js';
 import { omezNaKurz } from './terminy.js';
 import { jdiNa, stav as globalniStav } from '../admin.js';
 
-const filtr = { q: '', strana: 1, smazane: '' };
+const filtr = { q: '', strana: 1, smazane: '', typ: 'kurz' };
+
+const DRUHY = {
+  kurz: { zalozka: 'Kurzy', novy: 'Nový kurz', web: (p) => `/kurz/${p.slug}` },
+  tandem: { zalozka: 'Tandemy', novy: 'Nový tandem', web: () => '/tandem' },
+  poukaz: { zalozka: 'Jen na poukaz', novy: 'Nový zážitek', web: () => '/darkovy-poukaz' },
+};
 
 export async function vykresli(koren, { parametr }) {
   if (parametr) return karta(koren, parametr);
@@ -29,42 +34,45 @@ function smiMenit() {
 // ------------------------------------------------------------------ seznam
 
 async function seznam(koren) {
-  const data = await api.get('/produkty' + dotaz({ ...filtr, typ: 'kurz' }));
+  const data = await api.get('/produkty' + dotaz(filtr));
 
   koren.innerHTML = `
     <div class="panel__hlava" style="margin-bottom:14px">
-      <h1 class="nadpis">Kurzy</h1>
-      ${smiMenit() ? '<button type="button" class="btn btn--hlavni" data-novy>Nový kurz</button>' : ''}
+      <h1 class="nadpis">Nabídka</h1>
+      ${smiMenit() ? `<button type="button" class="btn btn--hlavni" data-novy>${DRUHY[filtr.typ].novy}</button>` : ''}
     </div>
 
     <div class="zalozky" role="tablist">
-      <button type="button" role="tab" class="zalozka${filtr.smazane ? '' : ' zalozka--aktivni'}"
-        data-smazane="" aria-selected="${!filtr.smazane}">Kurzy</button>
+      ${Object.entries(DRUHY).map(([typ, d]) => {
+        const aktivni = !filtr.smazane && filtr.typ === typ;
+        return `<button type="button" role="tab" class="zalozka${aktivni ? ' zalozka--aktivni' : ''}"
+          data-smazane="" data-typ="${typ}" aria-selected="${aktivni}">${d.zalozka}</button>`;
+      }).join('')}
       <button type="button" role="tab" class="zalozka${filtr.smazane ? ' zalozka--aktivni' : ''}"
         data-smazane="1" aria-selected="${Boolean(filtr.smazane)}">Smazané</button>
     </div>
 
     <div class="hledani">
-      <input class="pole" type="search" id="hledat" placeholder="Název kurzu…"
-             value="${esc(filtr.q)}" aria-label="Hledat v kurzech" />
+      <input class="pole" type="search" id="hledat" placeholder="Název…"
+             value="${esc(filtr.q)}" aria-label="Hledat v nabídce" />
       <button type="button" class="btn btn--obrys" data-hledat>Hledat</button>
     </div>
 
     ${data.data.length === 0
       ? prazdno(
-          filtr.q ? 'Nic nenalezeno' : filtr.smazane ? 'Žádné smazané kurzy' : 'Zatím žádné kurzy',
+          filtr.q ? 'Nic nenalezeno' : filtr.smazane ? 'Nic smazaného' : 'Zatím tu nic není',
           filtr.q
             ? 'Zkus hledat jinak.'
             : filtr.smazane
-              ? 'Smazané kurzy se sem ukládají a dají se obnovit.'
-              : 'Založ první kurz tlačítkem nahoře. Dokud ho nezveřejníš, na webu se neukáže.'
+              ? 'Smazané položky se sem ukládají a dají se obnovit.'
+              : 'Založ první položku tlačítkem nahoře. Dokud ji nezveřejníš, na webu se neukáže.'
         )
       : `
       <div class="seznam">${data.data.map((k, i) => radek(k, i, data.data.length)).join('')}</div>
 
       <table class="tabulka">
         <thead><tr>
-          <th>Kurz</th><th>Cena</th><th>Parametry</th><th>DPH</th><th>Stav</th><th></th>
+          <th>Název</th><th>Cena</th><th>Parametry</th><th>DPH</th><th>Stav</th><th></th>
         </tr></thead>
         <tbody>${data.data.map((k, i) => radekTabulky(k, i, data.data.length)).join('')}</tbody>
       </table>`}
@@ -74,6 +82,7 @@ async function seznam(koren) {
   koren.querySelectorAll('[data-smazane]').forEach((b) =>
     b.addEventListener('click', () => {
       filtr.smazane = b.dataset.smazane;
+      if (b.dataset.typ) filtr.typ = b.dataset.typ;
       filtr.strana = 1;
       seznam(koren);
     })
@@ -194,9 +203,9 @@ function radekTabulky(kurz, index, celkem) {
 
 async function novyKurz(koren) {
   const vysledek = await formularModal({
-    nadpis: 'Nový kurz',
-    text: 'Stačí název, zbytek doplníš na kartě kurzu.',
-    polia: [{ klic: 'nazev', popisek: 'Název kurzu', povinne: true }],
+    nadpis: DRUHY[filtr.typ].novy,
+    text: 'Stačí název, zbytek doplníš na kartě.',
+    polia: [{ klic: 'nazev', popisek: 'Název', povinne: true }],
     potvrzeni: 'Založit',
   });
   if (!vysledek) return;
@@ -206,11 +215,11 @@ async function novyKurz(koren) {
   // Nový kurz vzniká skrytý a s cenou na dotaz. Zbytek se doplní na kartě,
   // ať majitelka nemusí vyplnit deset polí, než vůbec něco uvidí.
   const kurz = await api.post('/produkty', {
-    typ: 'kurz',
+    typ: filtr.typ,
     nazev,
     cena_na_dotaz: true,
   });
-  hlaska('Kurz je založený, zatím skrytý.');
+  hlaska('Založeno, na webu zatím skryté.');
   jdiNa('kurzy/' + kurz.id);
 }
 
@@ -250,7 +259,7 @@ async function karta(koren, id) {
 
   koren.innerHTML = `
     <button type="button" class="btn btn--obrys btn--maly" data-zpet style="margin-bottom:14px">
-      ← Zpátky na kurzy
+      ← Zpátky na nabídku
     </button>
 
     ${hlavicka(kurz, muze)}
@@ -271,7 +280,7 @@ async function karta(koren, id) {
 
         ${muze ? `<div class="ulozit-lista">
           <button type="submit" class="btn btn--hlavni btn--blok">Uložit změny</button>
-        </div>` : '<p class="text-dim">Kurzy můžeš jen prohlížet, ne měnit.</p>'}
+        </div>` : '<p class="text-dim">Nabídku můžeš jen prohlížet, ne měnit.</p>'}
 
         <div class="sekce" style="margin-top:16px">
           <div class="sekce__hlava">
@@ -282,7 +291,7 @@ async function karta(koren, id) {
         </div>
 
         ${muze && !kurz.smazano_at ? `<div style="margin-top:18px">
-          <button type="button" class="btn btn--nebezpecny" data-smazat>Smazat kurz</button>
+          <button type="button" class="btn btn--nebezpecny" data-smazat>Smazat</button>
         </div>` : ''}
       </form>
     </div>`;
@@ -315,10 +324,10 @@ async function karta(koren, id) {
 
   koren.querySelector('[data-smazat]')?.addEventListener('click', async () => {
     const ano = await potvrd({
-      nadpis: 'Smazat kurz?',
-      text: `Kurz „${esc(kurz.nazev)}“ zmizí z webu i ze seznamu. Nic se nemaže natrvalo — ` +
+      nadpis: 'Smazat z nabídky?',
+      text: `„${esc(kurz.nazev)}“ zmizí z webu i ze seznamu. Nic se nemaže natrvalo — ` +
             'najdeš ho pod záložkou Smazané a můžeš ho vrátit zpátky.',
-      potvrzeni: 'Smazat kurz',
+      potvrzeni: 'Smazat',
     });
     if (!ano) return;
     const odpoved = await api.del(`/produkty/${id}`);
@@ -353,7 +362,7 @@ function hlavicka(kurz, muze) {
       <div class="karta-hlavicka__udaje">
         <span>Cena <strong data-zrcadlo="cena">${esc(cenaPopis(kurz))}</strong></span>
         <span>DPH <strong>${kurz.dph_procento != null ? esc(Number(kurz.dph_procento)) + ' %' : '—'}</strong></span>
-        <span>Na webu <strong class="mono">/kurz/${esc(kurz.slug)}</strong></span>
+        <span>Na webu <strong class="mono">${esc((DRUHY[kurz.typ] ?? DRUHY.kurz).web(kurz))}</strong></span>
         ${kurz.smazano_at ? '<span style="color:var(--varovani)">smazaný</span>' : ''}
       </div>
 
@@ -387,7 +396,7 @@ function sekceTexty(kurz) {
     'Texty',
     'Název a krátký popis se ukážou na kartě kurzu ve výpisu. Podrobný popis a „co je v ceně“ jsou až na stránce kurzu.',
     `
-      ${pole({ klic: 'nazev', popisek: 'Název kurzu', hodnota: kurz.nazev, povinne: true,
+      ${pole({ klic: 'nazev', popisek: 'Název', hodnota: kurz.nazev, povinne: true,
                napoveda: 'Podle názvu se vytvoří i adresa na webu.' })}
       ${pole({ klic: 'stitek', popisek: 'Štítek v rohu fotky', hodnota: kurz.stitek ?? '',
                napoveda: 'Krátké slovo navíc. Nechte prázdné, pokud žádný nechcete.' })}
@@ -417,6 +426,9 @@ function sekceCena(kurz, sazby) {
       ${pole({ klic: 'cena_kc', popisek: 'Cena v korunách',
                hodnota: kurz.cena_hal == null ? '' : (kurz.cena_hal / 100),
                napoveda: 'Jen číslo, bez „Kč“. Haléře oddělte čárkou.' })}
+      ${pole({ klic: 'poukaz_prodej', popisek: 'Prodávat i jako dárkový poukaz', typ: 'prepinac',
+               hodnota: kurz.poukaz_prodej,
+               napoveda: 'Na stránce Dárkový poukaz se nabídne, jakmile má cenu a je zveřejněné.' })}
       ${pole({ klic: 'duvod_zmeny_ceny', popisek: 'Proč se cena mění', hodnota: '',
                napoveda: 'Nepovinné. Uloží se do historie cen dole, ať je za rok jasné, co se tehdy stalo.' })}
       ${pole({ klic: 'dph_sazba_id', popisek: 'Sazba DPH', typ: 'vyber', hodnota: kurz.dph_sazba_id ?? '',
@@ -612,7 +624,7 @@ function sekceZverejneni(kurz) {
     'Zveřejnění a vyhledávače',
     'Dokud není kurz zveřejněný, na webu ho nikdo neuvidí — ani přes přímou adresu. Texty pro vyhledávače se ukážou ve výsledcích na Googlu.',
     `
-      ${pole({ klic: 'aktivni', popisek: 'Zveřejnit kurz na webu', typ: 'prepinac', hodnota: kurz.aktivni })}
+      ${pole({ klic: 'aktivni', popisek: 'Zveřejnit na webu', typ: 'prepinac', hodnota: kurz.aktivni })}
       ${pole({ klic: 'seo_title', popisek: 'Titulek pro vyhledávače', hodnota: kurz.seo_title ?? '',
                napoveda: 'Nechte prázdné a použije se název kurzu.' })}
       ${pole({ klic: 'seo_description', popisek: 'Popis pro vyhledávače', typ: 'textarea',
@@ -884,6 +896,7 @@ function navazFormular(koren, kurz, id) {
       souhlas_zastupce_do_let: cislo('souhlas_zastupce_do_let'),
       vyzaduje_lekarskou_prohlidku: prepinac('vyzaduje_lekarskou_prohlidku'),
       vyzaduje_zdravotni_prohlaseni: prepinac('vyzaduje_zdravotni_prohlaseni'),
+      poukaz_prodej: prepinac('poukaz_prodej'),
       aktivni: prepinac('aktivni'),
       seo_title: hodnota('seo_title'),
       seo_description: hodnota('seo_description'),

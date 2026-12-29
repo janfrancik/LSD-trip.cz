@@ -21,6 +21,12 @@ import { chybaKonflikt, chybaSpatnyVstup } from './chyby.js';
 import { hodnota } from './nastaveni.js';
 import { isoDatum, datum as formatujDatum } from './cas.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
+import { koruny } from './castka.js';
+import { najdiNeboZalozZakaznika } from './zakaznici.js';
+import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
+import {
+  zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
+} from './poukazy.js';
 
 // Stavy, které drží místo na termínu. Storno a přesun ho uvolňují.
 export const STAVY_DRZICI_MISTO = ['nova', 'potvrzena', 'zaplacena', 'probehla'];
@@ -60,10 +66,10 @@ export function varovaniKUcastnikovi(ucastnik, kurz, denTerminu = null) {
   const roky = vek(ucastnik.datum_narozeni, denTerminu);
 
   if (roky != null && kurz.min_vek && roky < kurz.min_vek) {
-    varovani.push(`věk ${roky} let, kurz je od ${kurz.min_vek}`);
+    varovani.push(`věk ${roky} let, limit je od ${kurz.min_vek}`);
   }
   if (roky != null && kurz.max_vek && roky > kurz.max_vek) {
-    varovani.push(`věk ${roky} let, kurz je do ${kurz.max_vek}`);
+    varovani.push(`věk ${roky} let, limit je do ${kurz.max_vek}`);
   }
   if (ucastnik.vaha_kg && kurz.max_vaha_kg && ucastnik.vaha_kg > kurz.max_vaha_kg) {
     varovani.push(`hmotnost ${ucastnik.vaha_kg} kg, limit je ${kurz.max_vaha_kg} kg`);
@@ -80,41 +86,6 @@ export function varovaniKUcastnikovi(ucastnik, kurz, denTerminu = null) {
 }
 
 /**
- * Najde zákazníka podle e-mailu, nebo ho založí.
- *
- * Anonymizovaný zákazník se znovu nepoužije - e-mail už u něj není, takže
- * se nenajde a vznikne nový řádek. To je správně: anonymizace má minulost
- * odstřihnout, ne ji po příští přihlášce zase spojit.
- */
-async function najdiNeboZalozZakaznika(spojeni, kontakt) {
-  const [rows] = await spojeni.query(
-    'SELECT * FROM zakaznici WHERE email = ? AND smazano_at IS NULL LIMIT 1',
-    [kontakt.email]
-  );
-
-  if (rows[0]) {
-    // Novější údaje přepíšou starší, prázdné nepřepíšou nic.
-    await spojeni.query(
-      `UPDATE zakaznici
-          SET jmeno = ?,
-              telefon = COALESCE(?, telefon),
-              mesto = COALESCE(?, mesto),
-              gdpr_souhlas_at = COALESCE(gdpr_souhlas_at, NOW())
-        WHERE id = ?`,
-      [kontakt.jmeno, kontakt.telefon ?? null, kontakt.mesto ?? null, rows[0].id]
-    );
-    return rows[0].id;
-  }
-
-  const [vysledek] = await spojeni.query(
-    `INSERT INTO zakaznici (email, jmeno, telefon, mesto, gdpr_souhlas_at)
-     VALUES (?, ?, ?, ?, NOW())`,
-    [kontakt.email, kontakt.jmeno, kontakt.telefon ?? null, kontakt.mesto ?? null]
-  );
-  return vysledek.insertId;
-}
-
-/**
  * Zapíše přihlášku. Celé to běží v jedné transakci se zámkem na termínu.
  *
  * @param {object} p
@@ -126,6 +97,9 @@ async function najdiNeboZalozZakaznika(spojeni, kontakt) {
  * @param {string} [p.zprava]
  * @param {string} [p.zdroj]      'web' | 'admin' | 'telefon' | 'email'
  * @param {number} [p.uzivatelId] kdo přihlášku zapsal (z administrace)
+ * @param {string} [p.varianta]   slug tandemu, když si zájemce na tandemový den
+ *                                vybral jinou variantu (třeba s kamerou)
+ * @param {string} [p.poukazKod]  kód dárkového poukazu
  */
 export async function zapisPrihlasku({
   terminId,
@@ -135,6 +109,8 @@ export async function zapisPrihlasku({
   zprava = null,
   zdroj = 'web',
   uzivatelId = null,
+  varianta = null,
+  poukazKod = null,
 }) {
   if (!ucastnici.length) throw chybaSpatnyVstup('Přihláška musí mít aspoň jednoho účastníka.');
 
@@ -155,7 +131,7 @@ export async function zapisPrihlasku({
     const [[termin]] = await spojeni.query(
       `SELECT t.id, t.datum, t.kapacita_mist, t.stav, t.viditelny, t.smazano_at,
               t.cena_hal_prepis, t.produkt_id,
-              p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz,
+              p.typ, p.slug, p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz,
               p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
               s.procento AS dph_procento
          FROM terminy t
@@ -198,24 +174,29 @@ export async function zapisPrihlasku({
       );
     }
 
+    const produkt = await vybranyProdukt(spojeni, termin, varianta);
     const zakaznikId = await najdiNeboZalozZakaznika(spojeni, kontakt);
 
-    const cenaZaOsobu = termin.cena_hal_prepis ?? (termin.cena_na_dotaz ? 0 : termin.cena_hal ?? 0);
+    const cenaZaOsobu = produkt.cena_za_osobu;
     const celkem = cenaZaOsobu * ucastnici.length;
+    const poukaz = poukazKod
+      ? await zamkniPoukazKUplatneni(spojeni, poukazKod, { produkt, pocetOsob: ucastnici.length })
+      : null;
+    const sleva = poukaz ? slevaZPoukazu(poukaz, { produktId: produkt.id, cenaZaOsobu }) : 0;
     const ted = new Date();
 
     const [vysledek] = await spojeni.query(
       `INSERT INTO rezervace
          (kod, verejny_token, zakaznik_id, termin_id, produkt_id, pocet_osob, zdroj,
-          cena_hal, k_uhrade_hal,
+          cena_hal, sleva_hal, k_uhrade_hal,
           souhlas_vop_at, souhlas_vop_text,
           souhlas_gdpr_at, souhlas_gdpr_text,
           souhlas_zdravi_at, souhlas_zdravi_text,
           zprava, vytvoril_id, upravil_id)
-       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        novyToken(), zakaznikId, terminId, termin.produkt_id, ucastnici.length, zdroj,
-        celkem, celkem,
+        novyToken(), zakaznikId, terminId, produkt.id, ucastnici.length, zdroj,
+        celkem, sleva, celkem - sleva,
         souhlasy.vop ? ted : null, souhlasy.vop ? textVop : null,
         souhlasy.gdpr ? ted : null, souhlasy.gdpr ? textGdpr : null,
         souhlasy.zdravi ? ted : null, souhlasy.zdravi ? textZdravi : null,
@@ -235,11 +216,21 @@ export async function zapisPrihlasku({
          (rezervace_id, typ, entita_id, nazev_snapshot, mnozstvi, cena_jed_hal, dph_procento, celkem_hal)
        VALUES (?, 'produkt', ?, ?, ?, ?, ?, ?)`,
       [
-        id, termin.produkt_id,
-        `${termin.produkt_nazev} — ${termin.datum}`,
-        ucastnici.length, cenaZaOsobu, termin.dph_procento ?? null, celkem,
+        id, produkt.id,
+        `${produkt.nazev} — ${termin.datum}`,
+        ucastnici.length, cenaZaOsobu, produkt.dph_procento ?? null, celkem,
       ]
     );
+
+    if (poukaz) {
+      await spojeni.query(
+        `INSERT INTO rezervace_polozky
+           (rezervace_id, typ, entita_id, nazev_snapshot, mnozstvi, cena_jed_hal, celkem_hal)
+         VALUES (?, 'sleva', ?, ?, 1, ?, ?)`,
+        [id, poukaz.id, `Dárkový poukaz ${poukaz.cislo}`, -sleva, -sleva]
+      );
+      await uplatniNaPrihlasku(spojeni, poukaz, { rezervaceId: id, uzivatelId });
+    }
 
     for (const u of ucastnici) {
       await spojeni.query(
@@ -262,11 +253,11 @@ export async function zapisPrihlasku({
     return {
       id,
       kod,
-      produkt_id: termin.produkt_id,
+      produkt_id: produkt.id,
       termin_id: terminId,
       zakaznik_id: zakaznikId,
       cena_hal: celkem,
-      varovani: ucastnici.flatMap((u) => varovaniKUcastnikovi(u, termin, termin.datum)),
+      varovani: ucastnici.flatMap((u) => varovaniKUcastnikovi(u, produkt, termin.datum)),
     };
   } catch (chyba) {
     await spojeni.rollback();
@@ -274,6 +265,36 @@ export async function zapisPrihlasku({
   } finally {
     spojeni.release();
   }
+}
+
+/**
+ * Tandemový den má jednu kapacitu a víc variant (s kamerou, bez ní). Termín se
+ * proto vypisuje jednou a variantu si zájemce vybírá v přihlášce. U kurzu platí
+ * vždy produkt termínu.
+ */
+async function vybranyProdukt(spojeni, termin, varianta) {
+  if (!varianta || varianta === termin.slug) {
+    return {
+      ...termin,
+      id: termin.produkt_id,
+      nazev: termin.produkt_nazev,
+      cena_za_osobu: termin.cena_hal_prepis ?? (termin.cena_na_dotaz ? 0 : termin.cena_hal ?? 0),
+    };
+  }
+
+  const [[produkt]] = await spojeni.query(
+    `SELECT p.id, p.typ, p.nazev, p.cena_hal, p.cena_na_dotaz,
+            p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
+            s.procento AS dph_procento
+       FROM produkty p
+       LEFT JOIN dph_sazby s ON s.id = p.dph_sazba_id
+      WHERE p.slug = ? AND p.typ = 'tandem' AND p.aktivni = 1 AND p.smazano_at IS NULL`,
+    [varianta]
+  );
+  if (!produkt || termin.typ !== 'tandem') {
+    throw chybaKonflikt('Tahle varianta už není v nabídce. Vyber prosím jinou.');
+  }
+  return { ...produkt, cena_za_osobu: produkt.cena_na_dotaz ? 0 : produkt.cena_hal ?? 0 };
 }
 
 /**
@@ -322,7 +343,7 @@ const VYBER_PRIHLASKY = `
   t.datum, t.cas_od, t.cas_do, t.popis_casu, t.stav AS termin_stav,
   t.zruseno_duvod AS termin_zruseno_duvod,
   m.nazev AS misto_nazev,
-  p.nazev AS produkt_nazev, p.slug AS produkt_slug,
+  p.nazev AS produkt_nazev, p.slug AS produkt_slug, p.typ AS produkt_typ,
   p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let`;
 
 const SPOJENI_PRIHLASKY = `
@@ -386,9 +407,21 @@ export function popisTerminu(prihlaska) {
   return `${formatujDatum(prihlaska.datum)}${cas ? ` ${cas}` : ''}`;
 }
 
-function koruny(hal) {
-  const kc = String(Math.round((hal ?? 0) / 100));
-  return `${kc.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Kč`;
+/** Kolik ještě zbývá doplatit převodem. Null = není co, nebo není kam. */
+export async function platbaPrihlasky(prihlaska) {
+  if (!['nova', 'potvrzena'].includes(prihlaska.stav) || prihlaska.termin_stav === 'zruseno') return null;
+  return platebniUdaje({
+    cislo: prihlaska.kod,
+    castkaHal: prihlaska.k_uhrade_hal - prihlaska.uhrazeno_hal,
+  });
+}
+
+export function popisCeny(prihlaska) {
+  if (!prihlaska.cena_hal) return 'domluvíme';
+  if (!prihlaska.sleva_hal) return koruny(prihlaska.cena_hal);
+  return prihlaska.k_uhrade_hal
+    ? `${koruny(prihlaska.k_uhrade_hal)} po odečtení poukazu`
+    : 'kryje dárkový poukaz';
 }
 
 /**
@@ -408,7 +441,8 @@ export async function posliOznameni(klic, prihlaska, extra = {}) {
     misto: prihlaska.misto_nazev ?? '',
     kod: prihlaska.kod,
     pocet_osob: String(prihlaska.pocet_osob),
-    cena: prihlaska.cena_hal ? koruny(prihlaska.cena_hal) : 'domluvíme',
+    cena: popisCeny(prihlaska),
+    platba: vetaOPlatbe(await platbaPrihlasky(prihlaska)),
     odkaz: config.url(`/prihlaska/${prihlaska.kod}?t=${prihlaska.verejny_token}`),
     // Odkaz do administrace patří jen do interních upozornění - provoz se
     // z e-mailu dostane rovnou na detail a nemusí přihlášku hledat podle čísla.

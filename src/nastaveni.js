@@ -115,6 +115,13 @@ export const REGISTR = {
       'Údaje nepředáváme nikomu dalšímu a na požádání je smažeme.',
     povinne: true,
   },
+  'souhlasy.gdpr_poukaz_text': {
+    skupina: 'souhlasy', typ: 'textarea', popisek: 'Souhlas u nákupu poukazu',
+    vychozi:
+      'Souhlasím s podmínkami prodeje a se zpracováním osobních údajů pro vyřízení ' +
+      'objednávky poukazu.',
+    povinne: true,
+  },
   'souhlasy.zdravi_text': {
     skupina: 'souhlasy', typ: 'textarea', popisek: 'Zdravotní prohlášení',
     vychozi:
@@ -137,6 +144,17 @@ export const REGISTR = {
       'Úřadu pro civilní letectví (V-PARA 1 a V-PARA 2) — u nás rozšířenou o praxi, ' +
       'kterou předpis nevyžaduje.',
     napoveda: 'Text pod nadpisem. Ukazuje se i jako popis stránky ve vyhledávačích.',
+  },
+
+  'web.poukaz_uvod': {
+    skupina: 'web', typ: 'textarea', popisek: 'Úvodní odstavec stránky Dárkový poukaz',
+    vychozi:
+      'Vyber zážitek, napiš, pro koho je, a objednej. Po zaplacení ti pošleme odkaz ' +
+      'na poukaz k vytištění. Termín si obdarovaný vybere sám.',
+  },
+  'web.tandem_uvod': {
+    skupina: 'web', typ: 'textarea', popisek: 'Úvodní odstavec rezervace tandemu',
+    vychozi: 'Vyber den a variantu, vyplň účastníky a máš hotovo. Místo ti hned podržíme.',
   },
 
   'emaily.podpis': {

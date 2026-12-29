@@ -29,6 +29,7 @@ import soubory from './soubory.js';
 import mista from './mista.js';
 import terminy from './terminy.js';
 import rezervace from './rezervace.js';
+import poukazy from './poukazy.js';
 import zakaznici from './zakaznici.js';
 import sablony from './sablony.js';
 
@@ -69,6 +70,7 @@ router.use('/soubory', soubory);
 router.use('/mista', mista);
 router.use('/terminy', terminy);
 router.use('/rezervace', rezervace);
+router.use('/poukazy', poukazy);
 router.use('/zakaznici', zakaznici);
 router.use('/sablony', sablony);
 

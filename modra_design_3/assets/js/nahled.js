@@ -7,8 +7,9 @@
 const ZAKLAD = location.pathname.match(/^\/modra-design-\d+/)[0];
 
 function adresaVNavrhu(adresa) {
-  if (/^\/(#\/|kurzy|kurz\/)/.test(adresa)) return ZAKLAD + adresa;
+  if (/^\/(#\/|kurzy|kurz\/|tandem|darkovy-poukaz)/.test(adresa)) return ZAKLAD + adresa;
   if (/^#\/kurzy\b/.test(adresa)) return ZAKLAD + '/kurzy';
+  if (/^#\/poukaz\b/.test(adresa)) return ZAKLAD + '/darkovy-poukaz';
   // Na stránkách kurzů ze serveru aplikace trasy v # neobsluhuje.
   if (/^#\//.test(adresa) && document.documentElement.dataset.stranka) return `${ZAKLAD}/${adresa}`;
   return null;

@@ -20,7 +20,7 @@ import { hodnota } from '../nastaveni.js';
 // seznam, podle kterého se to pozná - `posliZeSablony` si příznak nastaví
 // sám, takže se na volajících nedá zapomenout. Přidání interního e-mailu je
 // tím jeden řádek tady.
-export const SABLONY_INTERNI = new Set(['prihlaska_provoz', 'poptavka_provoz']);
+export const SABLONY_INTERNI = new Set(['prihlaska_provoz', 'poptavka_provoz', 'poukaz_provoz']);
 
 export function jeInterni(klic) {
   return SABLONY_INTERNI.has(klic);

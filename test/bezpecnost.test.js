@@ -162,6 +162,10 @@ const STARY_WEB_ZATIM_POVOLENO = {
     'https://www.lsd-trip.cz/image/news/1785300889_1_image_vlcsnap-2026-07-28-17h53m57s259.jpg',
     'https://www.lsd-trip.cz/image/member/',
   ],
+  'public/assets/css/style.css': [
+    // Fotka na náhledu dárkového poukazu, tatáž jako v data.js.
+    'https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg',
+  ],
   'public/index.html': [
     // Obrázek do náhledu při sdílení na sítích.
     'https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg',

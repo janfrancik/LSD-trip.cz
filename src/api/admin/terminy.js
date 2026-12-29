@@ -157,7 +157,7 @@ const VYBER_SEZNAMU = `
   p.cena_hal AS produkt_cena_hal, p.cena_na_dotaz AS produkt_cena_na_dotaz,
   m.nazev AS misto_nazev`;
 
-// GET /api/admin/terminy?typ=kurz&produkt=&od=&do=&stav=&minule=1
+// GET /api/admin/terminy?typ=kurz,tandem&produkt=&od=&do=&stav=&minule=1
 router.get(
   '/',
   vyzaduje('terminy'),
@@ -168,8 +168,8 @@ router.get(
     const params = [];
 
     if (req.query.typ) {
-      kde.push('p.typ = ?');
-      params.push(String(req.query.typ));
+      kde.push('p.typ IN (?)');
+      params.push(String(req.query.typ).split(','));
     }
     if (req.query.produkt) {
       kde.push('t.produkt_id = ?');

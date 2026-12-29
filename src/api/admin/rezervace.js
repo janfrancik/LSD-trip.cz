@@ -16,6 +16,7 @@ import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import config from '../../config.js';
+import { vratPoukazZPrihlasky } from '../../poukazy.js';
 import { SABLONY_INTERNI } from '../../email/sablony.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
 import { zvaliduj, schemaSeznam, schemaEmail, schemaJmeno, schemaTelefon } from '../../validace.js';
@@ -235,6 +236,8 @@ router.post(
           })
         ).min(1, 'Přidej aspoň jednoho účastníka.').max(10),
         zprava: z.string().trim().max(2000).nullable().optional(),
+        varianta: z.string().trim().max(160).nullable().optional(),
+        poukaz_kod: z.string().trim().max(20).nullable().optional(),
         poslat_email: z.coerce.boolean().default(false),
       }),
       req.body ?? {}
@@ -248,6 +251,8 @@ router.post(
       zprava: vstup.zprava ?? null,
       zdroj: 'telefon',
       uzivatelId: req.uzivatel.id,
+      varianta: vstup.varianta || null,
+      poukazKod: vstup.poukaz_kod || null,
     });
 
     const prihlaska = await nactiPrihlasku(vysledek.id);
@@ -488,6 +493,7 @@ router.post(
       );
       // Místo se uvolní hned - jiný zájemce na něj čeká.
       if (pred.termin_id) await prepocitejObsazenost(spojeni, pred.termin_id);
+      await vratPoukazZPrihlasky(spojeni, id, req.uzivatel.id);
       await spojeni.commit();
     } catch (chyba) {
       await spojeni.rollback();
@@ -553,6 +559,7 @@ router.delete(
         [req.uzivatel.id, id]
       );
       if (prihlaska.termin_id) await prepocitejObsazenost(spojeni, prihlaska.termin_id);
+      await vratPoukazZPrihlasky(spojeni, id, req.uzivatel.id);
       await spojeni.commit();
     } catch (chyba) {
       await spojeni.rollback();

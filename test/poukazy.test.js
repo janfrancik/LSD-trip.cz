@@ -1,0 +1,394 @@
+// Dárkové poukazy a nákup tandemu.
+//
+// Testy hlídají hlavně to, co stojí peníze: poukaz nejde uplatnit dvakrát,
+// nezaplacený nemá kód, dvojí odeslání nezaloží dvě objednávky a storno
+// přihlášky poukaz vrátí.
+
+import test, { before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import {
+  pripravDatabazi, vycistiData, spustServer, vytvorKlienta, vytvorUzivatele, testovaciHeslo,
+} from './pomocnik.js';
+
+let server;
+let pool;
+let heslo;
+let admin;
+let web;
+let tandem;
+let kamera;
+let kurz;
+
+const zaDni = (pocet) => new Date(Date.now() + pocet * 86400000).toISOString().slice(0, 10);
+
+before(async () => {
+  await pripravDatabazi();
+  pool = (await import('../src/db.js')).default;
+  server = await spustServer();
+});
+
+after(async () => {
+  await server.zavri();
+  await pool.end();
+});
+
+async function prihlas(role) {
+  const email = `${role}@example.invalid`;
+  await vytvorUzivatele(pool, { email, jmeno: 'Testovací člověk', role, heslo });
+  const klient = vytvorKlienta(server.url);
+  await klient.get('/api/admin/ja');
+  await klient.post('/api/admin/prihlaseni', { email, heslo });
+  return klient;
+}
+
+async function produkt(typ, nazev, cena_hal, zmeny = {}) {
+  const { data, status } = await admin.post('/api/admin/produkty', {
+    typ, nazev, cena_hal, min_vek: 15, max_vaha_kg: 95, aktivni: true, ...zmeny,
+  });
+  assert.equal(status, 201);
+  return data;
+}
+
+async function vypisTermin(produktId, kapacita = 6, zmeny = {}) {
+  const { data } = await admin.post('/api/admin/terminy', {
+    produkt_id: produktId, datum: zaDni(20), cas_od: '9:00', kapacita_mist: kapacita, ...zmeny,
+  });
+  return data;
+}
+
+beforeEach(async () => {
+  await vycistiData(pool);
+  const { vynulujLimity } = await import('../src/auth/limit.js');
+  await vynulujLimity();
+  const { zapomenCache } = await import('../src/nastaveni.js');
+  zapomenCache();
+  heslo = testovaciHeslo();
+  admin = await prihlas('admin');
+  web = vytvorKlienta(server.url);
+  tandem = await produkt('tandem', 'Tandemový seskok', 470000);
+  kamera = await produkt('tandem', 'Tandem s kamerou', 650000);
+  kurz = await produkt('kurz', 'Výcvik', 490000);
+});
+
+const objednavka = (zmeny = {}) => ({
+  klic: crypto.randomUUID(), slug: tandem.slug, pocet_osob: 1,
+  jmeno: 'Karel Kupující', email: 'karel@example.invalid', souhlas: true, ...zmeny,
+});
+
+const prihlaska = (terminId, zmeny = {}) => ({
+  termin_id: terminId, jmeno: 'Jana Nováková', email: 'jana@example.invalid',
+  ucastnici: [{ jmeno: 'Jana Nováková', datum_narozeni: '1990-05-01', vaha_kg: 65 }],
+  souhlas_vop: true, souhlas_gdpr: true, souhlas_zdravi: true, ...zmeny,
+});
+
+async function prodej(zmeny = {}) {
+  const { data, status } = await admin.post('/api/admin/poukazy', {
+    ...objednavka(), zpusob_platby: 'hotove', ...zmeny,
+  });
+  assert.equal(status, 201, JSON.stringify(data));
+  return data;
+}
+
+async function nastav(zmeny) {
+  const { status, data } = await admin.patch('/api/admin/nastaveni', zmeny);
+  assert.equal(status, 200, JSON.stringify(data));
+}
+
+const pohyby = async (id) =>
+  (await pool.query('SELECT typ, castka_hal FROM poukaz_pohyby WHERE poukaz_id = ? ORDER BY id', [id]))[0];
+
+// --------------------------------------------------------------- objednávka
+
+test('objednávka z webu má cenu z ceníku, pohyb a ještě nemá kód', async () => {
+  const { status, data } = await web.post('/api/poukazy', objednavka({ pocet_osob: 2, cena_hal: 1 }));
+  assert.equal(status, 201);
+  assert.match(data.cislo, /^POU-\d{4}-\d{4,}$/);
+
+  const [[radek]] = await pool.query('SELECT * FROM poukazy');
+  assert.equal(radek.cena_hal, 940000);
+  assert.equal(radek.stav, 'objednany');
+  assert.equal(radek.kod, null);
+  assert.ok(radek.souhlas_gdpr_text.length > 10);
+  assert.deepEqual(await pohyby(radek.id), [{ typ: 'objednavka', castka_hal: 0 }]);
+});
+
+test('táž objednávka dvakrát, postupně i naráz, založí jeden poukaz', async () => {
+  const telo = objednavka();
+  const odpovedi = await Promise.all([1, 2, 3].map(() => web.post('/api/poukazy', telo)));
+  odpovedi.push(await web.post('/api/poukazy', telo));
+  assert.deepEqual([...new Set(odpovedi.map((o) => o.status))], [201]);
+  assert.equal(new Set(odpovedi.map((o) => o.data.cislo)).size, 1);
+  const [[{ pocet }]] = await pool.query('SELECT COUNT(*) AS pocet FROM poukazy');
+  assert.equal(pocet, 1);
+});
+
+test('stejný klíč s jiným obsahem se odmítne', async () => {
+  const telo = objednavka();
+  await web.post('/api/poukazy', telo);
+  const { status } = await web.post('/api/poukazy', { ...telo, pocet_osob: 3 });
+  assert.equal(status, 409);
+});
+
+test('vadný vstup neprojde a nic nezaloží', async () => {
+  const vadne = [
+    { pocet_osob: 0 }, { pocet_osob: 11 }, { pocet_osob: 1.5 }, { email: 'karel' }, { jmeno: '' },
+    { souhlas: false }, { klic: 'abc' }, { slug: '' }, { vzkaz: 'x'.repeat(301) },
+    { pro_koho: 'x'.repeat(121) },
+  ];
+  for (const zmena of vadne) {
+    const { status } = await web.post('/api/poukazy', objednavka(zmena));
+    assert.equal(status, 400, JSON.stringify(zmena));
+    const { vynulujLimity } = await import('../src/auth/limit.js');
+    await vynulujLimity();
+  }
+  const [[{ pocet }]] = await pool.query('SELECT COUNT(*) AS pocet FROM poukazy');
+  assert.equal(pocet, 0);
+});
+
+test('skrytý, vypnutý, neoceněný ani neznámý produkt koupit nejde', async () => {
+  const skryty = await produkt('tandem', 'Skrytý', 100000, { aktivni: false });
+  const vypnuty = await produkt('kurz', 'Bez poukazu', 100000, { poukaz_prodej: false });
+  const dotaz = await produkt('kurz', 'Na dotaz', null, { cena_na_dotaz: true });
+  for (const slug of [skryty.slug, vypnuty.slug, dotaz.slug, 'neexistuje']) {
+    const { status } = await web.post('/api/poukazy', objednavka({ slug }));
+    assert.equal(status, 409, slug);
+  }
+});
+
+test('vyplněná past nic nezaloží', async () => {
+  const { status } = await web.post('/api/poukazy', objednavka({ web: 'http://spam' }));
+  assert.equal(status, 201);
+  const [[{ pocet }]] = await pool.query('SELECT COUNT(*) AS pocet FROM poukazy');
+  assert.equal(pocet, 0);
+});
+
+// ------------------------------------------------------------------- stránka
+
+test('stránka objednávky: bez účtu slib, s účtem QR, po zaplacení kód', async () => {
+  const { data } = await web.post('/api/poukazy', objednavka({
+    pro_koho: '<b>Babička</b>', email: 'karel@example.invalid',
+  }));
+  const cti = async () => (await fetch(server.url + data.odkaz)).text();
+
+  assert.match(await cti(), /Platební údaje ti pošleme/);
+  await nastav({ 'spolek.bankovni_ucet': '19-2000145399/0800', 'spolek.iban': 'CZ65 0800 0000 1920 0014 5399' });
+  const sUctem = await cti();
+  assert.match(sUctem, /19-2000145399\/0800/);
+  assert.match(sUctem, /<svg/);
+
+  const [[{ id }]] = await pool.query('SELECT id FROM poukazy');
+  const { data: zaplaceny } = await admin.post(`/api/admin/poukazy/${id}/zaplaceno`, { zpusob_platby: 'prevod' });
+  const hotovy = await cti();
+  assert.ok(hotovy.includes(zaplaceny.kod));
+  assert.ok(hotovy.includes('&lt;b&gt;Babička&lt;/b&gt;'));
+  assert.ok(!hotovy.includes('<b>Babička'));
+});
+
+test('cizí token i vymyšlené číslo dostanou stejnou 404', async () => {
+  const { data } = await web.post('/api/poukazy', objednavka());
+  const spatny = await fetch(`${server.url}/poukaz/${data.cislo}?t=nesmysl`);
+  const vymysl = await fetch(`${server.url}/poukaz/POU-2020-9999?t=nesmysl`);
+  assert.equal(spatny.status, 404);
+  assert.equal(vymysl.status, 404);
+  assert.equal(await spatny.text(), await vymysl.text());
+});
+
+test('neplatný IBAN nastavení odmítne', async () => {
+  const { status, data } = await admin.patch('/api/admin/nastaveni', { 'spolek.iban': 'CZ6508000000192000145398' });
+  assert.equal(status, 400);
+  assert.ok(data.detaily['spolek.iban']);
+});
+
+// --------------------------------------------------------------- administrace
+
+test('ruční prodej bez e-mailu je hned platný a má kód i platnost', async () => {
+  const p = await prodej({ email: '' });
+  assert.equal(p.stav, 'zaplaceny');
+  assert.match(p.kod, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.ok(p.platnost_do > zaDni(360));
+  assert.deepEqual(await pohyby(p.id), [
+    { typ: 'objednavka', castka_hal: 0 }, { typ: 'platba', castka_hal: 470000 },
+  ]);
+  assert.equal(p.verejny_token, undefined);
+});
+
+test('zaplatit jde jen jednou, i když dva kliknou naráz', async () => {
+  const p = await prodej({ zpusob_platby: '' });
+  const vysledky = await Promise.all([1, 2].map(() =>
+    admin.post(`/api/admin/poukazy/${p.id}/zaplaceno`, { zpusob_platby: 'hotove' })));
+  assert.deepEqual(vysledky.map((v) => v.status).sort(), [200, 409]);
+  assert.equal((await pohyby(p.id)).filter((h) => h.typ === 'platba').length, 1);
+});
+
+test('prodloužit jde jen dopředu, storno zapíše vratku a kód přestane platit', async () => {
+  const p = await prodej();
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/prodlouzit`, { platnost_do: zaDni(5) })).status, 409);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/prodlouzit`, { platnost_do: zaDni(500) })).status, 200);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/storno`, { duvod: '' })).status, 400);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/storno`, { duvod: 'rozmyslel si to' })).status, 200);
+  assert.deepEqual((await pohyby(p.id)).at(-1), { typ: 'storno', castka_hal: -470000 });
+
+  const termin = await vypisTermin(tandem.id);
+  assert.equal((await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod }))).status, 409);
+});
+
+test('ruční uplatnění jde vrátit, prošlý poukaz uplatnit nejde', async () => {
+  const p = await prodej();
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/uplatnit`, {})).status, 200);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/uplatnit`, {})).status, 409);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/vratit`, {})).status, 200);
+  await pool.query('UPDATE poukazy SET platnost_do = ? WHERE id = ?', [zaDni(-2), p.id]);
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/uplatnit`, {})).status, 409);
+  const { data } = await admin.get('/api/admin/poukazy?stav=prosly');
+  assert.equal(data.celkem, 1);
+});
+
+test('hledá se i podle kódu s pomlčkou', async () => {
+  const p = await prodej();
+  await prodej();
+  const { data } = await admin.get(`/api/admin/poukazy?q=${p.kod.toLowerCase()}`);
+  assert.deepEqual(data.data.map((v) => v.id), [p.id]);
+});
+
+test('bez přihlášení ani instruktor k poukazům nesmí', async () => {
+  assert.equal((await web.get('/api/admin/poukazy')).status, 401);
+  const instruktor = await prihlas('instruktor');
+  assert.equal((await instruktor.get('/api/admin/poukazy')).status, 403);
+  assert.equal((await instruktor.post('/api/admin/poukazy', { ...objednavka(), zpusob_platby: 'hotove' })).status, 403);
+});
+
+test('v auditu prodeje nejsou osobní údaje ani kód', async () => {
+  const p = await prodej({ pro_koho: 'Babička' });
+  const [zaznamy] = await pool.query("SELECT popis, pred, po FROM audit_log WHERE entita = 'poukaz'");
+  assert.equal(zaznamy.length, 1);
+  const text = JSON.stringify(zaznamy);
+  for (const tajne of ['Karel', 'karel@', 'Babička', p.kod]) assert.ok(!text.includes(tajne), tajne);
+});
+
+// ---------------------------------------------------------------- uplatnění
+
+test('poukaz v přihlášce zaplatí celou cenu a podruhé neplatí', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id);
+  const prvni = await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod.toLowerCase() }));
+  assert.equal(prvni.status, 201, JSON.stringify(prvni.data));
+
+  const [[r]] = await pool.query('SELECT * FROM rezervace');
+  assert.deepEqual([r.cena_hal, r.sleva_hal, r.k_uhrade_hal], [470000, 470000, 0]);
+  const [polozky] = await pool.query('SELECT celkem_hal FROM rezervace_polozky WHERE rezervace_id = ?', [r.id]);
+  assert.equal(polozky.reduce((a, b) => a + b.celkem_hal, 0), 0);
+
+  const druhy = await web.post('/api/prihlasky', prihlaska(termin.id, {
+    poukaz_kod: p.kod, email: 'jiny@example.invalid',
+  }));
+  assert.equal(druhy.status, 409);
+  assert.ok(druhy.data.detaily.poukaz_kod);
+  const [[{ pocet }]] = await pool.query('SELECT COUNT(*) AS pocet FROM rezervace');
+  assert.equal(pocet, 1, 'odmítnutý poukaz nesmí nechat rozepsanou přihlášku');
+});
+
+test('jeden kód ve dvou přihláškách naráz projde jen jednou', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id);
+  const vysledky = await Promise.all(['a', 'b', 'c'].map((kdo) =>
+    web.post('/api/prihlasky', prihlaska(termin.id, {
+      poukaz_kod: p.kod, email: `${kdo}@example.invalid`, jmeno: `Zájemce ${kdo}`,
+    }))));
+  assert.deepEqual(vysledky.map((v) => v.status).sort(), [201, 409, 409]);
+  assert.equal((await pohyby(p.id)).filter((h) => h.typ === 'uplatneni').length, 1);
+});
+
+test('neznámý, nezaplacený, prošlý i použitý kód mají stejnou odpověď', async () => {
+  const termin = await vypisTermin(tandem.id);
+  const prosly = await prodej();
+  await pool.query('UPDATE poukazy SET platnost_do = ? WHERE id = ?', [zaDni(-2), prosly.id]);
+  const pouzity = await prodej();
+  await admin.post(`/api/admin/poukazy/${pouzity.id}/uplatnit`, {});
+
+  const texty = [];
+  for (const poukaz_kod of ['AAAA-AAAA', prosly.kod, pouzity.kod, '???']) {
+    const { status, data } = await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod }));
+    assert.equal(status, 409);
+    texty.push(data.chyba);
+  }
+  assert.equal(new Set(texty).size, 1);
+});
+
+test('varianta tandemu sdílí termín a doplácí se jen rozdíl', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id, 2);
+  const { status } = await web.post('/api/prihlasky', prihlaska(termin.id, {
+    varianta: kamera.slug, poukaz_kod: p.kod,
+  }));
+  assert.equal(status, 201);
+  const [[r]] = await pool.query('SELECT * FROM rezervace');
+  assert.deepEqual([r.produkt_id, r.cena_hal, r.k_uhrade_hal], [kamera.id, 650000, 180000]);
+  const [[t]] = await pool.query('SELECT obsazeno_mist FROM terminy WHERE id = ?', [termin.id]);
+  assert.equal(t.obsazeno_mist, 1);
+});
+
+test('variantu nejde použít u kurzu ani vymyslet', async () => {
+  const naKurz = await vypisTermin(kurz.id);
+  const naTandem = await vypisTermin(tandem.id);
+  assert.equal((await web.post('/api/prihlasky', prihlaska(naKurz.id, { varianta: tandem.slug }))).status, 409);
+  assert.equal((await web.post('/api/prihlasky', prihlaska(naTandem.id, { varianta: kurz.slug }))).status, 409);
+});
+
+test('poukaz na tandem neplatí na kurz a poukaz pro dva chce dva lidi', async () => {
+  const p = await prodej({ pocet_osob: 2 });
+  const naKurz = await vypisTermin(kurz.id);
+  const naTandem = await vypisTermin(tandem.id);
+  assert.equal((await web.post('/api/prihlasky', prihlaska(naKurz.id, { poukaz_kod: p.kod }))).status, 409);
+  assert.equal((await web.post('/api/prihlasky', prihlaska(naTandem.id, { poukaz_kod: p.kod }))).status, 409);
+  const [[v]] = await pool.query('SELECT stav FROM poukazy WHERE id = ?', [p.id]);
+  assert.equal(v.stav, 'zaplaceny');
+});
+
+test('storno přihlášky poukaz vrátí a oživená přihláška už není zaplacená', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id);
+  await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod }));
+  const [[{ id }]] = await pool.query('SELECT id FROM rezervace');
+  assert.equal((await admin.post(`/api/admin/poukazy/${p.id}/vratit`, {})).status, 409);
+
+  const { status } = await admin.post(`/api/admin/rezervace/${id}/storno`, { duvod: 'nemoc' });
+  assert.equal(status, 200);
+  const [[v]] = await pool.query('SELECT stav, rezervace_id FROM poukazy WHERE id = ?', [p.id]);
+  assert.deepEqual({ ...v }, { stav: 'zaplaceny', rezervace_id: null });
+  const [[r]] = await pool.query('SELECT sleva_hal, k_uhrade_hal FROM rezervace WHERE id = ?', [id]);
+  assert.deepEqual({ ...r }, { sleva_hal: 0, k_uhrade_hal: 470000 });
+
+  const znovu = await web.post('/api/prihlasky', prihlaska(termin.id, {
+    poukaz_kod: p.kod, email: 'znovu@example.invalid',
+  }));
+  assert.equal(znovu.status, 201);
+});
+
+// ---------------------------------------------------------------------- web
+
+test('stránky nákupu ukazují nabídku a bez termínu nabídnou poptávku', async () => {
+  const cti = async (cesta) => (await fetch(server.url + cesta)).text();
+  const poukaz = await cti(`/darkovy-poukaz?na=${kurz.slug}`);
+  assert.match(poukaz, new RegExp(`value="${kurz.slug}"[^>]*checked`));
+  assert.match(await cti('/tandem'), /data-poptavka/);
+
+  const termin = await vypisTermin(tandem.id);
+  const html = await cti(`/tandem?termin=${termin.id}`);
+  assert.match(html, /data-prihlaska/);
+  assert.ok(html.includes(kamera.slug));
+});
+
+test('tandemy a jejich termíny jsou ve veřejné nabídce', async () => {
+  await vypisTermin(tandem.id);
+  assert.equal((await web.get('/api/produkty?typ=tandem')).data.celkem, 2);
+  assert.equal((await web.get('/api/terminy?typ=tandem')).data.data.length, 1);
+  assert.equal((await web.get('/api/produkty?typ=poukaz')).data.celkem, 0);
+});
+
+test('anonymizace smaže i jméno a vzkaz z poukazu', async () => {
+  const p = await prodej({ pro_koho: 'Babička', vzkaz: 'Všechno nejlepší' });
+  await admin.post(`/api/admin/zakaznici/${p.zakaznik_id}/anonymizovat`, {});
+  const [[v]] = await pool.query('SELECT pro_koho, vzkaz, cena_hal FROM poukazy WHERE id = ?', [p.id]);
+  assert.deepEqual({ ...v }, { pro_koho: null, vzkaz: null, cena_hal: 470000 });
+});

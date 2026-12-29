@@ -2,11 +2,6 @@
    LSD — aplikace (router + stav + renderování)
    ========================================================================== */
 
-// Pražský den má projekt na jednom místě (src/cas.js, server ho servíruje
-// i sem). Vlastní výpočet přes new Date().toISOString() by kolem půlnoci
-// ukázal včerejšek a web by nabízel termín, který už proběhl.
-import { isoDatum } from './cas.js';
-
 (function (D) {
   'use strict';
 
@@ -30,13 +25,12 @@ import { isoDatum } from './cas.js';
   function qs(sel, root) { return (root || document).querySelector(sel); }
   function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
-  function free(t) { return Math.max(0, t.max - t.taken); }
-
-  /* Kurzy přicházejí z databáze (GET /api/produkty?typ=kurz). Dokud se
-     nenačtou, drží se tu prázdné pole - sekce na titulce se pak ukáže jen
-     s tím, co je v data.js, místo aby zela prázdnem nebo blikla chybou. */
+  /* Nabídka i termíny přicházejí z databáze. Dokud se nenačtou, drží se tu
+     prázdné pole, místo aby web blikl chybou. */
   var kurzy = [];
   var kurzTerminy = [];
+  var tandemy = [];
+  var tandemTerminy = [];
 
   function nactiZApi(adresa) {
     return fetch(adresa)
@@ -45,45 +39,46 @@ import { isoDatum } from './cas.js';
       .catch(function () { return []; });
   }
 
-  function nactiKurzy() {
+  function nactiNabidku() {
     return Promise.all([
       nactiZApi('/api/produkty?typ=kurz'),
-      nactiZApi('/api/terminy?typ=kurz')
+      nactiZApi('/api/terminy?typ=kurz'),
+      nactiZApi('/api/produkty?typ=tandem'),
+      nactiZApi('/api/terminy?typ=tandem')
     ]).then(function (vysledky) {
       kurzy = vysledky[0];
       kurzTerminy = vysledky[1];
+      tandemy = vysledky[2];
+      tandemTerminy = vysledky[3];
     });
   }
 
-  /* Karta kurzu pro titulku. Tvar je stejný jako u D.PRODUCTS, aby se obojí
-     vykreslilo jednou funkcí a sekce působila jako jedna, ne jako dvě slepené. */
+  function cenaProduktu(p) {
+    return p.cena_na_dotaz || p.cena_hal == null ? 'Cena na dotaz' : czk(p.cena_hal / 100);
+  }
+
+  /* Karta na titulku. Tandem bez vlastní fotky dostane obrázek z data.js. */
   function kurzNaKartu(k) {
     return {
       title: k.nazev,
       tag: k.stitek || 'Kurz',
       short: k.perex || '',
-      price: k.cena_na_dotaz || k.cena_hal == null ? 'Cena na dotaz' : czk(k.cena_hal / 100),
+      price: cenaProduktu(k),
       img: k.foto ? k.foto.url : null,
       path: '/kurz/' + k.slug
     };
   }
 
-  /* Termíny jsou zatím napevno v data.js, takže postupem času zestárnou.
-     Dokud nejdou z databáze (etapa E4), web nesmí nabízet den, který už byl.
-     Porovnává se ISO datum termínu s dnešním pražským dnem - oboje řetězec
-     YYYY-MM-DD, takže stačí porovnání textů a nikde nevzniká Date z řetězce. */
-  function dnesIso() { return isoDatum(new Date()); }
-
-  function jeBudouci(t) { return String(t.iso || '') >= dnesIso(); }
-
-  function budouciTerminy() { return D.TERMINY.filter(jeBudouci); }
-
-  function terminById(id) {
-    var found = D.TERMINY.filter(function (t) { return t.id === Number(id); });
-    return found[0] || null;
+  function tandemNaKartu(t, i) {
+    return {
+      title: t.nazev,
+      tag: t.stitek || 'Tandem',
+      short: t.perex || '',
+      price: cenaProduktu(t),
+      img: t.foto ? t.foto.url : (i % 2 ? D.IMG.tandemCam : D.IMG.tandem),
+      route: 'tandem'
+    };
   }
-
-  function priceLabel(t) { return t.price ? czk(t.price) : 'na dotaz'; }
 
   /* ---------------------------------------------------------------- state */
 
@@ -91,53 +86,31 @@ import { isoDatum } from './cas.js';
     route: 'home',
     param: null,
     menuOpen: false,
-    terminId: null,
-    people: 1,
     filter: 'Vše',
-    bStep: 0,
-    mode: 'booking',
-    pax: [{ name: '', weight: '', age: '' }],
-    form: { name: '', email: '', phone: '', city: '', note: '' },
-    terms: false,
+    form: { name: '', email: '', note: '' },
     faqOpen: null,
-    voucher: 0,
-    voucherFor: '',
     contactSent: false,
     contactSentName: '',
     contactSending: false,
-    contactError: null,
-    bookingSending: false,
-    bookingError: null
+    contactError: null
   };
-
-  function selectedTermin() {
-    return terminById(state.terminId) || D.TERMINY[4];
-  }
-
-  function setPeople(n) {
-    var t = selectedTermin();
-    var cap = Math.max(1, free(t));
-    var v = Math.max(1, Math.min(n, cap));
-    var pax = [];
-    for (var i = 0; i < v; i++) pax.push(state.pax[i] || { name: '', weight: '', age: '' });
-    state.people = v;
-    state.pax = pax;
-    render();
-  }
 
   /* --------------------------------------------------------------- router */
 
   var ROUTES = {
-    'home': 1, 'tandem': 1, 'kalendar': 1, 'termin': 1, 'booking': 1,
-    'poukaz': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
+    'home': 1, 'tandem': 1, 'kalendar': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
   };
 
-  /* Stránky s normální adresou. Kurzy vykresluje server (SSR pilot), takže
-     se na ně odchází z aplikace pryč - a starý odkaz #/kurzy tam přesměruje,
-     aby nikomu nepřestal fungovat. */
-  var CESTY = { kurzy: '/kurzy' };
+  /* Stránky s normální adresou, které vykresluje server. Odchází se na ně
+     z aplikace pryč a staré odkazy (#/kurzy, #/poukaz) tam přesměrují. */
+  var CESTY = {
+    kurzy: '/kurzy',
+    poukaz: '/darkovy-poukaz',
+    termin: '/tandem',
+    booking: '/tandem'
+  };
 
-  /* Trasa aplikace začíná `#/` (`#/kontakt`, `#/termin/3`). Cokoli jiného
+  /* Trasa aplikace začíná `#/` (`#/kontakt`, `#/faq`). Cokoli jiného
      je kotva na prvek v téže stránce (`#prihlaska`) a routeru do toho nic
      není. Prázdný hash ani samotné `#` kotva nejsou. */
   function jeKotva(hash) {
@@ -192,25 +165,9 @@ import { isoDatum } from './cas.js';
   function applyRoute(forceScroll) {
     var parsed = parseHash();
 
-    // Starý odkaz #/kurzy vede na stránku, kterou dnes vykresluje server.
+    // Starý odkaz vede na stránku, kterou dnes vykresluje server.
     var zbytek = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
     if (CESTY[zbytek]) { location.replace(CESTY[zbytek]); return; }
-
-    if (parsed.route === 'termin') {
-      var t = terminById(parsed.param);
-      if (!t) { navigate('kalendar', true); return; }
-      if (state.terminId !== t.id) {
-        state.terminId = t.id;
-        state.people = 1;
-        state.pax = [{ name: '', weight: '', age: '' }];
-        state.bStep = 0;
-      }
-    }
-
-    if (parsed.route === 'booking' && state.mode !== 'voucher' && !state.terminId) {
-      navigate('kalendar', true);
-      return;
-    }
 
     state.route = parsed.route;
     state.param = parsed.param;
@@ -224,12 +181,6 @@ import { isoDatum } from './cas.js';
       main.setAttribute('tabindex', '-1');
       main.focus({ preventScroll: true });
     }
-  }
-
-  function openTermin(id) {
-    var t = terminById(id);
-    if (!t || free(t) === 0) return;
-    navigate('termin/' + t.id);
   }
 
   /* ------------------------------------------------------------- fragmenty */
@@ -272,9 +223,7 @@ import { isoDatum } from './cas.js';
     zavri;
   }
 
-  /* Řádek v seznamu nejbližších termínů na titulce. Chodí sem dva zdroje:
-     tandemové dny z data.js a termíny kurzů z databáze. Liší se jen tím,
-     kam vedou - u kurzu na jeho stránku, u tandemu do průvodce rezervací. */
+  /* Řádek v seznamu nejbližších termínů na titulce. */
   function terminRow(t) {
     var full = t.volno === 0;
     var obsazenost = t.kapacita
@@ -283,10 +232,8 @@ import { isoDatum } from './cas.js';
 
     var zacatek = full
       ? '<div class="termrow termrow--full">'
-      : t.odkaz
-        ? '<a class="termrow" href="' + attr(t.odkaz) + '">'
-        : '<button type="button" class="termrow" data-action="termin" data-arg="' + attr(t.id) + '">';
-    var konec = full ? '</div>' : (t.odkaz ? '</a>' : '</button>');
+      : '<a class="termrow" href="' + attr(t.odkaz) + '">';
+    var konec = full ? '</div>' : '</a>';
 
     return zacatek +
       '<span class="termrow__date">' + esc(t.date) + '</span>' +
@@ -295,26 +242,23 @@ import { isoDatum } from './cas.js';
         '<span class="termrow__place">' + esc(t.place) + '</span>' +
       '</span>' +
       '<span class="termrow__spots">' + esc(obsazenost) + '</span>' +
-      '<span class="termrow__cta' + (full ? ' termrow__cta--off' : '') + '">' + (full ? 'Obsazeno' : 'Mám zájem →') + '</span>' +
+      '<span class="termrow__cta' + (full ? ' termrow__cta--off' : '') + '">' + (full ? 'Obsazeno' : 'Rezervovat →') + '</span>' +
     konec;
   }
 
-  /* Tandemový den z data.js do společného tvaru řádku. */
-  function tandemNaRadek(t) {
+  function terminNaRadek(t, odkaz) {
     return {
-      id: t.id, iso: t.iso, date: t.date, type: t.type, place: t.place,
-      kapacita: t.max, volno: free(t), odkaz: null
+      iso: t.datum, date: datumCesky(t.datum), type: t.nazev, place: t.misto || '',
+      kapacita: t.kapacita, volno: t.volno, odkaz: odkaz
     };
   }
 
-  /* Termín kurzu z databáze do téhož tvaru. Vede na stránku kurzu, ne do
-     průvodce - přihlášky na kurz přijdou s etapou E5. */
   function kurzTerminNaRadek(t) {
-    return {
-      id: 'kurz-' + t.id, iso: t.datum, date: datumCesky(t.datum), type: t.nazev,
-      place: t.misto || '', kapacita: t.kapacita, volno: t.volno,
-      odkaz: '/kurz/' + t.kurz_slug + '#terminy'
-    };
+    return terminNaRadek(t, '/kurz/' + t.kurz_slug + '#terminy');
+  }
+
+  function tandemTerminNaRadek(t) {
+    return terminNaRadek(t, '/tandem?termin=' + t.id);
   }
 
   /* "2026-10-10" na "10. 10. 2026". Den na kalendáři, žádná zóna. */
@@ -325,36 +269,52 @@ import { isoDatum } from './cas.js';
 
   /* Nejbližší termíny napříč zdroji, seřazené podle dne. */
   function nejblizsiTerminy() {
-    return budouciTerminy().map(tandemNaRadek)
+    return tandemTerminy.map(tandemTerminNaRadek)
       .concat(kurzTerminy.map(kurzTerminNaRadek))
       .sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0; });
   }
 
+  var DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+
+  function denVTydnu(iso) {
+    return DNY[new Date(String(iso).slice(0, 10) + 'T00:00:00Z').getUTCDay()];
+  }
+
+  /* "08:00:00" z databáze na "8:00". */
+  function casTerminu(t) {
+    if (t.popis_casu) return t.popis_casu;
+    if (!t.cas_od) return '';
+    var od = String(t.cas_od).slice(0, 5).replace(/^0/, '');
+    return t.cas_do ? od + '–' + String(t.cas_do).slice(0, 5).replace(/^0/, '') : 'od ' + od;
+  }
+
   function tableRow(t) {
-    var f = free(t);
-    var full = f === 0;
-    var pct = Math.round((t.taken / t.max) * 100);
-    var tag = full ? 'div' : 'button';
-    return '<' + tag + (full ? '' : ' type="button" data-action="termin" data-arg="' + t.id + '"') +
+    var full = t.volno === 0;
+    var obsazeno = t.kapacita ? t.kapacita - t.volno : 0;
+    var tag = full ? 'div' : 'a';
+    return '<' + tag + (full ? '' : ' href="/tandem?termin=' + attr(t.id) + '"') +
       ' class="table__row' + (full ? ' table__row--full' : '') + '">' +
       '<span>' +
-        '<span class="cell__date">' + esc(t.date) + '</span>' +
-        '<span class="cell__day">' + esc(t.day) + '</span>' +
+        '<span class="cell__date">' + esc(datumCesky(t.datum)) + '</span>' +
+        '<span class="cell__day">' + esc(denVTydnu(t.datum)) + '</span>' +
       '</span>' +
       '<span>' +
-        '<span class="cell__type">' + esc(t.type) + '</span>' +
-        '<span class="cell__sub">' + esc(t.place) + ' · ' + esc(t.time) + '</span>' +
+        '<span class="cell__type">' + esc(t.nazev) + '</span>' +
+        '<span class="cell__sub">' + esc([t.misto, casTerminu(t)].filter(Boolean).join(' · ')) + '</span>' +
       '</span>' +
       '<span>' +
         '<span class="cell__label">Obsazenost</span>' +
-        '<span class="progress"><span class="progress__bar" style="width:' + pct + '%"></span></span>' +
-        '<span class="progress__text">' + t.taken + ' / ' + t.max + ' obsazeno</span>' +
+        (t.kapacita
+          ? '<span class="progress"><span class="progress__bar" style="width:' +
+              Math.round((obsazeno / t.kapacita) * 100) + '%"></span></span>' +
+            '<span class="progress__text">' + obsazeno + ' / ' + t.kapacita + ' obsazeno</span>'
+          : '<span class="progress__text">volno</span>') +
       '</span>' +
       '<span>' +
         '<span class="cell__label">Cena</span>' +
-        '<span class="cell__price">' + esc(priceLabel(t)) + '</span>' +
+        '<span class="cell__price">' + esc(t.cena_na_dotaz || t.cena_hal == null ? 'na dotaz' : czk(t.cena_hal / 100)) + '</span>' +
       '</span>' +
-      '<span class="cell__cta' + (full ? ' cell__cta--off' : '') + '">' + (full ? 'Obsazeno' : 'Mám zájem →') + '</span>' +
+      '<span class="cell__cta' + (full ? ' cell__cta--off' : '') + '">' + (full ? 'Obsazeno' : 'Rezervovat →') + '</span>' +
     '</' + tag + '>';
   }
 
@@ -390,14 +350,11 @@ import { isoDatum } from './cas.js';
         : '') +
     '</div></div></div>' +
 
-    // Jedna sekce, dva zdroje: tandem zatím z data.js (vlastní modul přijde
-    // později), kurzy z databáze v pořadí, které majitelka nastavila
-    // v administraci. Když není zveřejněný ani jeden kurz, zůstanou jen
-    // tandemové karty - žádné prázdné místo, žádná dlaždice "připravujeme".
+    // Tandemy a kurzy z databáze v pořadí, které majitelka nastavila v administraci.
     '<section class="section container">' +
       sectionHead('Co u nás můžeš skočit', 'Všechny termíny →', 'go-kalendar') +
       '<div class="cards">' +
-        D.PRODUCTS.concat(kurzy.map(kurzNaKartu)).map(productCard).join('') +
+        tandemy.map(tandemNaKartu).concat(kurzy.map(kurzNaKartu)).map(productCard).join('') +
       '</div>' +
     '</section>' +
 
@@ -458,7 +415,7 @@ import { isoDatum } from './cas.js';
       '<div class="banner">' +
         '<div>' +
           '<h2 class="banner__title">Dárek, který si nikdo nezapomene</h2>' +
-          '<p class="banner__text">Poukaz na tandem s platností 12 měsíců. Termín si obdarovaný vybere sám.</p>' +
+          '<p class="banner__text">Poukaz na tandem nebo kurz. Termín si obdarovaný vybere sám.</p>' +
         '</div>' +
         btn('Koupit poukaz', 'btn--primary btn--wide', 'go', 'poukaz') +
       '</div>' +
@@ -493,7 +450,9 @@ import { isoDatum } from './cas.js';
 
       '<aside class="panel panel--sticky">' +
         '<div class="panel__label">Varianty a ceny</div>' +
-        D.TANDEM_VARIANTS.map(function (v) {
+        tandemy.map(function (t) {
+          return { title: t.nazev, price: cenaProduktu(t), note: t.perex || '' };
+        }).concat(D.TANDEM_SKUPINA).map(function (v) {
           return '<div class="variant">' +
             '<div class="variant__row">' +
               '<span class="variant__title">' + esc(v.title) + '</span>' +
@@ -502,18 +461,15 @@ import { isoDatum } from './cas.js';
             '<div class="variant__note">' + esc(v.note) + '</div>' +
           '</div>';
         }).join('') +
-        '<div style="margin-top:22px">' + btn('Vybrat termín', 'btn--primary btn--block', 'go', 'kalendar') + '</div>' +
+        '<div style="margin-top:22px">' + '<a class="btn btn--primary btn--block" href="/tandem">Vybrat termín</a>' + '</div>' +
         '<div style="margin-top:10px">' + btn('Koupit jako dárek', 'btn--outline btn--block', 'go', 'poukaz') + '</div>' +
       '</aside>' +
     '</div>';
   }
 
   function viewKalendar() {
-    // Hlavní tlačítko v heru vede sem, takže proběhlé termíny musí zmizet
-    // i tady - jinak by titulka mlčela a kalendář hned vedle nabízel loňsko.
-    var visible = budouciTerminy().filter(function (t) {
-      if (state.filter === 'Volná místa') return free(t) > 0;
-      return true;
+    var visible = tandemTerminy.filter(function (t) {
+      return state.filter !== 'Volná místa' || t.volno !== 0;
     });
 
     return '<div class="container section--first">' +
@@ -536,238 +492,12 @@ import { isoDatum } from './cas.js';
         '<div class="table__head"><div>Datum</div><div>Akce</div><div>Obsazenost</div><div>Cena</div><div></div></div>' +
         (visible.length
           ? visible.map(tableRow).join('')
-          : budouciTerminy().length
+          : tandemTerminy.length
             ? '<div class="empty">Pro tento filtr nemáme žádný termín</div>'
             : '<div class="empty">Termíny na další sezónu teprve chystáme. ' +
               'Napiš nám a ozveme se, jakmile budou vypsané.</div>') +
       '</div>' +
       '<p class="mono-note" style="margin-top:16px">Provoz závisí na počasí. O startech informujeme den předem SMS.</p>' +
-    '</div>';
-  }
-
-  function viewTermin() {
-    var t = selectedTermin();
-    var f = free(t);
-    var totalNum = (t.price || 0) * state.people;
-
-    return '<div class="container" style="padding-top:40px">' +
-      '<button type="button" class="backlink" data-action="go" data-arg="kalendar">← Zpět na kalendář</button>' +
-      '<div class="split split--tight">' +
-        '<div>' +
-          '<h1 class="detail__title">' + esc(t.type) + '</h1>' +
-          '<div class="detail__when">' + esc(t.date) + ' · ' + esc(t.time) + '</div>' +
-          '<div class="detail__media" style="background-image:url(' + attr(t.img) + ')" role="img" aria-label="' + attr(t.type) + '"></div>' +
-          '<div class="meta-grid">' +
-            '<div class="meta"><div class="meta__label">Místo</div><div class="meta__value">' + esc(t.place) + '</div></div>' +
-            '<div class="meta"><div class="meta__label">Volná místa</div><div class="meta__value">' + f + ' z ' + t.max + '</div></div>' +
-            '<div class="meta"><div class="meta__label">Cena za osobu</div><div class="meta__value">' + esc(priceLabel(t)) + '</div></div>' +
-          '</div>' +
-          '<p class="detail__desc">' + esc(t.desc) + '</p>' +
-        '</div>' +
-
-        '<aside class="panel panel--sticky">' +
-          '<h2 class="panel__title">Rezervace</h2>' +
-          '<div class="mono-note" style="margin-bottom:22px;letter-spacing:0.1em">' + esc(t.date) + ' · ' + esc(t.type) + '</div>' +
-
-          '<div class="panel__label" style="margin-bottom:10px">Počet osob</div>' +
-          '<div class="stepper">' +
-            '<button type="button" class="stepper__btn" data-action="people" data-arg="-1" aria-label="Ubrat osobu"' + (state.people <= 1 ? ' disabled' : '') + '>−</button>' +
-            '<span class="stepper__value" aria-live="polite">' + state.people + '</span>' +
-            '<button type="button" class="stepper__btn" data-action="people" data-arg="1" aria-label="Přidat osobu"' + (state.people >= Math.max(1, f) ? ' disabled' : '') + '>+</button>' +
-          '</div>' +
-
-          '<div class="sumline">' +
-            '<span>' + state.people + ' × ' + esc(priceLabel(t)) + '</span>' +
-            '<span class="sumline__total">' + (totalNum ? esc(czk(totalNum)) : 'Cena na dotaz') + '</span>' +
-          '</div>' +
-
-          '<div style="margin-top:22px">' +
-            btn('Poslat nezávaznou poptávku', 'btn--primary btn--block', 'start-booking') +
-          '</div>' +
-          '<p class="fineprint">Poptávka je nezávazná. Místo potvrdíme e-mailem, nic teď neplatíš.</p>' +
-        '</aside>' +
-      '</div>' +
-    '</div>';
-  }
-
-  /* Průvodce končí poptávkou, ne rezervací.
-     Dokud rezervace nejsou v databázi (etapa E5), nesmí web tvrdit, že je
-     místo zamluvené, a nesmí vymýšlet potvrzovací kód. Poslední krok proto
-     odešle poptávku na /api/poptavky - to je jediná cesta, která doopravdy
-     někde skončí. Krok "Platba" tím odpadl celý: není co platit. */
-  function viewBooking() {
-    var t = selectedTermin();
-    var isVoucher = state.mode === 'voucher';
-    var totalNum = (t.price || 0) * state.people;
-    var totalLabel = totalNum ? czk(totalNum) : 'Cena na dotaz';
-    var html = '<div class="container container--narrow" style="padding-top:44px">';
-
-    var labels = isVoucher ? ['Kontakt', 'Hotovo'] : ['Účastníci', 'Kontakt', 'Hotovo'];
-    // Kroky se číslují 0, 1 a 3 (hotovo) - u poukazu se první přeskakuje.
-    var poradiKroku = isVoucher ? [1, 3] : [0, 1, 3];
-    html += '<div class="progress-steps">' + labels.map(function (l, i) {
-      var reached = state.bStep >= poradiKroku[i];
-      return '<div class="pstep' + (reached ? ' pstep--on' : '') + '">' +
-        '<div class="pstep__bar"></div>' +
-        '<div class="pstep__label">' + (i + 1) + '. ' + esc(l) + '</div>' +
-      '</div>';
-    }).join('') + '</div>';
-
-    /* --- krok 1: účastníci --- */
-    if (state.bStep === 0) {
-      html += '<div>' +
-        '<h1 class="section__title" style="margin-bottom:8px">Kdo skáče</h1>' +
-        '<p class="prose" style="margin-bottom:30px">Jméno na každého účastníka potřebujeme kvůli pojištění a váhovému limitu.</p>' +
-        '<div style="display:grid;gap:16px">' +
-          state.pax.map(function (p, i) {
-            return '<div class="pax">' +
-              '<div class="pax__label">Účastník ' + (i + 1) + '</div>' +
-              '<div class="field-grid field-grid--tri">' +
-                '<input class="field" type="text" autocomplete="name" placeholder="Jméno a příjmení" aria-label="Jméno a příjmení účastníka ' + (i + 1) + '" value="' + attr(p.name) + '" data-pax="' + i + '" data-key="name" />' +
-                '<input class="field" type="text" inputmode="numeric" placeholder="Hmotnost (kg)" aria-label="Hmotnost účastníka ' + (i + 1) + '" value="' + attr(p.weight) + '" data-pax="' + i + '" data-key="weight" />' +
-                '<input class="field" type="text" inputmode="numeric" placeholder="Věk" aria-label="Věk účastníka ' + (i + 1) + '" value="' + attr(p.age) + '" data-pax="' + i + '" data-key="age" />' +
-              '</div>' +
-            '</div>';
-          }).join('') +
-        '</div>' +
-      '</div>';
-    }
-
-    /* --- krok 2: kontakt --- */
-    if (state.bStep === 1) {
-      html += '<div>' +
-        '<h1 class="section__title" style="margin-bottom:8px">Kontaktní údaje</h1>' +
-        '<p class="prose" style="margin-bottom:30px">' +
-          (isVoucher
-            ? 'Ozveme se ti s domluvou poukazu a způsobem platby.'
-            : 'Poptávka je nezávazná. Ozveme se ti s volnými místy a potvrzením termínu.') +
-        '</p>' +
-        '<div class="field-grid">' +
-          '<input class="field field--onpanel" type="text" autocomplete="name" placeholder="Jméno a příjmení" aria-label="Jméno a příjmení" value="' + attr(state.form.name) + '" data-form="name" />' +
-          '<input class="field field--onpanel" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail" value="' + attr(state.form.email) + '" data-form="email" />' +
-          '<input class="field field--onpanel" type="tel" autocomplete="tel" placeholder="Telefon" aria-label="Telefon" value="' + attr(state.form.phone) + '" data-form="phone" />' +
-          '<input class="field field--onpanel" type="text" autocomplete="address-level2" placeholder="Město" aria-label="Město" value="' + attr(state.form.city) + '" data-form="city" />' +
-        '</div>' +
-        '<textarea class="field field--onpanel" style="margin-top:14px" placeholder="Poznámka (skupina, dárkový poukaz, cokoliv)" aria-label="Poznámka" data-form="note">' + esc(state.form.note) + '</textarea>' +
-        '<button type="button" class="checkbox" data-action="terms" aria-pressed="' + (state.terms ? 'true' : 'false') + '">' +
-          '<span class="checkbox__box" aria-hidden="true">' + (state.terms ? '✓' : '') + '</span>' +
-          '<span class="checkbox__text">Souhlasím s provozními podmínkami a zpracováním osobních údajů. Potvrzuji, že jsem zdravotně způsobilý k seskoku.</span>' +
-        '</button>' +
-        (state.bookingError
-          ? '<p role="alert" style="margin-top:14px;color:var(--accent-lite);font-size:14px">' + esc(state.bookingError) + '</p>'
-          : '') +
-      '</div>';
-    }
-
-    /* --- krok 3: hotovo --- */
-    if (state.bStep === 3) {
-      var vSel = D.VOUCHERS[state.voucher];
-      var email = state.form.email || 'tvůj e-mail';
-
-      // Žádné číslo rezervace. Poptávka je poptávka - potvrzení termínu
-      // a cenu pošle provoz, až se na ni podívá.
-      var souhrn = isVoucher ? [
-        ['Poukaz', vSel.title],
-        ['Pro koho', state.voucherFor || 'nevyplněno'],
-        ['Platnost', '12 měsíců od vystavení'],
-        ['Orientační cena', czk(vSel.price)]
-      ] : [
-        ['Akce', t.type],
-        ['Termín', t.date + ' · ' + t.time],
-        ['Místo', t.place],
-        ['Osoby', String(state.people)],
-        ['Orientační cena', totalNum ? czk(totalNum) : 'dle rozsahu']
-      ];
-
-      html += '<div class="done">' +
-        '<div class="done__check" aria-hidden="true">✓</div>' +
-        '<h1 class="done__title">Poptávka odeslána</h1>' +
-        '<p class="done__text">Ozveme se na <strong>' + esc(email) + '</strong> do 24 hodin — ' +
-          'potvrdíme volné místo' + (isVoucher ? ' a domluvíme poukaz' : ' i cenu') + '. ' +
-          'Nic teď neplatíš a nic není závazné.</p>' +
-        '<div class="summary">' +
-          '<div class="summary__label">Co jsi nám poslal' + (isVoucher ? ' k poukazu' : '') + '</div>' +
-          souhrn.map(function (r) {
-            return '<div class="summary__row"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>';
-          }).join('') +
-        '</div>' +
-        '<div style="margin-top:30px">' + btn('Zpátky na web', 'btn--outline', 'go', '') + '</div>' +
-      '</div>';
-    }
-
-    /* --- spodní lišta --- */
-    if (state.bStep < 3) {
-      var nextLabel = state.bookingSending
-        ? 'Odesílám…'
-        : (state.bStep === 1 ? 'Odeslat poptávku' : 'Pokračovat');
-
-      html += '<div class="bookingbar">' +
-        '<div>' +
-          '<div class="bookingbar__label">' + esc(
-            isVoucher
-              ? 'Dárkový poukaz · ' + D.VOUCHERS[state.voucher].title
-              : t.date + ' · ' + t.type + ' · ' + state.people + ' os.'
-          ) + '</div>' +
-          '<div class="bookingbar__total">' + esc(isVoucher ? czk(D.VOUCHERS[state.voucher].price) : totalLabel) + '</div>' +
-        '</div>' +
-        '<div class="bookingbar__actions">' +
-          btn('Zpět', 'btn--outline', 'booking-back') +
-          btn(nextLabel, 'btn--primary', 'booking-next') +
-        '</div>' +
-      '</div>';
-    }
-
-    return html + '</div>';
-  }
-
-  function viewPoukaz() {
-    var v = D.VOUCHERS[state.voucher];
-
-    return '<div class="container section--first">' +
-      '<div class="split split--tight">' +
-        '<div>' +
-          '<p class="eyebrow">Platnost 12 měsíců</p>' +
-          '<h1 class="display">Dárkový poukaz</h1>' +
-          '<p class="lead" style="margin-bottom:26px">Poukaz vystavíme do pěti minut a pošleme e-mailem v PDF — nebo tištěný poštou. Termín si obdarovaný vybere sám v kalendáři, kdykoliv během roku.</p>' +
-          '<div class="box" style="background:var(--panel);padding:26px">' +
-            '<div class="panel__label" style="margin-bottom:14px">Náhled poukazu</div>' +
-            '<div class="voucher-preview">' +
-              '<img class="voucher-preview__img" src="' + attr(D.IMG.iaff) + '" alt="Náhled dárkového poukazu" loading="lazy" />' +
-              '<div class="voucher-preview__scrim"></div>' +
-              '<div class="voucher-preview__body">' +
-                '<div class="voucher-preview__logo">LSD</div>' +
-                '<div>' +
-                  '<div class="voucher-preview__title" id="voucher-title">' + esc(v.title) + '</div>' +
-                  '<div class="voucher-preview__for">PRO: <span id="voucher-for">' + esc(state.voucherFor || '————') + '</span></div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<aside class="panel">' +
-          '<div class="panel__label" style="margin-bottom:12px">Vyber zážitek</div>' +
-          '<div class="voucher-opts" role="radiogroup" aria-label="Typ poukazu">' +
-            D.VOUCHERS.map(function (o, i) {
-              var on = state.voucher === i;
-              return '<button type="button" class="voucher-opt' + (on ? ' voucher-opt--active' : '') + '" data-action="voucher" data-arg="' + i + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '">' +
-                '<span>' +
-                  '<span class="voucher-opt__title">' + esc(o.title) + '</span>' +
-                  '<span class="voucher-opt__note">' + esc(o.note) + '</span>' +
-                '</span>' +
-                '<span class="voucher-opt__price">' + esc(czk(o.price)) + '</span>' +
-              '</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="field-stack">' +
-            '<input class="field" type="text" placeholder="Pro koho (jméno na poukazu)" aria-label="Jméno na poukazu" value="' + attr(state.voucherFor) + '" data-voucher-for />' +
-            '<input class="field" type="email" autocomplete="email" placeholder="Tvůj e-mail pro doručení PDF" aria-label="E-mail pro doručení" value="' + attr(state.form.email) + '" data-form="email" />' +
-          '</div>' +
-          '<div style="margin-top:20px">' +
-            btn('Koupit za ' + czk(v.price), 'btn--primary btn--block', 'buy-voucher') +
-          '</div>' +
-        '</aside>' +
-      '</div>' +
     '</div>';
   }
 
@@ -880,7 +610,6 @@ import { isoDatum } from './cas.js';
 
   var VIEWS = {
     home: viewHome, tandem: viewTandem, kalendar: viewKalendar,
-    termin: viewTermin, booking: viewBooking, poukaz: viewPoukaz,
     galerie: viewGalerie, onas: viewOnas, faq: viewFaq, kontakt: viewKontakt
   };
 
@@ -888,9 +617,6 @@ import { isoDatum } from './cas.js';
     home: 'LSD — Letecká společnost dobrodruhů | Tandemové seskoky Jihlava',
     tandem: 'Tandemový seskok — LSD',
     kalendar: 'Kalendář termínů — LSD',
-    termin: 'Detail termínu — LSD',
-    booking: 'Rezervace — LSD',
-    poukaz: 'Dárkový poukaz — LSD',
     galerie: 'Galerie — LSD',
     onas: 'O nás a tým — LSD',
     faq: 'Časté otázky — LSD',
@@ -919,7 +645,7 @@ import { isoDatum } from './cas.js';
       return '<a class="mobile-menu__item' + (on ? ' mobile-menu__item--active' : '') + '" href="' + attr(odkaz(n)) + '" data-link' +
         (on ? ' aria-current="page"' : '') + '>' + esc(n.label) + '</a>';
     }).join('') +
-    '<a class="mobile-menu__item mobile-menu__item--accent" href="#/poukaz" data-link>Dárkový poukaz</a>';
+    '<a class="mobile-menu__item mobile-menu__item--accent" href="/darkovy-poukaz" data-link>Dárkový poukaz</a>';
 
     mobile.hidden = !state.menuOpen;
     var burger = qs('#burger');
@@ -958,143 +684,12 @@ import { isoDatum } from './cas.js';
     document.body.style.overflow = '';
   }
 
-  /* ------------------------------------------------------------ rezervace */
-
-  /* Jediná cesta, kudy z webu odchází poptávka. */
-  function posliPoptavku(telo) {
-    return fetch('/api/poptavky', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(telo)
-    }).then(function (odpoved) {
-      return odpoved.json().catch(function () { return {}; }).then(function (data) {
-        if (!odpoved.ok) throw new Error(data.chyba || 'Zprávu se nepodařilo odeslat.');
-        return data;
-      });
-    });
-  }
-
-  /* Co provoz uvidí u poptávky v administraci. Termín ani účastníci nemají
-     zatím vlastní sloupce (přijdou v etapě E5), takže jdou do textu zprávy -
-     je to pořád lepší než poptávka bez kontextu. */
-  function textPoptavky() {
-    var radky = [];
-
-    if (state.mode === 'voucher') {
-      var v = D.VOUCHERS[state.voucher];
-      radky.push('Dárkový poukaz: ' + v.title + ' (' + czk(v.price) + ')');
-      if (state.voucherFor) radky.push('Pro koho: ' + state.voucherFor);
-    } else {
-      var t = selectedTermin();
-      radky.push('Termín: ' + t.date + ' · ' + t.type + ' · ' + t.time);
-      radky.push('Místo: ' + t.place);
-      radky.push('Počet osob: ' + state.people);
-      state.pax.forEach(function (p, i) {
-        var popis = [
-          (p.name || '').trim(),
-          p.weight ? p.weight + ' kg' : '',
-          p.age ? p.age + ' let' : ''
-        ].filter(Boolean).join(', ');
-        if (popis) radky.push('Účastník ' + (i + 1) + ': ' + popis);
-      });
-    }
-
-    if (state.form.city) radky.push('Město: ' + state.form.city);
-    if (state.form.note) radky.push('', 'Poznámka: ' + state.form.note);
-
-    return radky.join('\n');
-  }
-
-  function bookingNext() {
-    if (state.bStep >= 3 || state.bookingSending) return;
-
-    // Krok 0 (účastníci) jen přepne dál, odesílá se až z kroku 1.
-    if (state.bStep === 0) {
-      state.bStep = 1;
-      state.bookingError = null;
-      render();
-      window.scrollTo(0, 0);
-      return;
-    }
-
-    var jmeno = (state.form.name || '').trim();
-    var email = (state.form.email || '').trim();
-
-    if (jmeno.length < 2 || email.indexOf('@') === -1) {
-      state.bookingError = 'Vyplň prosím jméno a platný e-mail, ať se máme kam ozvat.';
-      render();
-      return;
-    }
-    if (!state.terms) {
-      state.bookingError = 'Bez souhlasu s podmínkami a zpracováním údajů ti poptávku zpracovat nemůžeme.';
-      render();
-      return;
-    }
-
-    state.bookingSending = true;
-    state.bookingError = null;
-    render();
-
-    posliPoptavku({
-      jmeno: jmeno,
-      email: email,
-      telefon: (state.form.phone || '').trim(),
-      zprava: textPoptavky()
-    })
-      .then(function () {
-        state.bookingSending = false;
-        state.bStep = 3;
-        render();
-        window.scrollTo(0, 0);
-      })
-      .catch(function (chyba) {
-        state.bookingSending = false;
-        state.bookingError = chyba.message + ' Zkus to prosím znovu, nebo nám zavolej.';
-        render();
-      });
-  }
-
-  function bookingBack() {
-    if (state.bookingSending) return;
-
-    // Z prvního kroku se vrací tam, odkud se přišlo.
-    if (state.bStep === 0 || (state.bStep === 1 && state.mode === 'voucher')) {
-      navigate(state.mode === 'voucher' ? 'poukaz' : 'termin/' + selectedTermin().id);
-      return;
-    }
-
-    state.bStep -= 1;
-    state.bookingError = null;
-    render();
-    window.scrollTo(0, 0);
-  }
-
   /* --------------------------------------------------------------- akce */
 
   var ACTIONS = {
     'go': function (arg) { navigate(arg || ''); },
     'go-kalendar': function () { navigate('kalendar'); },
-    'termin': function (arg) { openTermin(arg); },
     'filter': function (arg) { state.filter = arg; render(); },
-    'people': function (arg) { setPeople(state.people + Number(arg)); },
-    'start-booking': function () {
-      state.bStep = 0;
-      state.mode = 'booking';
-      state.bookingError = null;
-      navigate('booking');
-    },
-    'booking-next': bookingNext,
-    'booking-back': bookingBack,
-    'terms': function () { state.terms = !state.terms; render(); },
-    'voucher': function (arg) { state.voucher = Number(arg); render(); },
-    // Poukaz jde stejnou cestou jako termín: vyplnit kontakt a odeslat
-    // poptávku. Účastníci u poukazu nejsou, proto se začíná krokem 1.
-    'buy-voucher': function () {
-      state.mode = 'voucher';
-      state.bStep = 1;
-      state.bookingError = null;
-      navigate('booking');
-    },
     'faq': function (arg) {
       var i = Number(arg);
       state.faqOpen = state.faqOpen === i ? null : i;
@@ -1196,19 +791,6 @@ import { isoDatum } from './cas.js';
 
     if (el.hasAttribute('data-form')) {
       state.form[el.getAttribute('data-form')] = el.value;
-      return;
-    }
-
-    if (el.hasAttribute('data-pax')) {
-      var i = Number(el.getAttribute('data-pax'));
-      if (state.pax[i]) state.pax[i][el.getAttribute('data-key')] = el.value;
-      return;
-    }
-
-    if (el.hasAttribute('data-voucher-for')) {
-      state.voucherFor = el.value;
-      var out = qs('#voucher-for');
-      if (out) out.textContent = el.value || '————';
     }
   });
 
@@ -1268,8 +850,8 @@ import { isoDatum } from './cas.js';
   } else {
     if (!location.hash) location.replace('#/');
     // Kurzy na titulce čekají na data z API. Kdyby se nenačetla, web se
-    // vykreslí i tak - jen bez nich (nactiKurzy chybu spolkne a nechá
+    // vykreslí i tak - jen bez nich (nactiNabidku chybu spolkne a nechá
     // prázdný seznam), což je pořád lepší než prázdná stránka.
-    nactiKurzy().then(function () { applyRoute(false); });
+    nactiNabidku().then(function () { applyRoute(false); });
   }
 })(window.LSD_DATA);

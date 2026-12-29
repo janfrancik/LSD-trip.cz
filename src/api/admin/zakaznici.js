@@ -164,6 +164,16 @@ router.post(
         [id]
       );
 
+      await spojeni.query(
+        'UPDATE poukazy SET pro_koho = NULL, vzkaz = NULL WHERE zakaznik_id = ?',
+        [id]
+      );
+      await spojeni.query(
+        `UPDATE poukaz_pohyby h JOIN poukazy v ON v.id = h.poukaz_id
+            SET h.poznamka = NULL WHERE v.zakaznik_id = ?`,
+        [id]
+      );
+
       // Odeslané e-maily nesou adresu i celé tělo zprávy. Zůstane záznam,
       // že e-mail odešel, ale ne komu a s čím.
       await spojeni.query(

@@ -116,12 +116,13 @@ async function terminyProKurzy(idKurzu) {
  * Zveřejněné kurzy v pořadí z administrace, s titulní fotkou a nejbližším
  * termínem. Tohle vidí titulka i přehled /kurzy.
  */
-export async function nactiVerejneKurzy() {
+export async function nactiVerejneKurzy(typ = 'kurz') {
   const [kurzy] = await pool.query(
     `SELECT ${SLOUPCE_KURZU}
        FROM produkty p
-      WHERE p.typ = 'kurz' AND p.aktivni = 1 AND p.smazano_at IS NULL
-      ORDER BY p.poradi, p.nazev`
+      WHERE p.typ = ? AND p.aktivni = 1 AND p.smazano_at IS NULL
+      ORDER BY p.poradi, p.nazev`,
+    [typ]
   );
   if (!kurzy.length) return [];
 
@@ -152,13 +153,13 @@ export async function nactiVerejneKurzy() {
  * Detail kurzu pro /kurz/:slug. Vrací null, když kurz neexistuje, je smazaný
  * nebo není zveřejněný - volající z toho udělá 404, ne prázdnou stránku.
  */
-export async function nactiVerejnyKurz(slug) {
+export async function nactiVerejnyKurz(slug, typ = 'kurz') {
   const [rows] = await pool.query(
     `SELECT ${SLOUPCE_KURZU}, p.popis, p.co_je_v_cene, p.seo_title, p.seo_description
        FROM produkty p
-      WHERE p.slug = ? AND p.typ = 'kurz' AND p.aktivni = 1 AND p.smazano_at IS NULL
+      WHERE p.slug = ? AND p.typ = ? AND p.aktivni = 1 AND p.smazano_at IS NULL
       LIMIT 1`,
-    [slug]
+    [slug, typ]
   );
   const kurz = rows[0];
   if (!kurz) return null;
@@ -196,18 +197,18 @@ export async function nactiVerejnyKurz(slug) {
 }
 
 /**
- * Termíny kurzů napříč kurzy - pro kalendář na webu.
+ * Termíny jednoho typu (kurzy, tandemy) napříč produkty - pro kalendář na webu.
  */
-export async function nactiVerejneTerminyKurzu() {
+export async function nactiVerejneTerminy(typ = 'kurz') {
   const [rows] = await pool.query(
     `SELECT ${VYBER_TERMINU}
        FROM terminy t
        JOIN produkty p ON p.id = t.produkt_id
        LEFT JOIN mista m ON m.id = t.misto_id
-      WHERE p.typ = 'kurz' AND p.aktivni = 1 AND p.smazano_at IS NULL
+      WHERE p.typ = ? AND p.aktivni = 1 AND p.smazano_at IS NULL
         AND ${KDE_VIDITELNY_TERMIN}
       ORDER BY t.datum, t.cas_od, t.id`,
-    [isoDatum(new Date())]
+    [typ, isoDatum(new Date())]
   );
   return rows.map(prositTermin);
 }

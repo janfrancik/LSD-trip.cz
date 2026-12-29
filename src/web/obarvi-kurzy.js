@@ -1,7 +1,7 @@
 // src/web/obarvi-kurzy.js
 //
-// Stránky kurzů uvnitř barevného návrhu současného webu. Obsah skládá
-// src/web/kurzy.js jako vždycky, tady se do hotového HTML jen přidá styl
+// Stránky kurzů a nákupu uvnitř barevného návrhu současného webu. Obsah skládá
+// src/web/kurzy.js a nakup.js jako vždycky, tady se do hotového HTML jen přidá styl
 // návrhu a odkazy se nasměrují zpátky do něj.
 
 /**
@@ -11,7 +11,7 @@
  */
 export function obarviKurzy(zaklad) {
   return (req, res, next) => {
-    if (!/^\/kurz(y|\/)/.test(req.path)) return next();
+    if (!/^\/(kurzy|kurz\/|tandem|darkovy-poukaz)/.test(req.path)) return next();
 
     const posli = res.send.bind(res);
     res.send = (telo) => {
@@ -31,5 +31,5 @@ function obarvi(html, zaklad) {
         `<script src="/modra-design-3/assets/js/nahled.js"></script>\n</head>`
     )
     .replace('/assets/img/logo-mark.png', `${zaklad}/assets/img/logo.webp`)
-    .replace(/href="\/(#\/|kurzy|kurz\/)/g, `href="${zaklad}/$1`);
+    .replace(/href="\/(#\/|kurzy|kurz\/|tandem|darkovy-poukaz)/g, `href="${zaklad}/$1`);
 }

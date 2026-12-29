@@ -231,6 +231,7 @@ středník uvnitř těla (trigger, procedura), oddělte příkazy řádkem `-- >
 | --- | --- | --- |
 | `POST` | `/api/poptavky` | Odeslání kontaktního formuláře (rate limit 5/h, past na roboty) |
 | `GET` | `/api/health` | Stav aplikace, databáze a počet migrací |
+| `POST` | `/api/poukazy` | Objednávka dárkového poukazu, vrací číslo a odkaz na platbu |
 | `GET` | `/api/produkty?typ=kurz` | Zveřejněné kurzy v pořadí z administrace, s titulní fotkou a nejbližším termínem |
 | `GET` | `/api/produkty/:slug` | Detail kurzu. Nezveřejněný vrací 404, ne 403 |
 | `GET` | `/api/terminy?typ=kurz` | Termíny kurzů pro výpisy — u termínu jen počet volných míst |
@@ -256,6 +257,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Soubory | `GET|POST /soubory`, `PATCH|DELETE /soubory/:id`, `PUT /produkty/:id/fotky` |
 | Místa | `GET|POST /mista`, `PATCH|DELETE /mista/:id`, `POST /mista/:id/obnovit` |
 | Přihlášky | `GET|POST /rezervace`, `GET|PATCH|DELETE /rezervace/:id`, `POST /rezervace/:id/stav`, `POST /rezervace/:id/storno`, `POST /rezervace/:id/obnovit`, `PUT /rezervace/:id/ucastnici`, `GET /rezervace/export.csv` |
+| Poukazy | `GET|POST /poukazy`, `GET /poukazy/nabidka`, `GET /poukazy/:id`, `POST /poukazy/:id/zaplaceno|poslat|uplatnit|vratit|prodlouzit|storno` |
 | Zákazníci | `GET /zakaznici`, `GET|PATCH /zakaznici/:id`, `POST /zakaznici/:id/anonymizovat` |
 | Šablony e-mailů | `GET /sablony`, `PATCH /sablony/:id`, `POST /sablony/:id/nahled` |
 | Termíny | `GET|POST /terminy`, `GET|PATCH|DELETE /terminy/:id`, `POST /terminy/hromadne`, `POST /terminy/:id/kopie`, `POST /terminy/:id/zrusit`, `POST /terminy/:id/obnovit`, `PUT /terminy/:id/instruktori`, `GET /terminy/:id/soupiska`, `GET /terminy/:id/soupiska.csv`, `GET /terminy/instruktori` |
@@ -523,9 +525,9 @@ Většina webu routuje na hashi. **Kurzy mají normální adresu a vykresluje je
 | `/kurz/:slug` | Detail kurzu — **ze serveru**: popis, co je v ceně, průběh, požadavky, fotky, termíny, přihláška |
 | `/prihlaska/:kod?t=` | Stav přihlášky pro účastníka — odkaz z potvrzovacího e-mailu |
 | `#/kalendar` | Kalendář termínů s filtrováním |
-| `#/termin/:id` | Detail termínu + výběr počtu osob |
-| `#/booking` | Poptávka na termín nebo poukaz — odesílá se na `POST /api/poptavky` |
-| `#/poukaz` | Dárkový poukaz s živým náhledem |
+| `/tandem?termin=&varianta=` | Rezervace tandemu — **ze serveru**; bez vypsaného termínu nabídne poptávku |
+| `/darkovy-poukaz?na=slug` | Nákup dárkového poukazu na jedné stránce — **ze serveru** |
+| `/poukaz/:cislo?t=` | Platební údaje s QR kódem, po zaplacení poukaz k vytištění |
 | `#/galerie` | Galerie s lightboxem |
 | `#/onas` | O spolku a tým |
 | `#/faq` | Časté otázky |
@@ -539,14 +541,8 @@ Produkcí je návrh 1 v `public/`; administrace používá jeho design tokeny.
 
 ## Poznámka
 
-Web zatím **neumí rezervovat ani platit**. Průvodce na `#/booking` proto končí
-**poptávkou** — uloží se do `poptavky` a provoz se ozve. Žádné číslo rezervace
-se nevymýšlí a nic se neplatí; skutečné rezervace přijdou v etapě E5, platby ve fázi 4.
-
-Obsah webu je zatím napevno v `public/assets/js/data.js`, včetně termínů. Protože
-takový seznam časem zestárne, web ukazuje jen termíny s datem **od dnešního
-pražského dne dál** (`isoDatum()` ze `src/cas.js`, který se servíruje i na
-`/assets/js/cas.js`). Když žádný takový není, nabídne místo seznamu kontakt.
+Platební brána zatím není. Platí se převodem podle QR kódu nebo na místě a přijetí
+platby potvrzuje člověk v administraci.
 
 ## Nahrané soubory a fotky
 
@@ -733,6 +729,27 @@ v administraci: na papír jde jen soupiska, černá na bílé, na šířku a s m
 podpis. Účastníci **mimo limit věku nebo váhy** jsou zvýraznění; nezamítá se to samo
 (rozhodnutí 3), ale provoz to musí vidět dřív než na letišti. Stornované přihlášky
 na soupisce nejsou.
+
+## Dárkové poukazy a tandemy
+
+Poukaz je vždy na konkrétní položku nabídky a počet osob (tabulka `poukazy`, služba
+`src/poukazy.js`). Stavy: `objednany` → `zaplaceny` → `uplatneny`, bokem `storno`.
+Prošlý poukaz není stav, pozná se podle `platnost_do`.
+
+- **Kód vzniká až zaplacením.** Neznámý, nezaplacený, prošlý i použitý kód dostanou
+  na webu stejnou odpověď.
+- **Pohyby se jen přidávají** (`poukaz_pohyby`): objednávka, platba, uplatnění, vrácení,
+  prodloužení, storno. Storno zaplaceného zapíše vratku, peníze samo neposílá.
+- **Uplatnění** proběhne v přihlášce na webu i v administraci. Cena poukazu se odečte,
+  u dražší varianty se doplatí rozdíl. Storno přihlášky poukaz vrátí.
+- **Dvojí odeslání** hlídá `klic_odeslani` z formuláře.
+- **Tandemový den se vypisuje jednou**, pod kterýmkoli tandemem. Variantu si zákazník
+  vybere v přihlášce a kapacita je společná.
+- **QR platba** se ukáže, jakmile je v Nastavení → Údaje spolku vyplněný účet a IBAN.
+  Do té doby web píše, že platební údaje pošleme.
+
+Administrace: Přehled → „Prodat poukaz“, obrazovka Poukazy (`/api/admin/poukazy`, oblast
+práv `poukazy`). Ceny a zveřejnění se mění v Nabídce.
 
 ## Doména v kódu
 

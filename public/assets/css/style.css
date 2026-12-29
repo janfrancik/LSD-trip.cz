@@ -2280,3 +2280,50 @@ a.termrow:hover { color: inherit; }
   padding: 10px 12px;
   font-size: 13.5px;
 }
+
+/* ==========================================================================
+   Nákup: volby, platba převodem, poukaz k vytištění
+   ========================================================================== */
+
+.volby { border: 0; padding: 0; margin: 0; }
+
+.voucher-opt:has(input:checked) { border-color: var(--accent); }
+.voucher-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.voucher-opt input { accent-color: var(--accent); width: 20px; height: 20px; flex: 0 0 auto; }
+.voucher-opt input + span { flex: 1; }
+
+.voucher-preview--fotka {
+  background: #16161A url('https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg') center / cover;
+}
+
+.platba { margin-top: 28px; }
+.platba__obsah { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.platba__obsah > div:first-child { flex: 1 1 280px; }
+.platba__qr { width: 190px; text-align: center; font-size: 12px; color: var(--muted); }
+.platba__qr svg { display: block; width: 100%; height: auto; background: #fff; margin-bottom: 8px; }
+
+.poukaz-list { background: #fff; color: #16161A; margin-top: 10px; }
+.poukaz-list .voucher-preview { color: #fff; }
+.poukaz-list__telo { padding: clamp(20px, 4vw, 36px); line-height: 1.6; }
+.poukaz-list__telo p { margin: 14px 0 0; color: inherit; }
+.poukaz-list__vzkaz { font-size: 19px; white-space: pre-line; overflow-wrap: anywhere; }
+.poukaz-list__kod {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 20px;
+  border-block: 1px solid #d5d5d8;
+  padding: 14px 0;
+  margin-top: 18px;
+}
+.poukaz-list__kod strong { font-family: var(--font-mono); font-size: clamp(22px, 5vw, 32px); letter-spacing: 0.08em; }
+
+@media print {
+  body:has(.poukaz-list) { background: #fff; }
+  body:has(.poukaz-list) .site-header,
+  body:has(.poukaz-list) .site-footer,
+  .netisknout { display: none !important; }
+  .poukaz-list, .poukaz-list * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .poukaz-list { break-inside: avoid; }
+}

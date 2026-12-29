@@ -105,7 +105,7 @@ function obsazenost(t) {
 async function nactiCiselniky(znovu = false) {
   if (ciselniky && !znovu) return ciselniky;
   const [kurzy, mistaData, lide] = await Promise.all([
-    api.get('/produkty' + dotaz({ typ: 'kurz', na_strane: 200 })),
+    api.get('/produkty' + dotaz({ typ: 'kurz,tandem', na_strane: 200 })),
     api.get('/mista'),
     api.get('/terminy/instruktori'),
   ]);
@@ -121,7 +121,7 @@ async function nactiCiselniky(znovu = false) {
 
 async function seznam(koren) {
   const c = await nactiCiselniky();
-  const data = await api.get('/terminy' + dotaz({ ...filtr, typ: 'kurz' }));
+  const data = await api.get('/terminy' + dotaz({ ...filtr, typ: 'kurz,tandem' }));
 
   const kurzNazev = c.kurzy.find((k) => String(k.id) === filtr.produkt)?.nazev;
 
@@ -142,15 +142,15 @@ async function seznam(koren) {
     </div>
 
     <div class="filtr-radek">
-      <select class="pole" id="filtr-kurz" aria-label="Kurz">
-        <option value="">Všechny kurzy</option>
+      <select class="pole" id="filtr-kurz" aria-label="Kurz nebo tandem">
+        <option value="">Kurzy i tandemy</option>
         ${c.kurzy.map((k) => `<option value="${k.id}"${filtr.produkt === String(k.id) ? ' selected' : ''}>${esc(k.nazev)}</option>`).join('')}
       </select>
       <select class="pole" id="filtr-stav" aria-label="Stav">
         <option value="">Každý stav</option>
         ${Object.entries(STAVY).map(([klic, s]) => `<option value="${klic}"${filtr.stav === klic ? ' selected' : ''}>${esc(s.popis)}</option>`).join('')}
       </select>
-      <input class="pole" type="search" id="hledat" placeholder="Kurz nebo místo…"
+      <input class="pole" type="search" id="hledat" placeholder="Název nebo místo…"
              value="${esc(filtr.q)}" aria-label="Hledat v termínech" />
       <button type="button" class="btn btn--obrys" data-hledat>Hledat</button>
     </div>
@@ -159,7 +159,7 @@ async function seznam(koren) {
       ? prazdno(
           filtr.smazane ? 'Žádné smazané termíny'
             : filtr.minule ? 'Zatím nic neproběhlo'
-            : kurzNazev ? `Kurz ${kurzNazev} zatím nemá termín`
+            : kurzNazev ? `${kurzNazev} zatím nemá termín`
             : 'Zatím žádné termíny',
           filtr.smazane
             ? 'Smazané termíny se sem ukládají a dají se obnovit.'
@@ -174,7 +174,7 @@ async function seznam(koren) {
 
       <table class="tabulka">
         <thead><tr>
-          <th>Datum</th><th>Čas</th><th>Kurz</th><th>Místo</th><th>Místa</th><th>Stav</th><th></th>
+          <th>Datum</th><th>Čas</th><th>Co</th><th>Místo</th><th>Místa</th><th>Stav</th><th></th>
         </tr></thead>
         <tbody>${data.data.map(radekTabulky).join('')}</tbody>
       </table>`}
@@ -293,8 +293,8 @@ async function novyTermin(koren) {
   const c = await nactiCiselniky();
   if (!c.kurzy.length) {
     await potvrd({
-      nadpis: 'Nejdřív kurz',
-      text: 'Termín patří ke kurzu a zatím žádný není. Založ ho v Kurzech.',
+      nadpis: 'Nejdřív nabídka',
+      text: 'Termín patří ke kurzu nebo tandemu a zatím žádný není. Založ ho v Nabídce.',
       potvrzeni: 'Rozumím', jenPotvrzeni: true, nebezpecne: false,
     });
     return;
@@ -305,7 +305,8 @@ async function novyTermin(koren) {
     text: 'Zbytek doplníš na kartě termínu.',
     polia: [
       {
-        klic: 'produkt_id', popisek: 'Kurz', typ: 'vyber',
+        klic: 'produkt_id', popisek: 'Kurz nebo tandem', typ: 'vyber',
+        napoveda: 'Tandemový den stačí vypsat jednou. Variantu s kamerou si lidé vyberou sami.',
         moznosti: c.kurzy.map((k) => ({ hodnota: k.id, popis: k.nazev })),
         hodnota: filtr.produkt || c.kurzy[0]?.id,
       },
@@ -355,7 +356,8 @@ async function hromadne(koren) {
           Třeba „každý pátek a sobotu v květnu“. Dny, na kterých už termín je, se přeskočí.
         </p>
         ${pole({
-          klic: 'produkt_id', popisek: 'Kurz', typ: 'vyber',
+          klic: 'produkt_id', popisek: 'Kurz nebo tandem', typ: 'vyber',
+        napoveda: 'Tandemový den stačí vypsat jednou. Variantu s kamerou si lidé vyberou sami.',
           moznosti: c.kurzy.map((k) => ({ hodnota: k.id, popis: k.nazev })),
           hodnota: filtr.produkt || c.kurzy[0]?.id,
         })}

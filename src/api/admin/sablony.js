@@ -36,6 +36,12 @@ const UKAZKA = {
   pocet_osob: '2',
   cena: '9 800 Kč',
   duvod: 'Nepřeje počasí — vítr nad limitem.',
+  platba: 'Zaplatit můžete převodem na účet 123456789/0800, variabilní symbol 20260042, částka 9 800 Kč.',
+  poukaz: 'Tandemový seskok pro 2 osoby',
+  cislo: 'POU-2026-0042',
+  platnost: '17. 5. 2027',
+  odkaz: 'https://… (odkaz se doplní při odeslání)',
+  odkaz_admin: 'https://… (odkaz se doplní při odeslání)',
   ucastnici: '- Jana Nováková, 28 let, 62 kg\n- Petr Novák, 31 let, 88 kg',
 };
 

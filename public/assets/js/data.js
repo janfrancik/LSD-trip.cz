@@ -26,45 +26,6 @@
     '1696490696_image_vlcsnap-2023-09-23-16h23m23s758.png'
   ].map(function (f) { return 'https://www.lsd-trip.cz/image/gallery/' + f; });
 
-  var TERMINY = [
-    {
-      id: 900, kind: 'tandem', type: 'Tandem',
-      date: '4. 9. 2026', iso: '2026-09-04', day: 'pátek', time: 'starty od 13:30',
-      place: 'Jihlava — Henčov', taken: 16, max: 16, price: 4700, img: IMG.tandem,
-      desc: 'Tandemové seskoky z 4 000 metrů. Na letišti počítej se dvěma až třemi hodinami — instruktáž, postroj, nástup, seskok, video.'
-    },
-    {
-      id: 893, kind: 'tandem', type: 'Tandem',
-      date: '5. 9. 2026', iso: '2026-09-05', day: 'sobota', time: 'starty 7:30 — 15:00',
-      place: 'Jihlava — Henčov', taken: 24, max: 24, price: 4700, img: IMG.tandem,
-      desc: 'Hlavní sobotní provoz. V 15:30 navíc seskok nad Křižanovem.'
-    },
-    {
-      id: 899, kind: 'tandem', type: 'Tandem',
-      date: '6. 9. 2026', iso: '2026-09-06', day: 'neděle', time: 'starty od 9:00',
-      place: 'Jihlava — Henčov', taken: 24, max: 24, price: 4700, img: IMG.tandem,
-      desc: 'Nedělní provoz, klidnější vzduch a nejlepší viditelnost do Vysočiny.'
-    },
-    {
-      id: 901, kind: 'tandem', type: 'Tandem',
-      date: '18. 9. 2026', iso: '2026-09-18', day: 'pátek', time: 'starty od 14:00',
-      place: 'Jihlava — Henčov', taken: 1, max: 8, price: 4700, img: IMG.tandemCam,
-      desc: 'Odpolední blok s nejlepším světlem pro kameru. Ideální termín, pokud chceš video s externím kameramanem.'
-    },
-    {
-      id: 902, kind: 'tandem', type: 'Tandem',
-      date: '19. 9. 2026', iso: '2026-09-19', day: 'sobota', time: 'starty od 8:30',
-      place: 'Jihlava — Henčov', taken: 18, max: 24, price: 4700, img: IMG.tandem,
-      desc: 'Celodenní provoz. Doprovod má vstup na letiště zdarma.'
-    },
-    {
-      id: 903, kind: 'tandem', type: 'Tandem',
-      date: '20. 9. 2026', iso: '2026-09-20', day: 'neděle', time: 'starty od 8:30',
-      place: 'Jihlava — Henčov', taken: 12, max: 16, price: 4700, img: IMG.tandem,
-      desc: 'Poslední nedělní blok v září.'
-    }
-  ];
-
   var NAV = [
     { label: 'Tandem',   route: 'tandem'   },
     { label: 'Kurzy',    route: 'kurzy'    },
@@ -73,11 +34,6 @@
     { label: 'O nás',    route: 'onas'     },
     { label: 'FAQ',      route: 'faq'      },
     { label: 'Kontakt',  route: 'kontakt'  }
-  ];
-
-  var PRODUCTS = [
-    { title: 'Tandemový seskok', tag: 'Nejžádanější', short: 'Skok z 4 000 metrů připoutaný k instruktorovi. Bez tréninku, hned dnes.', price: '4 700 Kč', img: IMG.tandem, route: 'tandem' },
-    { title: 'Tandem s kamerou + foto', tag: 'S videem', short: 'Externí kameraman letí s tebou. Sestříhané video a fotky týž den.', price: '6 500 Kč', img: IMG.tandemCam, route: 'tandem' }
   ];
 
   var NEWS = [
@@ -94,17 +50,10 @@
     { n: '05', title: 'Přistání a video', text: 'Pět minut plachtění nad Vysočinou, měkké přistání na nohy a předání videa.' }
   ];
 
-  var TANDEM_VARIANTS = [
-    { title: 'Tandem klasik', price: '4 700 Kč', note: 'Seskok z 4 000 m, instruktáž, postroj, pojištění.' },
-    { title: 'Tandem + kamera a foto', price: '6 500 Kč', note: 'Externí kameraman, sestříhané video a fotografie.' },
-    { title: 'Skupina 5+ osob', price: '−10 %', note: 'Firemní akce a oslavy, vlastní blok na letišti.' }
-  ];
-
-  var VOUCHERS = [
-    { title: 'Tandemový seskok', note: '4 000 m, 50 s volného pádu', price: 4700 },
-    { title: 'Tandem + video a foto', note: 'externí kameraman, sestříhané video', price: 6500 },
-    { title: 'Výcvik se 2 seskoky', note: '48 h teorie a praxe, vlastní seskok', price: 4600 }
-  ];
+  var TANDEM_SKUPINA = {
+    title: 'Skupina 5+ osob', price: '−10 %',
+    note: 'Firemní akce a oslavy, vlastní blok na letišti. Slevu domluvíme telefonem.'
+  };
 
   var TEAM = [
     { name: 'Kateřina Fojtová', role: 'Zakladatelka spolku od 2009', bio: 'Vedení, plánování a vyjasňování cílů týmu. Stará se o to, abyste se u nás cítili skvěle.', img: '1372779154_image_jeseniky-2010-016.jpg' },
@@ -124,14 +73,8 @@
     { q: 'Jak dlouho jsem na letišti?', a: 'U tandemu dvě až tři hodiny včetně čekání a předání videa. U základního kurzu jde o 48 hodin výuky rozdělených do dnů.' },
     { q: 'Můžu mít s sebou doprovod?', a: 'Ano a rádi. Doprovod má na letiště vstup zdarma a seskok pěkně vidí ze země.' },
     { q: 'Kdy dostanu video?', a: 'Sestříhané video z tandemu ti předáme ještě týž den, případně posíláme odkaz ke stažení do 48 hodin.' },
-    { q: 'Jak funguje dárkový poukaz?', a: 'Vystavíme ho do pěti minut, pošleme v PDF nebo tištěný poštou. Platí 12 měsíců a termín si obdarovaný vybere sám v kalendáři.' },
+    { q: 'Jak funguje dárkový poukaz?', a: 'Objednáš ho na webu a po zaplacení si ho otevřeš, vytiskneš nebo uložíš do PDF. Termín si obdarovaný vybere sám a kód z poukazu zadá do přihlášky.' },
     { q: 'Je seskok pojištěný?', a: 'Ano, každý účastník je pojištěn v rámci provozu spolku. Doporučujeme si ověřit i vlastní cestovní pojištění pro adrenalinové sporty.' }
-  ];
-
-  var PAY_METHODS = [
-    { key: 'card',     label: 'Platební karta',   note: 'Okamžité potvrzení rezervace' },
-    { key: 'transfer', label: 'Bankovní převod',  note: 'QR platba, potvrzení do 24 h' },
-    { key: 'onsite',   label: 'Platba na letišti', note: 'Hotově nebo kartou v den seskoku' }
   ];
 
   var FILTERS = ['Vše', 'Volná místa'];
@@ -139,16 +82,12 @@
   global.LSD_DATA = {
     IMG: IMG,
     GAL: GAL,
-    TERMINY: TERMINY,
     NAV: NAV,
-    PRODUCTS: PRODUCTS,
     NEWS: NEWS,
     TANDEM_STEPS: TANDEM_STEPS,
-    TANDEM_VARIANTS: TANDEM_VARIANTS,
-    VOUCHERS: VOUCHERS,
+    TANDEM_SKUPINA: TANDEM_SKUPINA,
     TEAM: TEAM,
     FAQ: FAQ,
-    PAY_METHODS: PAY_METHODS,
     FILTERS: FILTERS
   };
 })(window);

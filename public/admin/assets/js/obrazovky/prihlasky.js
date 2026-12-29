@@ -64,7 +64,7 @@ function popisTerminu(p) {
 async function seznam(koren) {
   const [data, kurzy] = await Promise.all([
     api.get('/rezervace' + dotaz(filtr)),
-    api.get('/produkty' + dotaz({ typ: 'kurz', na_strane: 200 })),
+    api.get('/produkty' + dotaz({ typ: 'kurz,tandem', na_strane: 200 })),
   ]);
 
   koren.innerHTML = `
@@ -85,8 +85,8 @@ async function seznam(koren) {
         ${Object.entries(STAVY).map(([klic, s]) =>
           `<option value="${klic}"${filtr.stav === klic ? ' selected' : ''}>${esc(s.popis)}</option>`).join('')}
       </select>
-      <select class="pole" id="filtr-kurz" aria-label="Kurz">
-        <option value="">Všechny kurzy</option>
+      <select class="pole" id="filtr-kurz" aria-label="Kurz nebo tandem">
+        <option value="">Kurzy i tandemy</option>
         ${kurzy.data.map((k) =>
           `<option value="${k.id}"${filtr.produkt === String(k.id) ? ' selected' : ''}>${esc(k.nazev)}</option>`).join('')}
       </select>
@@ -112,7 +112,7 @@ async function seznam(koren) {
 
       <table class="tabulka">
         <thead><tr>
-          <th>Číslo</th><th>Zákazník</th><th>Kurz</th><th>Termín</th><th>Osob</th><th>Cena</th><th>Stav</th>
+          <th>Číslo</th><th>Zákazník</th><th>Co</th><th>Termín</th><th>Osob</th><th>Cena</th><th>Stav</th>
         </tr></thead>
         <tbody>${data.data.map(radekTabulky).join('')}</tbody>
       </table>`}
@@ -236,7 +236,7 @@ async function karta(koren, id) {
                </p>` : ''}
           ${mimoLimit
             ? `<p class="karta-hlavicka__duvod" style="color:var(--varovani)">
-                 ${mimoLimit} ${sklon(mimoLimit, 'účastník je', 'účastníci jsou', 'účastníků je')} mimo limit kurzu — viz níž.
+                 ${mimoLimit} ${sklon(mimoLimit, 'účastník je', 'účastníci jsou', 'účastníků je')} mimo limit — viz níž.
                </p>` : ''}
         </div>
         ${muze ? `<div class="karta-hlavicka__akce">
@@ -275,8 +275,10 @@ async function karta(koren, id) {
               ? 'Zapsáno po telefonu:' : 'Vzkaz od zákazníka:'}</span><br />${esc(p.zprava)}</p>` : ''}
         `)}
 
-        ${sekce('Peníze', 'Platby zatím vede provoz ručně — brána přijde ve fázi 4.', `
+        ${sekce('Peníze', 'Přijaté platby se zapisují ručně.', `
           <p class="sekce__udaj">Cena <strong>${esc(kc(p.cena_hal))}</strong></p>
+          ${p.sleva_hal ? `<p class="sekce__udaj">Dárkový poukaz <strong>−${esc(kc(p.sleva_hal))}</strong><br />
+            Zbývá k úhradě <strong>${esc(kc(p.k_uhrade_hal))}</strong></p>` : ''}
           ${pole({ klic: 'uhrazeno_kc', popisek: 'Zaplaceno (Kč)', typ: 'cislo', min: 0,
                    hodnota: p.uhrazeno_hal ? p.uhrazeno_hal / 100 : '' })}
           ${pole({ klic: 'splatnost', popisek: 'Splatnost', typ: 'datum',
@@ -544,8 +546,11 @@ async function anonymizuj(koren, p) {
 // proto je exportovaný a bere si termín jako předvyplněný.
 export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
   let terminy;
+  let tandemy;
   try {
-    const data = await api.get('/terminy' + dotaz({ typ: 'kurz', na_strane: 200 }));
+    tandemy = (await api.get('/produkty' + dotaz({ typ: 'tandem', na_strane: 200 }))).data
+      .filter((t) => t.aktivni);
+    const data = await api.get('/terminy' + dotaz({ typ: 'kurz,tandem', na_strane: 200 }));
     terminy = data.data.filter(
       (t) => t.stav === 'otevreno' && (!t.kapacita_mist || t.obsazeno_mist < t.kapacita_mist)
     );
@@ -557,13 +562,13 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
   if (!terminy.length) {
     await potvrd({
       nadpis: 'Není kam přihlásit',
-      text: 'Žádný kurz nemá volný termín. Vypiš nejdřív termín v Termínech.',
+      text: 'Žádný kurz ani tandem nemá volný termín. Vypiš ho nejdřív v Termínech.',
       potvrzeni: 'Rozumím', jenPotvrzeni: true, nebezpecne: false,
     });
     return;
   }
 
-  // Termíny seskupené po kurzech, ať se v nich dá na telefonu vyznat.
+  // Termíny seskupené po kurzech a tandemech, ať se v nich dá na telefonu vyznat.
   const podleKurzu = new Map();
   for (const t of terminy) {
     const seznamTerminu = podleKurzu.get(t.produkt_nazev) ?? [];
@@ -597,6 +602,15 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
           <div class="pole-skupina__chyba" hidden></div>
         </div>
 
+        <div class="pole-skupina" data-pole="varianta" hidden>
+          <label class="pole-skupina__popisek" for="pole-varianta">Varianta tandemu</label>
+          <select class="pole" id="pole-varianta" name="varianta">
+            ${tandemy.map((t) => `<option value="${esc(t.slug)}">${esc(t.nazev)} — ${
+              t.cena_na_dotaz ? 'na dotaz' : esc(kc(t.cena_hal))}</option>`).join('')}
+          </select>
+          <div class="pole-skupina__chyba" hidden></div>
+        </div>
+
         <h3 class="pole-popisek">Kdo volá</h3>
         ${pole({ klic: 'jmeno', popisek: 'Jméno a příjmení', povinne: true })}
         ${pole({ klic: 'email', popisek: 'E-mail', typ: 'email', povinne: true,
@@ -608,6 +622,8 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
         <button type="button" class="btn btn--obrys btn--blok" data-pridat
                 style="margin-top:10px">+ Další účastník</button>
 
+        ${pole({ klic: 'poukaz_kod', popisek: 'Kód dárkového poukazu',
+                 napoveda: 'Nech prázdné, když poukaz nemá.' })}
         ${pole({ klic: 'zprava', popisek: 'Poznámka', typ: 'textarea',
                  napoveda: 'Co padlo po telefonu. Uvidíte to na kartě přihlášky.' })}
         ${pole({ klic: 'poslat_email', popisek: 'Poslat potvrzení e-mailem', typ: 'prepinac',
@@ -676,6 +692,18 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
   }
   vykresli();
 
+  const vyberTerminu = form.querySelector('[name="termin_id"]');
+  const vyberVarianty = form.querySelector('[name="varianta"]');
+  const jeTandem = () => terminy.some(
+    (t) => String(t.id) === vyberTerminu.value && t.produkt_typ === 'tandem');
+  const ukazVarianty = () => {
+    form.querySelector('[data-pole="varianta"]').hidden = !jeTandem() || tandemy.length < 2;
+    const termin = terminy.find((t) => String(t.id) === vyberTerminu.value);
+    if (jeTandem()) vyberVarianty.value = termin.produkt_slug;
+  };
+  vyberTerminu.addEventListener('change', ukazVarianty);
+  ukazVarianty();
+
   form.querySelector('[data-pridat]').addEventListener('click', () => {
     if (ucastnici.length >= 10) {
       hlaska('Víc než deset lidí naráz raději rozděl do dvou přihlášek.', 'chyba');
@@ -710,6 +738,8 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
           vaha_kg: u.vaha_kg === '' ? null : Number(u.vaha_kg),
         })),
         zprava: hodnota('zprava'),
+        varianta: jeTandem() ? vyberVarianty.value : '',
+        poukaz_kod: hodnota('poukaz_kod'),
         poslat_email: form.querySelector('[name="poslat_email"]').checked,
       });
 

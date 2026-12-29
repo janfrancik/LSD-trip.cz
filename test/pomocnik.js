@@ -91,6 +91,8 @@ export async function vycistiData(pool) {
     'nastaveni',
     'poptavky',
     'cenik_historie',
+    'poukaz_pohyby',
+    'poukazy',
     'rezervace_ucastnici',
     'rezervace_polozky',
     'rezervace',

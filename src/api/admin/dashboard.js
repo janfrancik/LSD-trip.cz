@@ -10,6 +10,7 @@ import pool from '../../db.js';
 import config from '../../config.js';
 import { asyncHandler } from '../../chyby.js';
 import { vyzaduje, maPravo } from '../../auth/opravneni.js';
+import { SABLONY_INTERNI } from '../../email/sablony.js';
 import { kartaNaPrehled } from '../../akceptace/souhrn.js';
 
 const router = express.Router();
@@ -34,9 +35,14 @@ router.get(
          -- Neodeslané zákazníkům: kolik lidí nedostalo, co jim mělo přijít.
          -- Interní upozornění se nepočítají, ta se nedoposílají.
          SUM(stav = 'neodeslano'
-             AND (sablona_klic IS NULL OR sablona_klic NOT IN ('prihlaska_provoz','poptavka_provoz')))
+             AND (sablona_klic IS NULL OR sablona_klic NOT IN (?)))
            AS neodeslane
-       FROM emaily`
+       FROM emaily`,
+      [[...SABLONY_INTERNI]]
+    );
+
+    const [[poukazy]] = await pool.query(
+      `SELECT COUNT(*) AS cekaji FROM poukazy WHERE stav = 'objednany'`
     );
 
     const [poslednPoptavky] = await pool.query(
@@ -68,6 +74,7 @@ router.get(
         vyrizuji_se: Number(poptavky.vyrizuji_se ?? 0),
         stare: Number(poptavky.stare ?? 0),
       },
+      poukazy: { cekaji: poukazy.cekaji },
       emaily: {
         chyby: Number(emaily.chyby ?? 0),
         problemy: Number(emaily.problemy ?? 0),
@@ -84,7 +91,6 @@ router.get(
         { klic: 'rezervace', nazev: 'Nové rezervace', faze: 3 },
         { klic: 'platby', nazev: 'Nezaplacené a po splatnosti', faze: 4 },
         { klic: 'prosetreni', nazev: 'K prošetření', faze: 4 },
-        { klic: 'poukazy', nazev: 'Poukazy blížící se konci platnosti', faze: 4 },
         { klic: 'trzby', nazev: 'Tržby za období', faze: 6 },
       ],
     });
