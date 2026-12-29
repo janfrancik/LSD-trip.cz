@@ -59,7 +59,6 @@ z disku — fotografie se ale načítají z `www.lsd-trip.cz`.
 | `#/termin/:id` | Detail termínu + výběr počtu osob |
 | `#/booking` | Rezervační tok (účastníci → kontakt → platba → hotovo) |
 | `#/poukaz` | Dárkový poukaz s živým náhledem |
-| `#/expedice` | Expedice a helitour |
 | `#/galerie` | Galerie s lightboxem |
 | `#/onas` | O spolku a tým |
 | `#/faq` | Časté otázky |

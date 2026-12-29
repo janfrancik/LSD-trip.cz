@@ -2,7 +2,7 @@
 //
 // Produkty a jejich ceník. Kurz je produkt s `typ = 'kurz'` - vlastní tabulka
 // pro kurzy nevzniká, aby se stejné obrazovky daly později použít i pro tandem
-// a expedice (docs/plan-kurzy.md §1).
+// (docs/plan-kurzy.md §1).
 //
 // Ceny jsou v haléřích (INT). Každá změna ceny se zapisuje do `cenik_historie`
 // z aplikace, ne triggerem - jinak by se nedalo uložit, kdo ji změnil a proč.
@@ -18,7 +18,7 @@ import { prosit as prositSoubor } from './soubory.js';
 
 const router = express.Router();
 
-export const TYPY = ['tandem', 'kurz', 'expedice', 'helitour', 'poukaz', 'jine'];
+export const TYPY = ['tandem', 'kurz', 'poukaz', 'jine'];
 
 // Sloupce, které se dají měnit přes PATCH. Výčet je schválně ruční - kdyby se
 // bralo cokoli z těla, dal by se přes API přepsat i `vytvoril_id` nebo `poradi`.

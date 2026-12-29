@@ -69,7 +69,6 @@
     { label: 'Tandem',   route: 'tandem'   },
     { label: 'Kurzy',    route: 'kurzy'    },
     { label: 'Kalendář', route: 'kalendar' },
-    { label: 'Expedice', route: 'expedice' },
     { label: 'Galerie',  route: 'galerie'  },
     { label: 'O nás',    route: 'onas'     },
     { label: 'FAQ',      route: 'faq'      },
@@ -105,12 +104,6 @@
     { title: 'Tandemový seskok', note: '4 000 m, 50 s volného pádu', price: 4700 },
     { title: 'Tandem + video a foto', note: 'externí kameraman, sestříhané video', price: 6500 },
     { title: 'Výcvik se 2 seskoky', note: '48 h teorie a praxe, vlastní seskok', price: 4600 }
-  ];
-
-  var TRIPS = [
-    { title: 'Slovinsko — Bovec', tag: 'Expedice', text: 'Seskoky nad Julskými Alpami se přistáním v dolině Soči. Týden skákání, raftingu a lokální kuchyně.', meta: '7 dní · červen 2027 · 12 míst', price: 'od 21 900 Kč', img: GAL[0] },
-    { title: 'Helitour — seskok z vrtulníku', tag: 'Helitour', text: 'Výskok z vrtulníku bez proudu vzduchu od motoru: pár sekund absolutního ticha, pak volný pád.', meta: '1 den · dle počasí · 6 míst', price: 'od 8 900 Kč', img: GAL[3] },
-    { title: 'Boogie na Vysočině', tag: 'Setkání', text: 'Prodloužený víkend pro členy i veřejnost — formace, večerní projekce videí, oheň na letišti.', meta: '3 dny · srpen 2027', price: 'vstup 500 Kč', img: GAL[6] }
   ];
 
   var TEAM = [
@@ -153,7 +146,6 @@
     TANDEM_STEPS: TANDEM_STEPS,
     TANDEM_VARIANTS: TANDEM_VARIANTS,
     VOUCHERS: VOUCHERS,
-    TRIPS: TRIPS,
     TEAM: TEAM,
     FAQ: FAQ,
     PAY_METHODS: PAY_METHODS,

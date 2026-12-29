@@ -362,3 +362,14 @@ test('router aplikace pouští kotvy dál a nepřepisuje SSR stránky', async ()
     'stránku vykreslenou serverem aplikace nesmí přepsat'
   );
 });
+
+test('expedice se už nenabízejí na webu ani v typech produktů', async () => {
+  for (const soubor of ['public/index.html', 'public/assets/js/app.js', 'public/assets/js/data.js']) {
+    const obsah = await readFile(new URL(`../${soubor}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(obsah, /expedi[ct]|helitour/i, soubor);
+  }
+
+  const klient = await prihlas();
+  const { status } = await klient.post('/api/admin/produkty', { typ: 'expedice', nazev: 'Slovinsko' });
+  assert.equal(status, 400);
+});

@@ -80,7 +80,7 @@
 
   var ROUTES = {
     'home': 1, 'tandem': 1, 'kurzy': 1, 'kalendar': 1, 'termin': 1, 'booking': 1,
-    'poukaz': 1, 'expedice': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
+    'poukaz': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
   };
 
   function parseHash() {
@@ -195,9 +195,9 @@
     return '<div class="hero">' +
       '<div class="container hero__inner">' +
         '<div>' +
-          '<p class="hero__badge">Tandemy · Kurzy · Expedice · od roku 2009</p>' +
+          '<p class="hero__badge">Tandemy · Kurzy · od roku 2009</p>' +
           '<h1 class="hero__title">Skoč. Zbytek už je jen vzduch.</h1>' +
-          '<p class="hero__lead">Tandemové seskoky z 4 000 metrů, kurzy pro vlastní licenci, expedice a helitour. ' +
+          '<p class="hero__lead">Tandemové seskoky z 4 000 metrů, kurzy pro vlastní licenci a dárkové poukazy. ' +
             'Vedeme lidi přes strach už sedmnáct let — a všechny jsme přivedli zpátky na zem.</p>' +
           '<div class="btn-row">' +
             '<a class="btn btn--primary btn--lg" href="#/kalendar" data-link>Vybrat termín</a>' +
@@ -717,32 +717,6 @@
     '</div>';
   }
 
-  /* ------------------------------------------------------------- expedice */
-
-  function viewExpedice() {
-    return pageHead('expedice') +
-    '<div class="container section--first">' +
-      '<div class="grid grid--auto-300">' +
-        D.TRIPS.map(function (e) {
-          return '<article class="trip">' +
-            '<div class="trip__media media" style="' + bg(e.img) + '">' +
-              '<span class="tag tag--float">' + esc(e.tag) + '</span>' +
-            '</div>' +
-            '<div class="trip__body">' +
-              '<h2 class="trip__title">' + esc(e.title) + '</h2>' +
-              '<p class="trip__text">' + esc(e.text) + '</p>' +
-              '<p class="trip__meta">' + esc(e.meta) + '</p>' +
-              '<div class="trip__foot">' +
-                '<div class="trip__price">' + esc(e.price) + '</div>' +
-                '<a class="btn btn--ink btn--xs" href="#/kontakt" data-link>Mám zájem</a>' +
-              '</div>' +
-            '</div>' +
-          '</article>';
-        }).join('') +
-      '</div>' +
-    '</div>';
-  }
-
   /* -------------------------------------------------------------- galerie */
 
   function viewGalerie() {
@@ -858,7 +832,6 @@
     termin: viewTermin,
     booking: viewBooking,
     poukaz: viewPoukaz,
-    expedice: viewExpedice,
     galerie: viewGalerie,
     onas: viewOnas,
     faq: viewFaq,
@@ -873,7 +846,6 @@
     termin: 'Detail termínu — LSD',
     booking: 'Rezervace — LSD',
     poukaz: 'Dárkový poukaz — LSD',
-    expedice: 'Expedice a helitour — LSD',
     galerie: 'Galerie — LSD',
     onas: 'O nás — LSD',
     faq: 'Časté otázky — LSD',

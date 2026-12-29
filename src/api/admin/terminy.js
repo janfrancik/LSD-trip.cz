@@ -3,7 +3,7 @@
 // Termíny kurzů: kdy a kde se letí, kolik je míst a kdo na tom dělá.
 //
 // Cesty jsou generické podle produktu, ne kurzové - tentýž kód obslouží
-// později i tandemové dny a expedice (docs/plan-kurzy.md §3).
+// později i tandemové dny (docs/plan-kurzy.md §3).
 //
 // Čas má tady dvojí povahu a nesmí se to smíchat (viz migraci 011):
 // `datum`, `cas_od` a `cas_do` jsou hodiny na letišti (DATE a TIME, bez zóny,

@@ -658,7 +658,7 @@ Server vrací hotové HTML, prohlížeč si jen navěsí posluchače (hydratace 
 | `#/tandem` · `#/kurzy` · `#/kalendar` | `/tandem` · `/kurzy` · `/kalendar` |
 | `#/termin/904` | `/termin/904-parasutisticky-vycvik-4-9-2026` (slug kvůli SEO, ID rozhoduje) |
 | `#/booking` | `/rezervace` |
-| `#/poukaz` · `#/expedice` · `#/galerie` | `/darkovy-poukaz` · `/expedice` · `/galerie` |
+| `#/poukaz` · `#/galerie` | `/darkovy-poukaz` · `/galerie` |
 | `#/onas` · `#/faq` · `#/kontakt` | `/o-nas` · `/faq` · `/kontakt` |
 
 Staré hashové adresy, které už někdo mohl uložit, přesměruje krátký skript v `<head>`:

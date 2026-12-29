@@ -7,7 +7,7 @@
 // počet volných míst, ne jména přihlášených.
 //
 // Cesty jsou generické podle typu produktu, ne kurzové (docs/plan-kurzy.md §3):
-// tandem a expedice půjdou stejnou cestou, až na ně přijde řada.
+// tandem půjde stejnou cestou, až na něj přijde řada.
 
 import express from 'express';
 import { z } from 'zod';
@@ -118,8 +118,8 @@ router.post(
 
 // GET /api/produkty?typ=kurz - přehled zveřejněných kurzů
 //
-// Jiný typ než kurz zatím nemá v databázi obsah (tandem a expedice jsou do
-// svých modulů pořád v data.js), takže se vrací prázdný seznam - ne chyba.
+// Jiný typ než kurz zatím nemá v databázi obsah (tandem je
+// zatím v data.js), takže se vrací prázdný seznam - ne chyba.
 router.get(
   '/produkty',
   asyncHandler(async (req, res) => {

@@ -129,7 +129,7 @@ import { isoDatum } from './cas.js';
 
   var ROUTES = {
     'home': 1, 'tandem': 1, 'kalendar': 1, 'termin': 1, 'booking': 1,
-    'poukaz': 1, 'expedice': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
+    'poukaz': 1, 'galerie': 1, 'onas': 1, 'faq': 1, 'kontakt': 1
   };
 
   /* Stránky s normální adresou. Kurzy vykresluje server (SSR pilot), takže
@@ -371,7 +371,7 @@ import { isoDatum } from './cas.js';
       '<div class="container hero__content">' +
         '<p class="hero__eyebrow">Letiště Jihlava — Henčov · od roku 2009</p>' +
         '<h1 class="hero__title">Skoč. Zbytek už je jen vzduch.</h1>' +
-        '<p class="hero__text">Tandemové seskoky, kurzy pro vlastní licenci, expedice a helitour. Vedeme lidi přes strach už sedmnáct let — a všechny jsme přivedli zpátky na zem.</p>' +
+        '<p class="hero__text">Tandemové seskoky, kurzy pro vlastní licenci a dárkové poukazy. Vedeme lidi přes strach už sedmnáct let — a všechny jsme přivedli zpátky na zem.</p>' +
         '<div class="hero__actions">' +
           btn('Vybrat termín', 'btn--primary', 'go', 'kalendar') +
           btn('Jak tandem probíhá', 'btn--outline', 'go', 'tandem') +
@@ -418,13 +418,13 @@ import { isoDatum } from './cas.js';
 
     '<section class="section container">' +
       '<div class="feature-grid">' +
-        '<button type="button" class="feature" data-action="go" data-arg="expedice">' +
-          '<img class="feature__media" src="' + attr(D.GAL[0]) + '" alt="Expedice — seskoky v zahraničí" loading="lazy" />' +
+        '<button type="button" class="feature" data-action="go" data-arg="kurzy">' +
+          '<img class="feature__media" src="' + attr(D.GAL[0]) + '" alt="Parašutistický výcvik" loading="lazy" />' +
           '<span class="feature__scrim"></span>' +
           '<span class="feature__body">' +
-            '<span class="feature__kicker">Expedice</span>' +
-            '<span class="feature__title">Skákat jinde než doma</span>' +
-            '<span class="feature__text">Slovinsko, Alpy, jižní Evropa. Týden mezi lidmi, co mají stejnou závislost.</span>' +
+            '<span class="feature__kicker">Kurzy</span>' +
+            '<span class="feature__title">Skákat sám za sebe</span>' +
+            '<span class="feature__text">Od prvního výcviku až po vlastní licenci, krok za krokem s instruktorem.</span>' +
           '</span>' +
         '</button>' +
         '<button type="button" class="feature" data-action="go" data-arg="onas">' +
@@ -771,32 +771,6 @@ import { isoDatum } from './cas.js';
     '</div>';
   }
 
-  function viewExpedice() {
-    return '<div class="container section--first">' +
-      '<p class="eyebrow">Mimo domácí letiště</p>' +
-      '<h1 class="display">Expedice &amp; Helitour</h1>' +
-      '<p class="lead" style="margin-bottom:40px">Připravujeme kurzy, kulturní akce, expedice a setkání pro členy i širokou veřejnost. Skákání nad Alpami, seskok z vrtulníku, týden v partě, která má stejnou závislost.</p>' +
-      '<div class="cards cards--wide">' +
-        D.TRIPS.map(function (e) {
-          return '<article class="card">' +
-            '<div class="card__media" style="background-image:url(' + attr(e.img) + ')">' +
-              '<span class="card__tag">' + esc(e.tag) + '</span>' +
-            '</div>' +
-            '<div class="card__body">' +
-              '<h3 class="card__title">' + esc(e.title) + '</h3>' +
-              '<p class="card__text">' + esc(e.text) + '</p>' +
-              '<div class="card__meta"><span>' + esc(e.meta) + '</span></div>' +
-              '<div class="card__foot card__foot--plain">' +
-                '<span class="card__price card__price--lg">' + esc(e.price) + '</span>' +
-                '<button type="button" class="btn btn--outline btn--sm" data-action="go" data-arg="kontakt">Mám zájem</button>' +
-              '</div>' +
-            '</div>' +
-          '</article>';
-        }).join('') +
-      '</div>' +
-    '</div>';
-  }
-
   function viewGalerie() {
     return '<div class="container section--first">' +
       '<h1 class="display" style="margin-bottom:28px">Galerie</h1>' +
@@ -906,7 +880,7 @@ import { isoDatum } from './cas.js';
 
   var VIEWS = {
     home: viewHome, tandem: viewTandem, kalendar: viewKalendar,
-    termin: viewTermin, booking: viewBooking, poukaz: viewPoukaz, expedice: viewExpedice,
+    termin: viewTermin, booking: viewBooking, poukaz: viewPoukaz,
     galerie: viewGalerie, onas: viewOnas, faq: viewFaq, kontakt: viewKontakt
   };
 
@@ -917,7 +891,6 @@ import { isoDatum } from './cas.js';
     termin: 'Detail termínu — LSD',
     booking: 'Rezervace — LSD',
     poukaz: 'Dárkový poukaz — LSD',
-    expedice: 'Expedice & Helitour — LSD',
     galerie: 'Galerie — LSD',
     onas: 'O nás a tým — LSD',
     faq: 'Časté otázky — LSD',

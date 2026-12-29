@@ -81,7 +81,6 @@
     { label: 'Tandem',    route: 'tandem' },
     { label: 'Kurzy',     route: 'kurzy' },
     { label: 'Kalendář',  route: 'kalendar' },
-    { label: 'Expedice',  route: 'expedice' },
     { label: 'Galerie',   route: 'galerie' },
     { label: 'O nás',     route: 'onas' },
     { label: 'FAQ',       route: 'faq' },
@@ -123,7 +122,7 @@
     { n: '03', title: 'Video v den seskoku',     text: 'Sestříhané video z tandemu dostaneš ještě na letišti nebo do 48 hodin.' },
     { n: '04', title: 'Přesun zdarma',           text: 'Když nepřeje počasí, termín přesuneme bez poplatku. O startu víš den předem.' },
     { n: '05', title: 'Doprovod vítán',          text: 'Rodina a kamarádi mají vstup na letiště zdarma a seskok vidí ze země.' },
-    { n: '06', title: 'Parta na celý život',     text: 'Po kurzu se můžeš přidat ke spolku — expedice, boogie a setkání po celý rok.' }
+    { n: '06', title: 'Parta na celý život',     text: 'Po kurzu se můžeš přidat ke spolku — setkání po celý rok.' }
   ];
 
   var NEWS = [
@@ -202,24 +201,6 @@
     { value: '12 měsíců', label: 'platnost' },
     { value: '5 minut',   label: 'doručení PDF' },
     { value: 'Kdykoliv',  label: 'výběr termínu' }
-  ];
-
-  var TRIPS = [
-    {
-      title: 'Slovinsko — Bovec', tag: 'Expedice',
-      text: 'Seskoky nad Julskými Alpami se přistáním v dolině Soči. Týden skákání, raftingu a lokální kuchyně.',
-      meta: '7 dní · červen 2027 · 12 míst', price: 'od 21 900 Kč', img: GAL[0]
-    },
-    {
-      title: 'Helitour — seskok z vrtulníku', tag: 'Helitour',
-      text: 'Výskok z vrtulníku bez proudu vzduchu od motoru: pár sekund absolutního ticha, pak volný pád.',
-      meta: '1 den · dle počasí · 6 míst', price: 'od 8 900 Kč', img: GAL[3]
-    },
-    {
-      title: 'Boogie na Vysočině', tag: 'Setkání',
-      text: 'Prodloužený víkend pro členy i veřejnost — formace, večerní projekce videí, oheň na letišti.',
-      meta: '3 dny · srpen 2027', price: 'vstup 500 Kč', img: GAL[6]
-    }
   ];
 
   var TEAM = [
@@ -305,7 +286,6 @@
     kurzy:    { title: 'Kurzy a výcvik',      lead: 'Základní kurz trvá 48 hodin a obsahuje výuku podle platných osnov Úřadu pro civilní letectví (V-PARA 1 a V-PARA 2).' },
     kalendar: { title: 'Kalendář termínů',    lead: 'Volná místa v reálném čase. Vyber termín a rezervuj online.' },
     poukaz:   { title: 'Dárkový poukaz',      lead: 'Poukaz vystavíme do pěti minut a pošleme e-mailem v PDF. Termín si obdarovaný vybere sám.' },
-    expedice: { title: 'Expedice a helitour', lead: 'Skákání nad Alpami, seskok z vrtulníku a týden v partě, která má stejnou závislost.' },
     galerie:  { title: 'Galerie',             lead: '' },
     onas:     { title: 'O nás',               lead: '' },
     faq:      { title: 'Časté otázky',        lead: 'Nenašel jsi odpověď? Zavolej na +420 777 310 959.' },
@@ -328,7 +308,6 @@
     COURSE_BRING: COURSE_BRING,
     VOUCHERS: VOUCHERS,
     VOUCHER_PERKS: VOUCHER_PERKS,
-    TRIPS: TRIPS,
     TEAM: TEAM,
     FAQ: FAQ,
     PAY_METHODS: PAY_METHODS,

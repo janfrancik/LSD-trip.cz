@@ -1,7 +1,7 @@
 # LSD-trip.cz
 
-Web spolku **Letecká společnost dobrodruhů z.s.** — tandemové seskoky, parašutistické kurzy,
-expedice a helitour. Letiště Jihlava — Henčov.
+Web spolku **Letecká společnost dobrodruhů z.s.** — tandemové seskoky, parašutistické kurzy
+a dárkové poukazy. Letiště Jihlava — Henčov.
 
 Node.js 24 + Express (ES moduly) nad MariaDB 11.4. Frontend je čisté HTML, CSS a vanilla JS
 bez build kroku — Express ho servíruje jako statické soubory.
@@ -18,7 +18,7 @@ a termíny (`/admin/terminy`): místa, kapacita, stav, hromadné zakládání, k
 zrušení s důvodem a instruktoři; přihlášky z webu včetně kapacity, souhlasů, e-mailů,
 soupisky na letiště a exportů.
 Veřejný web kurzy bere z databáze: titulka, `/kurzy` a `/kurz/:slug` (vykreslené na
-serveru). Tandem, expedice a aktuality zůstávají v `data.js`, dokud nebudou mít
+serveru). Tandem a aktuality zůstávají v `data.js`, dokud nebudou mít
 vlastní modul.
 
 ## Struktura
@@ -526,7 +526,6 @@ Většina webu routuje na hashi. **Kurzy mají normální adresu a vykresluje je
 | `#/termin/:id` | Detail termínu + výběr počtu osob |
 | `#/booking` | Poptávka na termín nebo poukaz — odesílá se na `POST /api/poptavky` |
 | `#/poukaz` | Dárkový poukaz s živým náhledem |
-| `#/expedice` | Expedice & Helitour |
 | `#/galerie` | Galerie s lightboxem |
 | `#/onas` | O spolku a tým |
 | `#/faq` | Časté otázky |
