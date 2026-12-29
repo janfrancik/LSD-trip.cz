@@ -24,6 +24,7 @@ import { posliZeSablony, jeInterni } from './email/sablony.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
+import { prodavajiciZaznamu } from './prodavajici.js';
 import {
   zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
 } from './poukazy.js';
@@ -131,7 +132,7 @@ export async function zapisPrihlasku({
     const [[termin]] = await spojeni.query(
       `SELECT t.id, t.datum, t.kapacita_mist, t.stav, t.viditelny, t.smazano_at,
               t.cena_hal_prepis, t.produkt_id,
-              p.typ, p.slug, p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz,
+              p.typ, p.prodavajici, p.slug, p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz,
               p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
               s.procento AS dph_procento
          FROM terminy t
@@ -188,15 +189,15 @@ export async function zapisPrihlasku({
     const [vysledek] = await spojeni.query(
       `INSERT INTO rezervace
          (kod, verejny_token, zakaznik_id, termin_id, produkt_id, pocet_osob, zdroj,
-          cena_hal, sleva_hal, k_uhrade_hal,
+          cena_hal, sleva_hal, k_uhrade_hal, prodavajici,
           souhlas_vop_at, souhlas_vop_text,
           souhlas_gdpr_at, souhlas_gdpr_text,
           souhlas_zdravi_at, souhlas_zdravi_text,
           zprava, vytvoril_id, upravil_id)
-       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         novyToken(), zakaznikId, terminId, produkt.id, ucastnici.length, zdroj,
-        celkem, sleva, celkem - sleva,
+        celkem, sleva, celkem - sleva, prodavajiciZaznamu(produkt),
         souhlasy.vop ? ted : null, souhlasy.vop ? textVop : null,
         souhlasy.gdpr ? ted : null, souhlasy.gdpr ? textGdpr : null,
         souhlasy.zdravi ? ted : null, souhlasy.zdravi ? textZdravi : null,
@@ -283,7 +284,7 @@ async function vybranyProdukt(spojeni, termin, varianta) {
   }
 
   const [[produkt]] = await spojeni.query(
-    `SELECT p.id, p.typ, p.nazev, p.cena_hal, p.cena_na_dotaz,
+    `SELECT p.id, p.typ, p.prodavajici, p.nazev, p.cena_hal, p.cena_na_dotaz,
             p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
             s.procento AS dph_procento
        FROM produkty p
@@ -337,7 +338,7 @@ const VYBER_PRIHLASKY = `
   r.souhlas_zdravi_at, r.souhlas_zdravi_text,
   r.zprava, r.interni_poznamka, r.storno_duvod, r.storno_at,
   r.smazano_at, r.created_at, r.updated_at,
-  r.zakaznik_id, r.termin_id, r.produkt_id,
+  r.zakaznik_id, r.termin_id, r.produkt_id, r.prodavajici,
   z.jmeno AS zakaznik_jmeno, z.email AS zakaznik_email, z.telefon AS zakaznik_telefon,
   z.mesto AS zakaznik_mesto, z.anonymizovano_at,
   t.datum, t.cas_od, t.cas_do, t.popis_casu, t.stav AS termin_stav,
@@ -413,6 +414,7 @@ export async function platbaPrihlasky(prihlaska) {
   return platebniUdaje({
     cislo: prihlaska.kod,
     castkaHal: prihlaska.k_uhrade_hal - prihlaska.uhrazeno_hal,
+    prodavajici: prodavajiciZaznamu(prihlaska),
   });
 }
 

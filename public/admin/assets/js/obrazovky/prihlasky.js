@@ -10,7 +10,7 @@
 import { api, dotaz } from '../api.js';
 import {
   esc, kc, datumCas, datum, prazdno, strankovani, hlaska, potvrd, pole, ukazChybyPoli,
-  formularModal, sklon,
+  formularModal, sklon, PRODAVAJICI,
 } from '../ui.js';
 import { jdiNa, stav as globalniStav } from '../admin.js';
 
@@ -277,6 +277,7 @@ async function karta(koren, id) {
 
         ${sekce('Peníze', 'Přijaté platby se zapisují ručně.', `
           <p class="sekce__udaj">Cena <strong>${esc(kc(p.cena_hal))}</strong></p>
+          ${p.prodavajici ? `<p class="sekce__udaj">Prodává <strong>${esc(PRODAVAJICI[p.prodavajici])}</strong></p>` : ''}
           ${p.sleva_hal ? `<p class="sekce__udaj">Dárkový poukaz <strong>−${esc(kc(p.sleva_hal))}</strong><br />
             Zbývá k úhradě <strong>${esc(kc(p.k_uhrade_hal))}</strong></p>` : ''}
           ${pole({ klic: 'uhrazeno_kc', popisek: 'Zaplaceno (Kč)', typ: 'cislo', min: 0,

@@ -10,6 +10,7 @@ import { vyzaduje } from '../../auth/opravneni.js';
 import { registrProKlienta, ulozNastaveni, REGISTR, nactiNastaveni } from '../../nastaveni.js';
 import { zapisAudit, rozdil } from '../../audit.js';
 import { jePlatnyIban } from '../../platba-prevodem.js';
+import { PRODAVAJICI } from '../../prodavajici.js';
 import { adresaProvozu } from '../../email/provoz.js';
 
 const router = express.Router();
@@ -71,8 +72,10 @@ router.patch(
       }
     }
     // Překlep v účtu by poslal peníze zákazníků jinam.
-    if (telo['spolek.iban'] && !jePlatnyIban(telo['spolek.iban'])) {
-      detaily['spolek.iban'] = 'Tenhle IBAN neplatí. Zkontroluj ho podle internetového bankovnictví.';
+    for (const klic of Object.keys(PRODAVAJICI).map((p) => `${p}.iban`)) {
+      if (telo[klic] && !jePlatnyIban(telo[klic])) {
+        detaily[klic] = 'Tenhle IBAN neplatí. Zkontroluj ho podle internetového bankovnictví.';
+      }
     }
     if (Object.keys(detaily).length) {
       throw chybaSpatnyVstup(Object.values(detaily)[0], detaily);

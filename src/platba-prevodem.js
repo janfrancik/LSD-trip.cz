@@ -1,13 +1,13 @@
 // src/platba-prevodem.js
 //
-// Platební údaje pro převod: účet z nastavení, variabilní symbol odvozený
+// Platební údaje pro převod: účet prodávajícího z nastavení, variabilní symbol odvozený
 // z čísla objednávky a QR platba (formát SPAYD, https://qr-platba.cz).
 //
 // Dokud v nastavení chybí účet i IBAN, vrací se null a web místo platby řekne,
 // že se ozveme. Vymyšlené nebo neúplné údaje se nesmí ukázat nikdy.
 
 import QRCode from 'qrcode';
-import { nactiNastaveni } from './nastaveni.js';
+import { nactiProdavajiciho } from './prodavajici.js';
 import { koruny } from './castka.js';
 
 const DELKA_CESKEHO_IBAN = 24;
@@ -39,16 +39,14 @@ export function retezecSpayd({ iban, castkaHal, vs, zprava }) {
   return `SPD*1.0*ACC:${iban}*AM:${castka}*CC:CZK*X-VS:${vs}*MSG:${text}`;
 }
 
-async function ucetSpolku() {
-  const nastaveni = await nactiNastaveni();
-  const ucet = String(nastaveni['spolek.bankovni_ucet'] ?? '').trim();
-  const iban = String(nastaveni['spolek.iban'] ?? '').replace(/\s/g, '').toUpperCase();
-  return { ucet: ucet || null, iban: jePlatnyIban(iban) ? iban : null };
+async function ucetProdavajiciho(klic) {
+  const { nazev, ucet, iban } = await nactiProdavajiciho(klic);
+  return { prijemce: nazev, ucet, iban: jePlatnyIban(iban) ? iban : null };
 }
 
 /** Bez účtu v nastavení nemá web kam poslat peníze a nesmí to slibovat. */
-export async function lzePlatitPrevodem() {
-  const { ucet, iban } = await ucetSpolku();
+export async function lzePlatitPrevodem(prodavajici) {
+  const { ucet, iban } = await ucetProdavajiciho(prodavajici);
   return Boolean(ucet || iban);
 }
 
@@ -56,16 +54,18 @@ export async function lzePlatitPrevodem() {
  * @param {object} p
  * @param {string} p.cislo      číslo přihlášky nebo poukazu
  * @param {number} p.castkaHal
- * @returns {Promise<null | { ucet, iban, vs, castka_hal, qr_svg }>}
+ * @param {string} p.prodavajici  komu se platí, klíč z src/prodavajici.js
+ * @returns {Promise<null | { prijemce, ucet, iban, vs, castka_hal, qr_svg }>}
  */
-export async function platebniUdaje({ cislo, castkaHal }) {
+export async function platebniUdaje({ cislo, castkaHal, prodavajici }) {
   if (!(castkaHal > 0)) return null;
 
-  const { ucet, iban } = await ucetSpolku();
+  const { prijemce, ucet, iban } = await ucetProdavajiciho(prodavajici);
   if (!ucet && !iban) return null;
 
   const vs = variabilniSymbol(cislo);
   return {
+    prijemce,
     ucet,
     iban,
     vs,
@@ -81,6 +81,6 @@ export async function platebniUdaje({ cislo, castkaHal }) {
 
 export function vetaOPlatbe(platba) {
   if (!platba) return '';
-  return `Zaplatit můžete převodem na účet ${platba.ucet ?? platba.iban}, ` +
+  return `Zaplatit můžete převodem na účet ${platba.ucet ?? platba.iban} (${platba.prijemce}), ` +
     `variabilní symbol ${platba.vs}, částka ${koruny(platba.castka_hal)}.`;
 }

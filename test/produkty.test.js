@@ -81,7 +81,7 @@ test('kurz se založí jako produkt typu kurz a dostane výchozí sazbu DPH', as
   assert.equal(odpoved.status, 201);
   assert.equal(odpoved.data.typ, 'kurz');
   assert.equal(odpoved.data.cena_hal, 460000, 'cena se drží v haléřích');
-  assert.equal(odpoved.data.dph_kod, 'zakladni21', 'bez výběru se použije výchozí sazba');
+  assert.equal(odpoved.data.dph_kod, 'snizena12', 'bez výběru se použije sazba spolku');
   assert.equal(odpoved.data.aktivni, 0, 'nový kurz je skrytý, dokud ho majitelka nezveřejní');
   assert.equal(odpoved.data.max_vaha_kg, 95);
   assert.equal(odpoved.data.vyzaduje_lekarskou_prohlidku, 1);

@@ -6,7 +6,7 @@
 import { api, dotaz } from '../api.js';
 import {
   esc, kc, datum, datumCas, sklon, prazdno, strankovani, hlaska, pole, ukazChybyPoli,
-  formularModal, oDniDal,
+  formularModal, oDniDal, PRODAVAJICI,
 } from '../ui.js';
 import { jdiNa, stav as globalniStav } from '../admin.js';
 
@@ -101,7 +101,8 @@ export async function novyProdej({ poHotovu = null } = {}) {
           ${pole({ klic: 'vzkaz', popisek: 'Vzkaz', typ: 'textarea' })}
           ${pole({ klic: 'telefon', popisek: 'Telefon kupujícího', typ: 'telefon' })}
         </details>
-        <p class="sekce__udaj">Celkem <strong data-celkem></strong></p>
+        <p class="sekce__udaj">Celkem <strong data-celkem></strong><br />
+          Prodává <strong data-prodavajici></strong></p>
         <div class="modal__akce">
           <button type="button" class="btn btn--obrys" data-ne>Zrušit</button>
           <button type="submit" class="btn btn--hlavni">Prodat</button>
@@ -123,7 +124,9 @@ export async function novyProdej({ poHotovu = null } = {}) {
   });
 
   const prepocitej = () => {
-    const cena = nabidka.find((n) => n.slug === hodnota('slug'))?.cena_hal ?? 0;
+    const vybrane = nabidka.find((n) => n.slug === hodnota('slug'));
+    const cena = vybrane?.cena_hal ?? 0;
+    form.querySelector('[data-prodavajici]').textContent = PRODAVAJICI[vybrane?.prodavajici] ?? '';
     form.querySelector('[data-celkem]').textContent = kc(cena * (Number(hodnota('pocet_osob')) || 0));
   };
   form.addEventListener('input', prepocitej);
@@ -293,6 +296,7 @@ async function karta(koren, id) {
             <span><strong>${esc(kc(p.cena_hal))}</strong></span>
             ${p.kod ? `<span>Kód <strong class="mono">${esc(p.kod)}</strong></span>` : ''}
             ${p.platnost_do ? `<span>Platí do ${esc(datum(p.platnost_do))}</span>` : ''}
+            ${p.prodavajici ? `<span>Prodává ${esc(PRODAVAJICI[p.prodavajici])}</span>` : ''}
           </div>
         </div>
         <div class="karta-hlavicka__akce">

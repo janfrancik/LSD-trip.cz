@@ -109,17 +109,17 @@ function vyberVarianty(varianty, vybrana) {
         ${varianty.map((v, i) => volba({
           jmeno: 'varianta', hodnota: v.slug, nazev: v.nazev, poznamka: v.perex,
           cena: v.cena_na_dotaz || v.cena_hal == null ? null : v.cena_hal,
-          vybrano: vybrana ? v.slug === vybrana : i === 0,
+          vybrano: vybrana ? v.slug === vybrana : i === 0, prodavajici: v.prodavajiciVeta,
         })).join('')}
       </div>
     </fieldset>`;
 }
 
 /** Velká klikací volba s cenou: varianta tandemu, zážitek na poukaz. */
-export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano }) {
+export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, prodavajici = '' }) {
   return `<label class="voucher-opt">
       <input type="radio" name="${jmeno}" value="${escHtml(klic)}" data-cena="${cena ?? ''}"
-             data-nazev="${escHtml(nazev)}"${vybrano ? ' checked' : ''} />
+             data-nazev="${escHtml(nazev)}" data-prodavajici="${escHtml(prodavajici)}"${vybrano ? ' checked' : ''} />
       <span>
         <span class="voucher-opt__title">${escHtml(nazev)}</span>
         ${poznamka ? `<span class="voucher-opt__note">${escHtml(poznamka)}</span>` : ''}
@@ -138,9 +138,10 @@ export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano }) 
  * @param {Array}  [volby.varianty]   víc než jedna = člověk si vybírá variantu
  * @param {number} [volby.terminId]   předvybraný termín
  * @param {string} [volby.varianta]   předvybraná varianta
+ * @param {string} [volby.prodavajici] věta o tom, kdo prodává
  */
 export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
-  const { varianty = [], terminId = null, varianta = null, nadpis = 'Přihláška na kurz' } = volby;
+  const { varianty = [], terminId = null, varianta = null, nadpis = 'Přihláška na kurz', prodavajici = '' } = volby;
   return `<section class="box" id="prihlaska">
       <h2 class="subhead" style="margin-bottom:10px">${escHtml(nadpis)}</h2>
       <p class="prose" style="margin-bottom:24px">
@@ -207,6 +208,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
           <button class="btn btn--primary" type="submit" data-odeslat>Odeslat přihlášku</button>
         </div>
         <p class="poptavka__stav" data-stav role="status"></p>
+        ${prodavajici ? `<p class="fineprint" data-souhrn-prodavajici>${escHtml(prodavajici)}</p>` : ''}
       </form>
     </section>`;
 }
@@ -219,6 +221,7 @@ export function blokPlatby(platba, splatnost = null) {
       <h2 class="subhead" style="margin:0 0 14px">Platba převodem</h2>
       <div class="platba__obsah">
         <div>
+          ${radek('Příjemce', platba.prijemce)}
           ${platba.ucet ? radek('Účet', platba.ucet) : ''}
           ${platba.iban ? radek('IBAN', platba.iban.replace(/(.{4})(?=.)/g, '$1 ')) : ''}
           ${radek('Variabilní symbol', platba.vs)}

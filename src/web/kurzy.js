@@ -23,6 +23,7 @@ import config from '../config.js';
 import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
 import { stranka, escHtml, odstavce } from './layout.js';
+import { vetaOProdavajicim, nactiProdavajiciho, prodavajiciZaznamu } from '../prodavajici.js';
 import { nactiTextySouhlasu, formularPrihlasky, radekTerminu, blokPlatby } from './formular.js';
 
 const router = express.Router();
@@ -320,7 +321,9 @@ router.get(
       </div>
 
       <div class="container" style="padding-bottom:40px">
-        ${volne.length ? formularPrihlasky(kurz, volne, souhlasy) : ''}
+        ${volne.length ? formularPrihlasky(kurz, volne, souhlasy, {
+          prodavajici: await vetaOProdavajicim(kurz.prodavajici),
+        }) : ''}
         <section class="box" id="poptavka"${volne.length ? ' style="margin-top:22px"' : ''}>
           <h2 class="subhead" style="margin-bottom:10px">${
             volne.length ? 'Nebo se jen zeptej' : 'Mám zájem o kurz'
@@ -419,6 +422,7 @@ router.get(
     if (!p || p.verejny_token !== String(req.query.t ?? '')) {
       return res.status(404).type('html').send(await strankaPrihlaskaNenalezena());
     }
+    const prodavajici = await nactiProdavajiciho(prodavajiciZaznamu(p));
 
     const radek = (popisek, hodnota) =>
       `<div class="variant"><div class="variant__row">
@@ -455,6 +459,7 @@ router.get(
           ${p.misto_nazev ? radek('Místo', p.misto_nazev) : ''}
           ${radek('Počet osob', String(p.pocet_osob))}
           ${radek('Cena', popisCeny(p))}
+          ${radek('Prodávající', prodavajici.nazev)}
           ${radek('Stav', STAV_PRIHLASKY[p.stav] ?? p.stav)}
         </div>
 

@@ -565,7 +565,7 @@
           '<div class="contact-list">' +
             '<div><div class="contact__label">Telefon — rezervace tandemů</div><div class="contact__value"><a href="tel:+420777310959">+420 777 310 959</a></div></div>' +
             '<div><div class="contact__label">E-mail</div><div class="contact__value"><a href="mailto:info@lsd-trip.cz">info@lsd-trip.cz</a></div></div>' +
-            '<div><div class="contact__label">Sídlo spolku</div><div class="contact__text">Letecká společnost dobrodruhů z.s.<br />Holečkova 49/789, Praha 5, 150 00</div></div>' +
+            '<div><div class="contact__label">Sídlo spolku</div><div class="contact__text">Letecká společnost dobrodruhů z.s.<br />Holečkova 789/49, Praha 5, 150 00</div></div>' +
             '<div><div class="contact__label">Kde skáčeme</div><div class="contact__text">Letiště Jihlava — Henčov</div></div>' +
           '</div>' +
         '</div>' +

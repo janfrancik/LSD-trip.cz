@@ -126,6 +126,12 @@
     if (radek) radek.hidden = false;
   }
 
+  function ukazProdavajiciho(form, volba) {
+    var veta = form.querySelector('[data-souhrn-prodavajici]');
+    var text = volba && volba.getAttribute('data-prodavajici');
+    if (veta && text) veta.textContent = text;
+  }
+
   document.querySelectorAll('[data-tisk]').forEach(function (tlacitko) {
     tlacitko.addEventListener('click', function () { window.print(); });
   });
@@ -151,6 +157,7 @@
     var prekresliPoukaz = function () {
       var volba = vybranaVolba(poukaz, 'slug');
       ukazSouhrn(poukaz, volba.getAttribute('data-cena'), Number(hodnota(poukaz, 'pocet_osob')));
+      ukazProdavajiciho(poukaz, volba);
       poukaz.querySelector('[data-nahled-nazev]').textContent = volba.getAttribute('data-nazev');
       poukaz.querySelector('[data-nahled-pro]').textContent = hodnota(poukaz, 'pro_koho') || '————';
     };
@@ -264,6 +271,7 @@
     var cena = varianta && varianta.value !== termin.getAttribute('data-produkt')
       ? varianta.getAttribute('data-cena')
       : termin.getAttribute('data-cena');
+    ukazProdavajiciho(prihlaska, varianta);
     ukazSouhrn(prihlaska, cena, obalUcastniku.querySelectorAll('[data-ucastnik]').length);
   }
   prihlaska.addEventListener('change', prekresliSouhrn);

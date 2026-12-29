@@ -15,11 +15,12 @@
 
 import pool from './db.js';
 import { isoDatum } from './cas.js';
+import { prodavajiciZaznamu } from './prodavajici.js';
 
 // Sloupce, které smí ven. Výčet je ruční schválně: `SELECT *` by na web
 // pustil i sloupec, který se teprve přidá.
 const SLOUPCE_KURZU = `
-  p.id, p.slug, p.nazev, p.podtitul, p.stitek, p.perex,
+  p.id, p.typ, p.prodavajici, p.slug, p.nazev, p.podtitul, p.stitek, p.perex,
   p.cena_hal, p.cena_na_dotaz, p.delka_text, p.uroven_text,
   p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
   p.vyzaduje_lekarskou_prohlidku, p.vyzaduje_zdravotni_prohlaseni`;
@@ -28,6 +29,7 @@ function prositKurz(radek) {
   return {
     slug: radek.slug,
     nazev: radek.nazev,
+    prodavajici: prodavajiciZaznamu(radek),
     podtitul: radek.podtitul,
     stitek: radek.stitek,
     perex: radek.perex,

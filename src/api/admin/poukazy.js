@@ -112,7 +112,7 @@ router.get(
     const [[{ celkem }]] = await pool.query(`SELECT COUNT(*) AS celkem ${spojeni}`, params);
     const [rows] = await pool.query(
       `SELECT v.id, v.cislo, v.kod, v.stav, v.nazev_snapshot, v.pocet_osob, v.cena_hal,
-              v.pro_koho, v.platnost_do, v.zdroj, v.created_at,
+              v.prodavajici, v.pro_koho, v.platnost_do, v.zdroj, v.created_at,
               z.jmeno AS zakaznik_jmeno, z.email AS zakaznik_email
          ${spojeni}
         ORDER BY v.id DESC LIMIT ? OFFSET ?`,

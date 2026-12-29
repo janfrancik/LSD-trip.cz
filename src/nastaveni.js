@@ -11,7 +11,8 @@
 import pool from './db.js';
 
 export const SKUPINY = [
-  { klic: 'spolek', nazev: 'Údaje spolku', popis: 'Objevují se na dokladech, v e-mailech a v patičce webu.' },
+  { klic: 'spolek', nazev: 'Údaje spolku', popis: 'Prodává kurzy a poukazy na ně. Platby za ně chodí na tenhle účet.' },
+  { klic: 'helitour', nazev: 'Údaje Helitour s.r.o.', popis: 'Prodává tandemy a poukazy na ně. Platby za ně chodí na tenhle účet.' },
   { klic: 'provoz', nazev: 'Provoz', popis: 'Sezóna, časy startů a kontaktní údaje.' },
   { klic: 'rezervace', nazev: 'Rezervace a platby', popis: 'Lhůty, držení místa a storno podmínky.' },
   { klic: 'poukazy', nazev: 'Dárkové poukazy', popis: 'Platnost a texty poukazů.' },
@@ -41,7 +42,7 @@ export const REGISTR = {
     skupina: 'spolek', typ: 'bool', popisek: 'Spolek je plátce DPH', vychozi: 'true',
     napoveda: 'Ovlivní podobu nově vystavených dokladů. Už vystavené doklady se nemění.',
   },
-  'spolek.ulice': { skupina: 'spolek', typ: 'text', popisek: 'Ulice a číslo', vychozi: 'Holečkova 49/789', max: 160 },
+  'spolek.ulice': { skupina: 'spolek', typ: 'text', popisek: 'Ulice a číslo', vychozi: 'Holečkova 789/49', max: 160 },
   'spolek.mesto': { skupina: 'spolek', typ: 'text', popisek: 'Město', vychozi: 'Praha 5', max: 100 },
   'spolek.psc': { skupina: 'spolek', typ: 'text', popisek: 'PSČ', vychozi: '150 00', max: 20 },
   'spolek.zapis': {
@@ -54,6 +55,38 @@ export const REGISTR = {
   },
   'spolek.iban': {
     skupina: 'spolek', typ: 'text', popisek: 'IBAN', vychozi: '', max: 40,
+    napoveda: 'Potřebný pro QR platbu. Například CZ6508000000192000145399.',
+  },
+
+  'helitour.nazev': {
+    skupina: 'helitour', typ: 'text', popisek: 'Název firmy',
+    vychozi: 'Helitour s.r.o.', povinne: true, max: 160,
+  },
+  'helitour.ico': {
+    skupina: 'helitour', typ: 'text', popisek: 'IČO', vychozi: '', max: 20,
+    napoveda: 'Osm číslic bez mezer.',
+  },
+  'helitour.dic': {
+    skupina: 'helitour', typ: 'text', popisek: 'DIČ', vychozi: '', max: 20,
+    napoveda: 'Například CZ12345678. Nechte prázdné, pokud firma není plátce DPH.',
+  },
+  'helitour.platce_dph': {
+    skupina: 'helitour', typ: 'bool', popisek: 'Firma je plátce DPH', vychozi: 'true',
+    napoveda: 'Ovlivní podobu nově vystavených dokladů. Už vystavené doklady se nemění.',
+  },
+  'helitour.ulice': { skupina: 'helitour', typ: 'text', popisek: 'Ulice a číslo', vychozi: 'Holečkova 789/49', max: 160 },
+  'helitour.mesto': { skupina: 'helitour', typ: 'text', popisek: 'Město', vychozi: 'Praha 5', max: 100 },
+  'helitour.psc': { skupina: 'helitour', typ: 'text', popisek: 'PSČ', vychozi: '150 00', max: 20 },
+  'helitour.zapis': {
+    skupina: 'helitour', typ: 'text', popisek: 'Zápis v obchodním rejstříku', vychozi: '', max: 200,
+    napoveda: 'Text, který má být na faktuře, například „Společnost zapsaná u Městského soudu v Praze, sp. zn. C 1234“.',
+  },
+  'helitour.bankovni_ucet': {
+    skupina: 'helitour', typ: 'text', popisek: 'Bankovní účet', vychozi: '', max: 40,
+    napoveda: 'Ve formátu 123456789/0800. Používá se pro QR platbu.',
+  },
+  'helitour.iban': {
+    skupina: 'helitour', typ: 'text', popisek: 'IBAN', vychozi: '', max: 40,
     napoveda: 'Potřebný pro QR platbu. Například CZ6508000000192000145399.',
   },
 

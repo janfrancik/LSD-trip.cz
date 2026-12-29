@@ -172,10 +172,15 @@ test('stránka objednávky: bez účtu slib, s účtem QR, po zaplacení kód', 
   const cti = async () => (await fetch(server.url + data.odkaz)).text();
 
   assert.match(await cti(), /Platební údaje ti pošleme/);
-  await nastav({ 'spolek.bankovni_ucet': '19-2000145399/0800', 'spolek.iban': 'CZ65 0800 0000 1920 0014 5399' });
+  // Účet spolku tandemu nestačí, ten prodává Helitour.
+  await nastav({ 'spolek.bankovni_ucet': '111/0100' });
+  assert.match(await cti(), /Platební údaje ti pošleme/);
+  await nastav({ 'helitour.bankovni_ucet': '19-2000145399/0800', 'helitour.iban': 'CZ65 0800 0000 1920 0014 5399' });
   const sUctem = await cti();
   assert.match(sUctem, /19-2000145399\/0800/);
   assert.match(sUctem, /<svg/);
+  assert.match(sUctem, /Helitour s\.r\.o\./);
+  assert.ok(!sUctem.includes('111/0100'));
 
   const [[{ id }]] = await pool.query('SELECT id FROM poukazy');
   const { data: zaplaceny } = await admin.post(`/api/admin/poukazy/${id}/zaplaceno`, { zpusob_platby: 'prevod' });
@@ -194,10 +199,54 @@ test('cizí token i vymyšlené číslo dostanou stejnou 404', async () => {
   assert.equal(await spatny.text(), await vymysl.text());
 });
 
-test('neplatný IBAN nastavení odmítne', async () => {
-  const { status, data } = await admin.patch('/api/admin/nastaveni', { 'spolek.iban': 'CZ6508000000192000145398' });
-  assert.equal(status, 400);
-  assert.ok(data.detaily['spolek.iban']);
+test('neplatný IBAN nastavení odmítne u obou firem', async () => {
+  for (const klic of ['spolek.iban', 'helitour.iban']) {
+    const { status, data } = await admin.patch('/api/admin/nastaveni', { [klic]: 'CZ6508000000192000145398' });
+    assert.equal(status, 400);
+    assert.ok(data.detaily[klic]);
+  }
+});
+
+// ------------------------------------------------------------- prodávající
+
+test('kurz prodává spolek s 12 % DPH, tandem Helitour s 21 %', async () => {
+  const naTandem = await prodej();
+  const naKurz = await prodej({ slug: kurz.slug });
+  const [rows] = await pool.query('SELECT id, prodavajici, dph_procento FROM poukazy ORDER BY id');
+  assert.deepEqual(rows.map((r) => ({ ...r, dph_procento: Number(r.dph_procento) })), [
+    { id: naTandem.id, prodavajici: 'helitour', dph_procento: 21 },
+    { id: naKurz.id, prodavajici: 'spolek', dph_procento: 12 },
+  ]);
+});
+
+test('přihláška na kurz se platí spolku, na tandem Helitour', async () => {
+  await nastav({ 'spolek.bankovni_ucet': '111/0100', 'helitour.bankovni_ucet': '222/0100' });
+  for (const [produktId, ucet, cizi] of [[kurz.id, '111/0100', '222/0100'], [tandem.id, '222/0100', '111/0100']]) {
+    const termin = await vypisTermin(produktId);
+    const { data } = await web.post('/api/prihlasky', prihlaska(termin.id, { email: `u${produktId}@example.invalid` }));
+    const html = await (await fetch(server.url + data.odkaz)).text();
+    assert.ok(html.includes(ucet), ucet);
+    assert.ok(!html.includes(cizi), cizi);
+  }
+});
+
+test('změna prodávajícího v nabídce nepřesměruje platbu už objednaného poukazu', async () => {
+  await nastav({ 'spolek.bankovni_ucet': '111/0100', 'helitour.bankovni_ucet': '222/0100' });
+  const { data } = await web.post('/api/poukazy', objednavka());
+  assert.equal((await admin.patch(`/api/admin/produkty/${tandem.id}`, { prodavajici: 'spolek' })).status, 200);
+  const html = await (await fetch(server.url + data.odkaz)).text();
+  assert.ok(html.includes('222/0100'));
+  assert.equal((await admin.patch(`/api/admin/produkty/${tandem.id}`, { prodavajici: 'nekdo' })).status, 400);
+});
+
+test('poukaz jedné firmy nezaplatí službu druhé', async () => {
+  const p = await prodej();
+  await admin.patch(`/api/admin/produkty/${kamera.id}`, { prodavajici: 'spolek' });
+  const termin = await vypisTermin(tandem.id);
+  const { status } = await web.post('/api/prihlasky', prihlaska(termin.id, {
+    varianta: kamera.slug, poukaz_kod: p.kod,
+  }));
+  assert.equal(status, 409);
 });
 
 // --------------------------------------------------------------- administrace

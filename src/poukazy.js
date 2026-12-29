@@ -16,6 +16,7 @@ import { hodnota } from './nastaveni.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
+import { prodavajiciZaznamu } from './prodavajici.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
 
 export const STAVY_POUKAZU = ['objednany', 'zaplaceny', 'uplatneny', 'storno'];
@@ -93,12 +94,12 @@ const KDE_NABIDKA = `
 /** Na co se dá koupit poukaz. Pořadí: tandemy, výcvik, kurzy. */
 export async function nactiNabidkuPoukazu() {
   const [rows] = await pool.query(
-    `SELECT p.id, p.slug, p.typ, p.nazev, p.perex, p.cena_hal
+    `SELECT p.id, p.slug, p.typ, p.nazev, p.perex, p.cena_hal, p.prodavajici
        FROM produkty p
       WHERE ${KDE_NABIDKA}
       ORDER BY FIELD(p.typ, 'tandem', 'poukaz', 'kurz'), p.poradi, p.nazev`
   );
-  return rows;
+  return rows.map((p) => ({ ...p, prodavajici: prodavajiciZaznamu(p) }));
 }
 
 // ---------------------------------------------------------------- objednávka
@@ -130,7 +131,7 @@ export async function zalozPoukaz({
       if (puvodni) return { id: puvodni.id, novy: false };
 
       const [[produkt]] = await spojeni.query(
-        `SELECT p.id, p.nazev, p.cena_hal, s.procento AS dph_procento
+        `SELECT p.id, p.typ, p.nazev, p.cena_hal, p.prodavajici, s.procento AS dph_procento
            FROM produkty p LEFT JOIN dph_sazby s ON s.id = p.dph_sazba_id
           WHERE p.slug = ? AND ${KDE_NABIDKA}`,
         [slug]
@@ -142,14 +143,14 @@ export async function zalozPoukaz({
       const [vlozeno] = await spojeni.query(
         `INSERT INTO poukazy
            (verejny_token, klic_odeslani, zakaznik_id, produkt_id, nazev_snapshot,
-            pocet_osob, cena_hal, dph_procento, pro_koho, vzkaz, zdroj, splatnost,
+            pocet_osob, cena_hal, dph_procento, prodavajici, pro_koho, vzkaz, zdroj, splatnost,
             souhlas_vop_at, souhlas_vop_text, souhlas_gdpr_at, souhlas_gdpr_text, vytvoril_id)
-         SELECT ?, ?, ?, p.id, p.nazev, ?, p.cena_hal * ?, ?, ?, ?, ?,
+         SELECT ?, ?, ?, p.id, p.nazev, ?, p.cena_hal * ?, ?, ?, ?, ?, ?,
                 DATE_ADD(?, INTERVAL ? DAY), ?, ?, ?, ?, ?
            FROM produkty p WHERE p.id = ?`,
         [
           crypto.randomBytes(16).toString('hex'), klic, zakaznikId,
-          pocetOsob, pocetOsob, produkt.dph_procento, proKoho, vzkaz, zdroj,
+          pocetOsob, pocetOsob, produkt.dph_procento, prodavajiciZaznamu(produkt), proKoho, vzkaz, zdroj,
           isoDatum(ted), splatnostDni,
           // Kupující odklikává jednu větu, která kryje podmínky i osobní údaje.
           souhlas ? ted : null, souhlas ? textSouhlasu : null,
@@ -233,7 +234,9 @@ export async function zamkniPoukazKUplatneni(spojeni, text, { produkt, pocetOsob
   if (!poukaz || poukaz.stav !== 'zaplaceny' || jeProsly(poukaz)) throw chybaNeplatnyKod();
 
   const jinyTandem = poukaz.produkt_typ === 'tandem' && produkt.typ === 'tandem';
-  if (poukaz.produkt_id !== produkt.id && !jinyTandem) {
+  // Poukaz jedné firmy nemůže zaplatit službu té druhé.
+  const stejnyProdavajici = prodavajiciZaznamu(poukaz) === prodavajiciZaznamu(produkt);
+  if ((poukaz.produkt_id !== produkt.id && !jinyTandem) || !stejnyProdavajici) {
     const zprava = `Poukaz je na „${poukaz.nazev_snapshot}“. Tady ho uplatnit nejde, ozvi se nám.`;
     throw chybaKonflikt(zprava, { poukaz_kod: zprava });
   }
@@ -377,6 +380,14 @@ export async function nactiPoukazProKupujiciho(cislo, token) {
   return poukaz && poukaz.verejny_token === token ? poukaz : null;
 }
 
+/** Kam poukaz zaplatit. Null = není co, nebo není kam. */
+export async function platbaPoukazu(poukaz) {
+  if (poukaz.stav !== 'objednany') return null;
+  return platebniUdaje({
+    cislo: poukaz.cislo, castkaHal: poukaz.cena_hal, prodavajici: prodavajiciZaznamu(poukaz),
+  });
+}
+
 export function odkazNaPoukaz(poukaz) {
   return `/poukaz/${poukaz.cislo}?t=${poukaz.verejny_token}`;
 }
@@ -386,9 +397,7 @@ export function odkazNaPoukaz(poukaz) {
 /** Vrací výsledek odeslání, nebo null. Chyba e-mailu nesmí shodit prodej. */
 export async function posliOPoukazu(klic, poukaz, { prijemce = poukaz.zakaznik_email } = {}) {
   try {
-    const platba = poukaz.stav === 'objednany'
-      ? await platebniUdaje({ cislo: poukaz.cislo, castkaHal: poukaz.cena_hal })
-      : null;
+    const platba = await platbaPoukazu(poukaz);
     return await posliZeSablony(klic, {
       prijemce,
       odpovedetNa: jeInterni(klic) ? poukaz.zakaznik_email : null,

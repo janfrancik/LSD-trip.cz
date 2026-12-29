@@ -34,6 +34,8 @@ export {
   isoDatum, denVTydnu, oDniDal,
 };
 
+export const PRODAVAJICI = { spolek: 'spolek LSD', helitour: 'Helitour s.r.o.' };
+
 // Peníze držíme v haléřích, zobrazujeme v korunách.
 export function kc(halere) {
   const koruny = Number(halere ?? 0) / 100;

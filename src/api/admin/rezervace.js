@@ -23,6 +23,8 @@ import { zvaliduj, schemaSeznam, schemaEmail, schemaJmeno, schemaTelefon } from 
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { posliCsv, anoNe } from '../../csv.js';
+import { nactiNastaveni } from '../../nastaveni.js';
+import { PRODAVAJICI, prodavajiciZaznamu } from '../../prodavajici.js';
 import { datum as formatujDatum } from '../../cas.js';
 import {
   STAVY, STAVY_DRZICI_MISTO, zapisPrihlasku, nactiPrihlasku, prepocitejObsazenost,
@@ -135,7 +137,7 @@ router.get(
     const { kde, params } = filtrSeznamu(req, q);
 
     const [data] = await pool.query(
-      `SELECT r.kod, r.stav, r.pocet_osob, r.cena_hal, r.uhrazeno_hal, r.created_at, r.zdroj,
+      `SELECT r.kod, r.prodavajici, p.typ AS produkt_typ, r.stav, r.pocet_osob, r.cena_hal, r.uhrazeno_hal, r.created_at, r.zdroj,
               z.jmeno AS zakaznik_jmeno, z.email AS zakaznik_email, z.telefon AS zakaznik_telefon,
               p.nazev AS produkt_nazev, t.datum
          FROM rezervace r
@@ -148,14 +150,20 @@ router.get(
       params
     );
 
+    const nastaveni = await nactiNastaveni();
+    const nazvyFirem = Object.fromEntries(
+      Object.keys(PRODAVAJICI).map((klic) => [klic, nastaveni[`${klic}.nazev`]])
+    );
+
     posliCsv(
       res,
       'prihlasky.csv',
-      ['Číslo', 'Přijato', 'Kurz', 'Termín', 'Zákazník', 'E-mail', 'Telefon',
+      ['Číslo', 'Přijato', 'Prodávající', 'Kurz', 'Termín', 'Zákazník', 'E-mail', 'Telefon',
         'Osob', 'Stav', 'Cena Kč', 'Zaplaceno Kč', 'Zdroj'],
       data.map((r) => [
         r.kod,
         formatujDatum(r.created_at),
+        nazvyFirem[prodavajiciZaznamu(r)],
         r.produkt_nazev,
         r.datum ? formatujDatum(r.datum) : '',
         r.zakaznik_jmeno,

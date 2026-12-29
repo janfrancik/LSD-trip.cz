@@ -745,7 +745,11 @@ Prošlý poukaz není stav, pozná se podle `platnost_do`.
 - **Dvojí odeslání** hlídá `klic_odeslani` z formuláře.
 - **Tandemový den se vypisuje jednou**, pod kterýmkoli tandemem. Variantu si zákazník
   vybere v přihlášce a kapacita je společná.
-- **QR platba** se ukáže, jakmile je v Nastavení → Údaje spolku vyplněný účet a IBAN.
+- **Prodávají dvě firmy** (`src/prodavajici.js`): kurzy spolek s 12 % DPH, tandemy
+  Helitour s.r.o. s 21 %. Každá má v Nastavení vlastní údaje a účet, u položky nabídky
+  jde prodávající změnit. K přihlášce a poukazu se ukládá kopie, takže pozdější změna
+  nepřesměruje už rozběhnutou platbu.
+- **QR platba** se ukáže, jakmile má prodávající v Nastavení vyplněný účet a IBAN.
   Do té doby web píše, že platební údaje pošleme.
 
 Administrace: Přehled → „Prodat poukaz“, obrazovka Poukazy (`/api/admin/poukazy`, oblast
