@@ -8,7 +8,7 @@
 import { api, dotaz } from '../api.js';
 import {
   esc, kc, datumCas, prazdno, strankovani, hlaska, potvrd, pole, ukazChybyPoli,
-  formularModal, PRODAVAJICI,
+  formularModal,
 } from '../ui.js';
 import { nahrajFotku, MAX_BAJTU_FOTKA } from '../obrazky.js';
 import { omezNaKurz } from './terminy.js';
@@ -431,9 +431,6 @@ function sekceCena(kurz, sazby) {
                napoveda: 'Na stránce Dárkový poukaz se nabídne, jakmile má cenu a je zveřejněné.' })}
       ${pole({ klic: 'duvod_zmeny_ceny', popisek: 'Proč se cena mění', hodnota: '',
                napoveda: 'Nepovinné. Uloží se do historie cen dole, ať je za rok jasné, co se tehdy stalo.' })}
-      ${pole({ klic: 'prodavajici', popisek: 'Kdo prodává', typ: 'vyber', hodnota: kurz.prodavajici ?? '',
-               moznosti: Object.entries(PRODAVAJICI).map(([hodnota, popis]) => ({ hodnota, popis })),
-               napoveda: 'Na účet téhle firmy půjdou nové platby. Kurzy mají 12 % DPH, tandemy 21 %.' })}
       ${pole({ klic: 'dph_sazba_id', popisek: 'Sazba DPH', typ: 'vyber', hodnota: kurz.dph_sazba_id ?? '',
                moznosti: sazby.filter((s) => s.aktivni).map((s) => ({ hodnota: s.id, popis: s.nazev })) })}
     `
@@ -900,7 +897,6 @@ function navazFormular(koren, kurz, id) {
       vyzaduje_lekarskou_prohlidku: prepinac('vyzaduje_lekarskou_prohlidku'),
       vyzaduje_zdravotni_prohlaseni: prepinac('vyzaduje_zdravotni_prohlaseni'),
       poukaz_prodej: prepinac('poukaz_prodej'),
-      prodavajici: hodnota('prodavajici'),
       aktivni: prepinac('aktivni'),
       seo_title: hodnota('seo_title'),
       seo_description: hodnota('seo_description'),

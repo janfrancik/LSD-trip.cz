@@ -1,33 +1,21 @@
 // src/prodavajici.js
 //
-// Kdo co prodává. Kurzy spolek, tandemy Helitour s.r.o. Každý má vlastní údaje
-// a účet v nastavení (klíče `<prodávající>.ico` atd.) a vlastní výchozí DPH.
+// Kdo co prodává. Všechno na webu spolek. Helitour s.r.o. prodává jen přes
+// Slevomat a zůstává u objednávek, které pod ním na webu vznikly dřív. Každý má
+// vlastní údaje a účet v nastavení (klíče `<prodávající>.ico` atd.).
 
 import { nactiNastaveni } from './nastaveni.js';
 
 export const PRODAVAJICI = {
-  spolek: {
-    dphKod: 'snizena12',
-    podminky: {
-      prihlaska: 'souhlasy.vop_text', poukaz: 'souhlasy.gdpr_poukaz_text', odkaz: 'souhlasy.vop_odkaz',
-    },
-  },
-  helitour: {
-    dphKod: 'zakladni21',
-    podminky: {
-      prihlaska: 'souhlasy.helitour_vop_text', poukaz: 'souhlasy.helitour_poukaz_text',
-      odkaz: 'souhlasy.helitour_vop_odkaz',
-    },
-  },
+  spolek: { odkazPodminek: 'souhlasy.vop_odkaz' },
+  helitour: { odkazPodminek: 'helitour.vop_odkaz' },
 };
 
-export function vychoziProdavajici(typProduktu) {
-  return typProduktu === 'tandem' ? 'helitour' : 'spolek';
-}
+export const PRODAVAJICI_WEBU = 'spolek';
 
-/** Prodávající uložený u řádku, u záznamu bez něj podle typu produktu. */
-export function prodavajiciZaznamu({ prodavajici, produkt_typ, typ }) {
-  return prodavajici ?? vychoziProdavajici(produkt_typ ?? typ);
+/** Prodávající uložený u přihlášky, poukazu nebo položky nabídky. */
+export function prodavajiciZaznamu({ prodavajici }) {
+  return prodavajici ?? PRODAVAJICI_WEBU;
 }
 
 export async function nactiProdavajiciho(klic) {
@@ -42,26 +30,16 @@ export async function nactiProdavajiciho(klic) {
       .filter(Boolean).join(', '),
     ucet: udaj('bankovni_ucet') || null,
     iban: udaj('iban').replace(/\s/g, '').toUpperCase() || null,
+    odkazPodminek: String(nastaveni[PRODAVAJICI[klic].odkazPodminek] ?? '').trim(),
   };
 }
 
-/**
- * Podmínky, se kterými zákazník u prodávajícího souhlasí. `ulozit*` je znění
- * do záznamu: i s odkazem, aby bylo doložitelné, které podmínky to byly.
- */
-export function podminkyProdavajiciho(nastaveni, klic) {
-  const { podminky } = PRODAVAJICI[klic];
-  const odkaz = String(nastaveni[podminky.odkaz] ?? '').trim();
-  const sOdkazem = (text) => (odkaz ? `${text} (${odkaz})` : text);
-  const prihlaska = nastaveni[podminky.prihlaska];
-  const poukaz = nastaveni[podminky.poukaz];
-  return {
-    odkaz, prihlaska, poukaz,
-    ulozitPrihlaska: sOdkazem(prihlaska), ulozitPoukaz: sOdkazem(poukaz),
-  };
+/** Znění souhlasu do záznamu: i s odkazem, aby bylo doložitelné, s čím člověk souhlasil. */
+export function souhlasKUlozeni(text, odkaz) {
+  return odkaz ? `${text} (${odkaz})` : text;
 }
 
-/** „Prodává Helitour s.r.o., IČO 03469981, Holečkova 789/49, 150 00 Praha 5.“ */
+/** „Prodává Letecká společnost dobrodruhů z.s., IČO 26561506, Holečkova 789/49, 150 00 Praha 5.“ */
 export async function vetaOProdavajicim(klic) {
   const p = await nactiProdavajiciho(klic);
   return `Prodává ${[p.nazev, p.ico && `IČO ${p.ico}`, p.sidlo].filter(Boolean).join(', ')}.`;

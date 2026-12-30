@@ -16,7 +16,7 @@ import { hodnota, nactiNastaveni } from './nastaveni.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
-import { prodavajiciZaznamu, podminkyProdavajiciho } from './prodavajici.js';
+import { prodavajiciZaznamu, souhlasKUlozeni } from './prodavajici.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
 
 export const STAVY_POUKAZU = ['objednany', 'zaplaceny', 'uplatneny', 'storno'];
@@ -137,7 +137,9 @@ export async function zalozPoukaz({
       if (!produkt) throw chybaKonflikt('Tenhle poukaz už není v nabídce. Vyber prosím jiný.');
 
       const prodavajici = prodavajiciZaznamu(produkt);
-      const textSouhlasu = podminkyProdavajiciho(nastaveni, prodavajici).ulozitPoukaz;
+      const textSouhlasu = souhlasKUlozeni(
+        nastaveni['souhlasy.gdpr_poukaz_text'], nastaveni['souhlasy.vop_odkaz']
+      );
       const zakaznikId = await najdiNeboZalozZakaznika(spojeni, kontakt);
       const ted = new Date();
       const [vlozeno] = await spojeni.query(
@@ -234,9 +236,7 @@ export async function zamkniPoukazKUplatneni(spojeni, text, { produkt, pocetOsob
   if (!poukaz || poukaz.stav !== 'zaplaceny' || jeProsly(poukaz)) throw chybaNeplatnyKod();
 
   const jinyTandem = poukaz.produkt_typ === 'tandem' && produkt.typ === 'tandem';
-  // Poukaz jedné firmy nemůže zaplatit službu té druhé.
-  const stejnyProdavajici = prodavajiciZaznamu(poukaz) === prodavajiciZaznamu(produkt);
-  if ((poukaz.produkt_id !== produkt.id && !jinyTandem) || !stejnyProdavajici) {
+  if (poukaz.produkt_id !== produkt.id && !jinyTandem) {
     const zprava = `Poukaz je na „${poukaz.nazev_snapshot}“. Tady ho uplatnit nejde, ozvi se nám.`;
     throw chybaKonflikt(zprava, { poukaz_kod: zprava });
   }

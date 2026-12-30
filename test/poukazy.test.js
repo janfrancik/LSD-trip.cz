@@ -172,14 +172,14 @@ test('stránka objednávky: bez účtu slib, s účtem QR, po zaplacení kód', 
   const cti = async () => (await fetch(server.url + data.odkaz)).text();
 
   assert.match(await cti(), /Platební údaje ti pošleme/);
-  // Účet spolku tandemu nestačí, ten prodává Helitour.
-  await nastav({ 'spolek.bankovni_ucet': '111/0100' });
+  // Účet Helitour nestačí, na webu prodává spolek.
+  await nastav({ 'helitour.bankovni_ucet': '111/0100' });
   assert.match(await cti(), /Platební údaje ti pošleme/);
-  await nastav({ 'helitour.bankovni_ucet': '19-2000145399/0800', 'helitour.iban': 'CZ65 0800 0000 1920 0014 5399' });
+  await nastav({ 'spolek.bankovni_ucet': '19-2000145399/0800', 'spolek.iban': 'CZ65 0800 0000 1920 0014 5399' });
   const sUctem = await cti();
   assert.match(sUctem, /19-2000145399\/0800/);
   assert.match(sUctem, /<svg/);
-  assert.match(sUctem, /Helitour s\.r\.o\./);
+  assert.match(sUctem, /Letecká společnost dobrodruhů/);
   assert.ok(!sUctem.includes('111/0100'));
 
   const [[{ id }]] = await pool.query('SELECT id FROM poukazy');
@@ -271,71 +271,71 @@ test('sazba příplatku musí být celé nezáporné číslo', async () => {
 
 // --------------------------------------------------------------- podmínky
 
-test('u tandemu se ukládá souhlas s podmínkami Helitour, u kurzu spolku', async () => {
-  for (const [p, ocekavane, zdravi] of [[tandem, /Helitour.*obchodni-podminky-helitour/, /tandem/], [kurz, /spolku/, /výcviku/]]) {
+test('souhlas je s podmínkami spolku, ukládá se i odkaz a tandem má vlastní zdravotní prohlášení', async () => {
+  await nastav({ 'souhlasy.vop_odkaz': '/assets/dokumenty/nove.pdf' });
+  for (const [p, zdravi] of [[tandem, /tandem/], [kurz, /výcviku/]]) {
     const termin = await vypisTermin(p.id);
     await web.post('/api/prihlasky', prihlaska(termin.id, { email: `p${p.id}@example.invalid` }));
     await web.post('/api/poukazy', objednavka({ slug: p.slug }));
     const [[r]] = await pool.query('SELECT souhlas_vop_text, souhlas_zdravi_text FROM rezervace ORDER BY id DESC LIMIT 1');
     const [[v]] = await pool.query('SELECT souhlas_vop_text FROM poukazy ORDER BY id DESC LIMIT 1');
-    assert.match(r.souhlas_vop_text, ocekavane);
+    assert.match(r.souhlas_vop_text, /spolku.*nove\.pdf/);
     assert.match(r.souhlas_zdravi_text, zdravi);
-    assert.equal(/Helitour/.test(v.souhlas_vop_text), p === tandem);
+    assert.match(v.souhlas_vop_text, /nove\.pdf/);
   }
 });
 
-test('stránky tandemu odkazují na podmínky Helitour a dokument existuje', async () => {
+test('nákup tandemu ukazuje příplatek a o Helitour nemluví', async () => {
   await vypisTermin(tandem.id);
   for (const cesta of ['/tandem', '/darkovy-poukaz']) {
     const html = await (await fetch(server.url + cesta)).text();
-    const [, odkaz] = html.match(/href="([^"]*obchodni-podminky-helitour[^"]*)"/);
-    const dokument = await fetch(server.url + odkaz);
-    assert.equal(dokument.status, 200);
-    assert.match(dokument.headers.get('content-type'), /pdf/);
     assert.match(html, /nad 100 kg/);
+    assert.match(html, /Prodává Letecká společnost dobrodruhů/);
+    assert.doesNotMatch(html, /helitour/i);
   }
 });
 
 // ------------------------------------------------------------- prodávající
 
-test('kurz prodává spolek s 12 % DPH, tandem Helitour s 21 %', async () => {
+test('kurz i tandem prodává spolek, sazba DPH se u tandemu nemění', async () => {
   const naTandem = await prodej();
   const naKurz = await prodej({ slug: kurz.slug });
   const [rows] = await pool.query('SELECT id, prodavajici, dph_procento FROM poukazy ORDER BY id');
   assert.deepEqual(rows.map((r) => ({ ...r, dph_procento: Number(r.dph_procento) })), [
-    { id: naTandem.id, prodavajici: 'helitour', dph_procento: 21 },
+    { id: naTandem.id, prodavajici: 'spolek', dph_procento: 21 },
     { id: naKurz.id, prodavajici: 'spolek', dph_procento: 12 },
   ]);
 });
 
-test('přihláška na kurz se platí spolku, na tandem Helitour', async () => {
+test('přihláška na kurz i na tandem se platí spolku', async () => {
   await nastav({ 'spolek.bankovni_ucet': '111/0100', 'helitour.bankovni_ucet': '222/0100' });
-  for (const [produktId, ucet, cizi] of [[kurz.id, '111/0100', '222/0100'], [tandem.id, '222/0100', '111/0100']]) {
+  for (const produktId of [kurz.id, tandem.id]) {
     const termin = await vypisTermin(produktId);
     const { data } = await web.post('/api/prihlasky', prihlaska(termin.id, { email: `u${produktId}@example.invalid` }));
     const html = await (await fetch(server.url + data.odkaz)).text();
-    assert.ok(html.includes(ucet), ucet);
-    assert.ok(!html.includes(cizi), cizi);
+    assert.ok(html.includes('111/0100'));
+    assert.ok(!html.includes('222/0100'));
   }
 });
 
-test('změna prodávajícího v nabídce nepřesměruje platbu už objednaného poukazu', async () => {
+test('starší poukaz Helitour si nechá účet i podmínky a jde uplatnit na tandem', async () => {
   await nastav({ 'spolek.bankovni_ucet': '111/0100', 'helitour.bankovni_ucet': '222/0100' });
   const { data } = await web.post('/api/poukazy', objednavka());
-  assert.equal((await admin.patch(`/api/admin/produkty/${tandem.id}`, { prodavajici: 'spolek' })).status, 200);
+  await pool.query("UPDATE poukazy SET prodavajici = 'helitour'");
   const html = await (await fetch(server.url + data.odkaz)).text();
   assert.ok(html.includes('222/0100'));
-  assert.equal((await admin.patch(`/api/admin/produkty/${tandem.id}`, { prodavajici: 'nekdo' })).status, 400);
-});
+  assert.ok(!html.includes('111/0100'));
+  assert.equal((await fetch(`${server.url}/assets/dokumenty/obchodni-podminky-helitour-2015-01.pdf`)).status, 200);
 
-test('poukaz jedné firmy nezaplatí službu druhé', async () => {
   const p = await prodej();
-  await admin.patch(`/api/admin/produkty/${kamera.id}`, { prodavajici: 'spolek' });
+  await pool.query("UPDATE poukazy SET prodavajici = 'helitour' WHERE id = ?", [p.id]);
+  const [[ulozeny]] = await pool.query('SELECT * FROM poukazy WHERE id = ?', [p.id]);
+  const { odkazNaPoukaz } = await import('../src/poukazy.js');
+  const zaplaceny = await (await fetch(server.url + odkazNaPoukaz(ulozeny))).text();
+  assert.match(zaplaceny, /obchodni-podminky-helitour/);
   const termin = await vypisTermin(tandem.id);
-  const { status } = await web.post('/api/prihlasky', prihlaska(termin.id, {
-    varianta: kamera.slug, poukaz_kod: p.kod,
-  }));
-  assert.equal(status, 409);
+  const { status } = await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod }));
+  assert.equal(status, 201);
 });
 
 // --------------------------------------------------------------- administrace
