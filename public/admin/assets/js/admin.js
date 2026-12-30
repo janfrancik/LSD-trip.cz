@@ -11,6 +11,7 @@ import * as noveHeslo from './obrazovky/nove-heslo.js';
 import * as dashboard from './obrazovky/dashboard.js';
 import * as poptavky from './obrazovky/poptavky.js';
 import * as kurzy from './obrazovky/kurzy.js';
+import * as galerie from './obrazovky/galerie.js';
 import * as terminy from './obrazovky/terminy.js';
 import * as prihlasky from './obrazovky/prihlasky.js';
 import * as poukazy from './obrazovky/poukazy.js';
@@ -34,6 +35,7 @@ const OBRAZOVKY = [
   { cesta: 'poukazy', nazev: 'Poukazy', ikona: '❖', oblast: 'poukazy', modul: poukazy, vMenu: true },
   { cesta: 'terminy', nazev: 'Termíny', ikona: '▦', oblast: 'terminy', modul: terminy, vMenu: true },
   { cesta: 'kurzy', nazev: 'Nabídka', ikona: '▲', oblast: 'produkty', modul: kurzy, vMenu: true },
+  { cesta: 'galerie', nazev: 'Fotogalerie', ikona: '▣', oblast: 'galerie', modul: galerie, vMenu: true },
   { cesta: 'emaily', nazev: 'E-maily', ikona: '▤', oblast: 'emaily_log', modul: emaily, vMenu: true },
   { cesta: 'uzivatele', nazev: 'Uživatelé', ikona: '☺', oblast: 'uzivatele', modul: uzivatele, vMenu: true },
   { cesta: 'nastaveni', nazev: 'Nastavení', ikona: '⚙', oblast: 'nastaveni', modul: nastaveni, vMenu: true },

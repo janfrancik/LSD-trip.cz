@@ -18,24 +18,28 @@
 
 import express from 'express';
 import { asyncHandler, chybaNenalezeno } from '../chyby.js';
-import { nactiSouborPodleKodu, cestaKSouboru, verzeProWeb, DELKA_KODU } from '../soubory.js';
+import { nactiSouborPodleKodu, cestaKSouboru, verzeProWeb, nahledProWeb, DELKA_KODU } from '../soubory.js';
 
 const router = express.Router();
 
+// /media/<kod> je fotka, /media/<kod>/nahled její čtvercový náhled do galerie.
 router.get(
-  `/:kod([0-9a-f]{${DELKA_KODU}})`,
+  `/:kod([0-9a-f]{${DELKA_KODU}})/:nahled(nahled)?`,
   asyncHandler(async (req, res) => {
     const soubor = await nactiSouborPodleKodu(req.params.kod);
     if (!soubor) throw chybaNenalezeno('Obrázek nenalezen.');
 
     // Ven jde webová verze (delší strana 1600 px), ne originál z mobilu.
     // Originál zůstává ve volume jako záloha a zdroj pro další velikosti.
-    const cesta = cestaKSouboru(verzeProWeb(soubor).cesta);
+    const verze = req.params.nahled
+      ? nahledProWeb(soubor)
+      : { cesta: verzeProWeb(soubor).cesta, mime: soubor.mime };
+    const cesta = cestaKSouboru(verze.cesta);
     if (!cesta) throw chybaNenalezeno('Obrázek nenalezen.');
 
     // Obsah souboru se nikdy nemění, takže se smí cachovat natvrdo.
     // Výměnou fotky vznikne nový záznam, a tedy i nová adresa.
-    res.type(soubor.mime);
+    res.type(verze.mime);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.sendFile(cesta, (chyba) => {
       // Záznam v databázi je, soubor na disku ne - například po obnově

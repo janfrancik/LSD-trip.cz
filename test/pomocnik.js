@@ -105,6 +105,7 @@ export async function vycistiData(pool) {
     'produkt_kroky',
     'produkt_pozadavky',
     'produkty',
+    'galerie',
     'soubory',
     'uzivatele',
   ];

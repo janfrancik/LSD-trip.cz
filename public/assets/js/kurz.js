@@ -55,8 +55,8 @@
 
   /* ------------------------------------------------------------ poptávka */
 
-  var poptavka = document.querySelector('[data-poptavka]');
-  if (poptavka) {
+  /* Na jedné stránce jich může být víc: poptávka kurzu a dotaz z bubliny. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-poptavka]'), function (poptavka) {
     var odesilamPoptavku = false;
 
     poptavka.addEventListener('submit', function (e) {
@@ -69,6 +69,11 @@
         rekni(poptavka, 'Vyplň prosím jméno a platný e-mail, ať se máme kam ozvat.', true);
         return;
       }
+      var jeDotaz = poptavka.hasAttribute('data-dotaz');
+      if (jeDotaz && !hodnota(poptavka, 'zprava')) {
+        rekni(poptavka, 'Napiš prosím, na co se chceš zeptat.', true);
+        return;
+      }
 
       var tlacitko = poptavka.querySelector('[data-odeslat]');
       var popisTlacitka = tlacitko.textContent;
@@ -78,7 +83,7 @@
       rekni(poptavka, '');
 
       var predmet = poptavka.getAttribute('data-predmet');
-      var radky = [predmet || 'Kurz: ' + poptavka.getAttribute('data-kurz')];
+      var radky = jeDotaz ? [] : [predmet || 'Kurz: ' + poptavka.getAttribute('data-kurz')];
       if (hodnota(poptavka, 'termin')) radky.push('Termín: ' + hodnota(poptavka, 'termin'));
       if (hodnota(poptavka, 'zprava')) radky.push('', hodnota(poptavka, 'zprava'));
 
@@ -86,14 +91,16 @@
         jmeno: jmeno,
         email: email,
         telefon: hodnota(poptavka, 'telefon'),
-        zprava: radky.join('\n'),
+        zprava: radky.join('\n').trim(),
         web: hodnota(poptavka, 'web')
       })
-        .then(function () {
+        .then(function (data) {
           poptavka.querySelector('.field-grid').hidden = true;
           poptavka.querySelector('[name="zprava"]').hidden = true;
           tlacitko.hidden = true;
-          rekni(poptavka, 'Poptávka odeslána, ozveme se. Nic teď neplatíš a nic není závazné.');
+          rekni(poptavka, jeDotaz
+            ? 'Děkujeme. ' + data.zprava
+            : 'Poptávka odeslána, ozveme se. Nic teď neplatíš a nic není závazné.');
         })
         .catch(function (chyba) {
           odesilamPoptavku = false;
@@ -102,7 +109,7 @@
           rekni(poptavka, chyba.message + ' Zkus to prosím znovu, nebo nám zavolej.', true);
         });
     });
-  }
+  });
 
   /* -------------------------------------------------------------- společné */
 

@@ -135,40 +135,15 @@ test('v kódu aplikace není natvrdo napsaná doména', async () => {
   );
 });
 
-// Co ve `public/` zbývá ze starého webu. Jsou to adresy fotek na titulce
-// (hero, produkty, aktuality, tým, galerie) a kontaktní e-mail. Fotky se
-// přenesou do vlastního úložiště až ve fázi 5 ("Migrace fotek ze starého
-// webu" v docs/plan-administrace.md §7), do té doby se z něj načítají.
-//
-// Tohle NENÍ výjimka pro celé soubory - je to vyjmenovaný seznam toho, co
-// tam dnes je. Cokoli dalšího test shodí, takže nová natvrdo napsaná doména
-// se do webu nedostane. Jak budou fotky ubývat, bude se seznam zkracovat;
-// až bude prázdný, zůstane z testu totéž co u `src/`.
+// Fotky lidí na stránce O nás se zatím načítají ze starého webu. Je to
+// vyjmenovaný seznam, ne výjimka pro celý soubor: cokoli dalšího test shodí.
 const STARY_WEB_ZATIM_POVOLENO = {
-  'public/assets/js/app.js': [
-    // Kontaktní e-mail. Do nastavení patří taky (provoz.email už existuje),
-    // napojí se při převodu obsahu webu na databázi.
-    'mailto:info@lsd-trip.cz',
-    '>info@lsd-trip.cz</a></div></div>',
-  ],
-  'public/assets/js/data.js': [
-    'https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg',
-    'https://www.lsd-trip.cz/image/eshop/1512893393_image_img_5635ab.jpeg',
-    'https://www.lsd-trip.cz/image/carousel/1652266303_1_image_28350.jpg',
-    'https://www.lsd-trip.cz/image/carousel/1512896173_1_image_zv2.jpg',
-    'https://www.lsd-trip.cz/image/gallery/',
-    'https://www.lsd-trip.cz/image/news/1787649526_1_image_srpen1.jpg',
-    'https://www.lsd-trip.cz/image/news/1786465737_1_image_bc527bf2-415c-40dc-a6b9-db69180468aa.jpg',
-    'https://www.lsd-trip.cz/image/news/1785300889_1_image_vlcsnap-2026-07-28-17h53m57s259.jpg',
-    'https://www.lsd-trip.cz/image/member/',
-  ],
-  'public/assets/css/style.css': [
-    // Fotka na náhledu dárkového poukazu, tatáž jako v data.js.
-    'https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg',
-  ],
-  'public/index.html': [
-    // Obrázek do náhledu při sdílení na sítích.
-    'https://www.lsd-trip.cz/image/eshop/1512969318_image_gopr3595_00_00_49_00_49.jpg',
+  'src/web/sablony/o-nas.html': [
+    'https://www.lsd-trip.cz/image/member/1372779154_image_jeseniky-2010-016.jpg',
+    'https://www.lsd-trip.cz/image/member/1396448517_image_p1090735.jpg',
+    'https://www.lsd-trip.cz/image/member/1434792026_image_liza.jpg',
+    'https://www.lsd-trip.cz/image/member/1475007122_image_080.jpg',
+    'https://www.lsd-trip.cz/image/member/1469002345_image_img_7829--copy.jpg',
   ],
 };
 
@@ -202,7 +177,10 @@ async function najdiAdresy(adresar, pripony) {
 
 test('ve veřejném webu nepřibyla žádná natvrdo napsaná doména', async (t) => {
   // navrh_2/ je statická ukázka pro majitelku, ne kód aplikace - neprochází se.
-  const nalezeno = await najdiAdresy(path.join(rootDir, 'public'), ['.js', '.html', '.css']);
+  const nalezeno = {
+    ...await najdiAdresy(path.join(rootDir, 'public'), ['.js', '.html', '.css']),
+    ...await najdiAdresy(path.join(rootDir, 'src', 'web', 'sablony'), ['.html']),
+  };
 
   const nove = [];
   for (const [soubor, adresy] of Object.entries(nalezeno)) {

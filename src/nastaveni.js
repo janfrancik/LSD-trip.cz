@@ -230,6 +230,21 @@ export const REGISTR = {
     vychozi: 'Vyber den a variantu, vyplň účastníky a máš hotovo. Místo ti hned podržíme.',
   },
 
+  'web.email': {
+    skupina: 'web', typ: 'email', popisek: 'E-mail na stránce Kontakt', vychozi: '',
+    napoveda: 'Vidí ho návštěvníci webu. Kam chodí upozornění na nové poptávky, se nastavuje zvlášť v části Provoz.',
+  },
+  'web.dotaz_vyzva': {
+    skupina: 'web', typ: 'text', popisek: 'Bublina s dotazem', vychozi: 'Napište nám dotaz',
+    max: 40, povinne: true,
+    napoveda: 'Tlačítko vpravo dole na každé stránce webu, po kliknutí se otevře krátký formulář.',
+  },
+  'web.odpoved_do_hodin': {
+    skupina: 'web', typ: 'cislo', cele: true, popisek: 'Do kolika hodin odpovídáme na dotazy', vychozi: '24',
+    min: 1, max: 720,
+    napoveda: 'Ukazuje se v bublině s dotazem a po odeslání zprávy.',
+  },
+
   'emaily.podpis': {
     skupina: 'emaily', typ: 'textarea', popisek: 'Podpis pod e-maily',
     vychozi: 'Letecká společnost dobrodruhů z.s.',
@@ -322,4 +337,10 @@ export async function registrProKlienta() {
       hodnota: hodnoty[klic],
     })),
   };
+}
+
+/** „do 24 hodin“ - lhůta odpovědi slíbená v bublině i po odeslání zprávy. */
+export async function lhutaOdpovedi() {
+  const hodin = await hodnota('web.odpoved_do_hodin');
+  return `do ${hodin} ${hodin === 1 ? 'hodiny' : 'hodin'}`;
 }

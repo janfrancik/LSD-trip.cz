@@ -158,6 +158,47 @@ async function vyrobWebovouVerzi(bajty, cesta, mime, { sirka, vyska }) {
   }
 }
 
+// Náhled do mřížky fotogalerie je čtverec. 520 px stačí i na displeji
+// s dvojnásobnou hustotou, dlaždice má na stránce nejvýš 260 px.
+const STRANA_NAHLEDU = 520;
+
+/**
+ * Vyrobí čtvercový náhled, pokud ho soubor ještě nemá. Když se to nepovede,
+ * na web jde místo něj běžná webová verze - fotka je jen zbytečně velká.
+ */
+export async function zajistiNahled(souborId) {
+  const soubor = await nactiSoubor(souborId);
+  const varianty = rozbalVarianty(soubor?.varianty) ?? {};
+  if (!soubor || varianty.nahled) return;
+
+  try {
+    const { dir, name } = path.posix.parse(soubor.cesta);
+    const relativni = path.posix.join(dir, `${name}-n${STRANA_NAHLEDU}.webp`);
+    const { data, info } = await sharp(await readFile(cestaKSouboru(soubor.cesta)))
+      .autoOrient()
+      .resize({ width: STRANA_NAHLEDU, height: STRANA_NAHLEDU, fit: 'cover', position: 'attention' })
+      .webp({ quality: JAKOST })
+      .toBuffer({ resolveWithObject: true });
+    await writeFile(cestaKSouboru(relativni), data);
+
+    const nahled = { cesta: relativni, sirka: info.width, vyska: info.height, velikost_b: info.size };
+    await pool.query('UPDATE soubory SET varianty = ? WHERE id = ?', [
+      JSON.stringify({ ...varianty, nahled }),
+      souborId,
+    ]);
+  } catch (chyba) {
+    console.error('[soubory] náhled se nepodařilo vyrobit:', chyba.message);
+  }
+}
+
+/** Cesta a typ náhledu; bez náhledu webová verze. */
+export function nahledProWeb(soubor) {
+  const nahled = rozbalVarianty(soubor.varianty)?.nahled;
+  return nahled?.cesta
+    ? { cesta: nahled.cesta, mime: 'image/webp' }
+    : { cesta: verzeProWeb(soubor).cesta, mime: soubor.mime };
+}
+
 // Sloupec `varianty` je v MariaDB LONGTEXT s kontrolou na JSON. Ovladač ho
 // dnes vrací už rozbalený, ale spoléhat se na to nebudeme.
 function rozbalVarianty(hodnota) {
@@ -409,10 +450,10 @@ export async function uklidOsireleSoubory() {
   );
 
   for (const radek of rows) {
-    // Z disku musí zmizet i webová verze, jinak by ve volume zůstávala
-    // bez souboru, ke kterému patřila.
-    const webova = rozbalVarianty(radek.varianty)?.web?.cesta;
-    for (const relativni of [radek.cesta, webova].filter(Boolean)) {
+    // Z disku musí zmizet i zmenšené verze, jinak by ve volume zůstávaly
+    // bez souboru, ke kterému patřily.
+    const varianty = rozbalVarianty(radek.varianty);
+    for (const relativni of [radek.cesta, varianty?.web?.cesta, varianty?.nahled?.cesta].filter(Boolean)) {
       const cesta = cestaKSouboru(relativni);
       if (cesta) await unlink(cesta).catch(() => {});
     }

@@ -85,7 +85,7 @@ router.get(
             })
           : poptavkaTandemu()}
         <p class="prose" style="margin-top:26px">
-          Nevíš, co čekat? <a href="/#/tandem">Jak tandem probíhá</a>.
+          Nevíš, co čekat? <a href="/tandemovy-seskok">Jak tandem probíhá</a>.
           Chceš ho věnovat? <a href="/darkovy-poukaz">Kup dárkový poukaz</a>.
         </p>
       </div>`;
@@ -212,7 +212,7 @@ router.get(
             ${uvod ? `<p class="lead" style="margin-bottom:34px">${escHtml(uvod)}</p>` : ''}
             ${formular ?? `<div class="box"><p class="prose" style="margin-bottom:22px">
                 Poukazy teď přes web neprodáváme. Napiš nám a domluvíme se.
-              </p><a class="btn btn--primary" href="/#/kontakt">Napsat nám</a></div>`}
+              </p><a class="btn btn--primary" href="/kontakt">Napsat nám</a></div>`}
           </div>`,
       })
     );
@@ -298,7 +298,7 @@ router.get(
               Odkaz je dlouhý a patří k němu i část za otazníkem. Když nepomůže
               otevřít ho znovu, ozvi se nám s číslem poukazu.
             </p>
-            <a class="btn btn--primary" href="/#/kontakt">Napsat nám</a>
+            <a class="btn btn--primary" href="/kontakt">Napsat nám</a>
           </div>`,
       }));
     }

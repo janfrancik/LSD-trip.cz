@@ -4,7 +4,7 @@ Web spolku **Letecká společnost dobrodruhů z.s.** — tandemové seskoky, par
 a dárkové poukazy. Letiště Jihlava — Henčov.
 
 Node.js 24 + Express (ES moduly) nad MariaDB 11.4. Frontend je čisté HTML, CSS a vanilla JS
-bez build kroku — Express ho servíruje jako statické soubory.
+bez build kroku — stránky skládá Express, styly a skripty servíruje jako statické soubory.
 
 Administrace na `/admin` se staví po fázích podle [docs/plan-administrace.md](docs/plan-administrace.md).
 **Hotová je fáze 1** (zabezpečení, přihlášení, role, audit, nastavení, poptávky, testovací prostředí).
@@ -17,21 +17,18 @@ průběh kurzu, zveřejnění, pořadí, historie cen a fotky včetně titulní 
 a termíny (`/admin/terminy`): místa, kapacita, stav, hromadné zakládání, kopie dne,
 zrušení s důvodem a instruktoři; přihlášky z webu včetně kapacity, souhlasů, e-mailů,
 soupisky na letiště a exportů.
-Veřejný web kurzy bere z databáze: titulka, `/kurzy` a `/kurz/:slug` (vykreslené na
-serveru). Tandem a aktuality zůstávají v `data.js`, dokud nebudou mít
-vlastní modul.
+Veřejný web vykresluje celý server. Kurzy, tandemy, termíny, poukazy a fotogalerie
+jdou z databáze; texty stránek Tandem, O nás a Časté dotazy jsou zatím v šablonách.
 
 ## Struktura
 
 ```
-public/index.html            shell webu — hlavička, patička, lightbox
-public/assets/               styly, obsahová data a aplikace webu
+public/assets/               styly, skripty, písma a obrázky webu
 public/admin/                administrace (samostatná aplikace, ES moduly)
 navrh_2/                     alternativní návrh vizuálu, servíruje se na /navrh-2/
-modra_design/                světle modrý návrh úvodní stránky, servíruje se na /modra-design/
-modra_design_2/              jeho střízlivější verze s fotkami, servíruje se na /modra-design-2/
-modra_design_3/              současný web ve světle modrých barvách, servíruje se na /modra-design-3/
-modra_design_4/              současný web v modro-černé, servíruje se na /modra-design-4/
+modra_design_2/              střízlivější verze úvodní stránky, servíruje se na /modra-design-2/
+modra_design_3/              bývalý web ve světle modrých barvách, servíruje se na /modra-design-3/
+modra_design_4/              bývalý web v modro-černé, servíruje se na /modra-design-4/
 
 src/app.js                   sestavení Express aplikace
 src/server.js                spuštění serveru, údržba, ukončení
@@ -40,13 +37,14 @@ src/db.js                    sdílený connection pool (mysql2)
 src/bezpecnost.js            hlavičky, CSP, robots.txt
 src/cas.js                   formátování data a času (Europe/Prague) — server i administrace
 src/nastaveni.js             registr nastavení (popisy v kódu, hodnoty v databázi)
+src/galerie.js               fotogalerie webu: pořadí, výměna, odebrání
 src/soubory.js               nahrané fotky: typ z obsahu, zmenšení pro web, úklid
 src/terminy.js               dny v rozsahu pro hromadné zadání, posun proběhlých termínů
 src/kurzy.js                 kurzy pro veřejnou část (API i stránky ze serveru)
 src/prihlasky.js             přihlášky: transakční kapacita, souhlasy, oznámení
 src/prihlasky-soupiska.js    soupiska termínu pro obrazovku, tisk i CSV
 src/csv.js                   export do CSV, které otevře Excel v češtině
-src/web/                     stránky vykreslované na serveru (/kurzy, /kurz/:slug)
+src/web/                     stránky webu; sablony/ drží hlavičku, patičku a texty
 src/audit.js                 zápis do auditu
 src/auth/                    hesla, session, CSRF, rate limit, role, 2FA
 src/api/verejne.js           veřejné API webu
@@ -237,6 +235,7 @@ středník uvnitř těla (trigger, procedura), oddělte příkazy řádkem `-- >
 | `GET` | `/api/terminy?typ=kurz` | Termíny kurzů pro výpisy — u termínu jen počet volných míst |
 | `POST` | `/api/prihlasky` | Přihláška na termín (rate limit 15/h, past na roboty, transakční kapacita) |
 | `GET` | `/api/prihlasky/:kod?t=` | Účastník vidí svou přihlášku. Bez tokenu 404 |
+| `GET` | `/media/:kod/nahled` | Čtvercový náhled fotky pro galerii (520 × 520 px). |
 | `GET` | `/media/:kod` | Nahraná fotka. Mimo `/api` schválně — adresa má být krátká a stálá a obrázky nesmí spadnout pod rate limit veřejného API. |
 
 Veřejné odpovědi **nikdy nevracejí osobní údaje**: u termínu jde ven počet volných míst,
@@ -255,6 +254,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Produkty (kurzy) | `GET|POST /produkty`, `GET|PATCH|DELETE /produkty/:id`, `POST /produkty/:id/obnovit`, `POST /produkty/poradi`, `PUT /produkty/:id/pozadavky`, `PUT /produkty/:id/kroky`, `GET /produkty/:id/cenik-historie` |
 | Sazby DPH | `GET /dph-sazby`, `PATCH /dph-sazby/:id` |
 | Soubory | `GET|POST /soubory`, `PATCH|DELETE /soubory/:id`, `PUT /produkty/:id/fotky` |
+| Fotogalerie | `GET|POST /galerie`, `PUT /galerie/poradi`, `PUT /galerie/:id/fotka`, `PATCH|DELETE /galerie/:id` |
 | Místa | `GET|POST /mista`, `PATCH|DELETE /mista/:id`, `POST /mista/:id/obnovit` |
 | Přihlášky | `GET|POST /rezervace`, `GET|PATCH|DELETE /rezervace/:id`, `POST /rezervace/:id/stav`, `POST /rezervace/:id/storno`, `POST /rezervace/:id/obnovit`, `PUT /rezervace/:id/ucastnici`, `GET /rezervace/export.csv` |
 | Poukazy | `GET|POST /poukazy`, `GET /poukazy/nabidka`, `GET /poukazy/:id`, `POST /poukazy/:id/zaplaceno|poslat|uplatnit|vratit|prodlouzit|storno` |
@@ -514,30 +514,67 @@ Restart aplikace není potřeba kvůli kódu, jen kvůli načtení nového `.env
 
 ## Stránky webu
 
-Většina webu routuje na hashi. **Kurzy mají normální adresu a vykresluje je server**
-(SSR pilot, viz níž) — obsah je rovnou v HTML.
+Všechny stránky vykresluje server: mají normální adresu a obsah rovnou v HTML.
+Společná hlavička, patička a bublina s dotazem jsou v `src/web/sablony/skorapka.html`,
+doplňuje je `src/web/layout.js`.
 
-| Route | Obsah |
+| Adresa | Obsah |
 | --- | --- |
-| `#/` | Domů — hero, statistiky, produkty, nejbližší termíny, aktuality |
-| `#/tandem` | Tandemový seskok — průběh a ceníkové varianty |
-| `/kurzy` | Kurzy a výcvik — **ze serveru**, kurzy z databáze |
-| `/kurz/:slug` | Detail kurzu — **ze serveru**: popis, co je v ceně, průběh, požadavky, fotky, termíny, přihláška |
-| `/prihlaska/:kod?t=` | Stav přihlášky pro účastníka — odkaz z potvrzovacího e-mailu |
-| `#/kalendar` | Kalendář termínů s filtrováním |
-| `/tandem?termin=&varianta=` | Rezervace tandemu — **ze serveru**; bez vypsaného termínu nabídne poptávku |
-| `/darkovy-poukaz?na=slug` | Nákup dárkového poukazu na jedné stránce — **ze serveru** |
+| `/` | Úvod: tandem a kurzy, jak to probíhá, poukaz, prvních 8 fotek z galerie |
+| `/tandemovy-seskok` | Průběh tandemu a ceny variant z databáze |
+| `/tandem?termin=&varianta=` | Rezervace tandemu; bez vypsaného termínu nabídne poptávku |
+| `/kurzy`, `/kurz/:slug` | Kurzy z databáze, detail s termíny a přihláškou |
+| `/kalendar?volne=1` | Vypsané tandemové termíny, volitelně jen volné |
+| `/darkovy-poukaz?na=slug` | Nákup dárkového poukazu na jedné stránce |
+| `/galerie` | Celá fotogalerie |
+| `/o-nas`, `/caste-dotazy`, `/kontakt` | Spolek a lidé, časté dotazy, kontakt s formulářem |
+| `/prihlaska/:kod?t=` | Stav přihlášky pro účastníka, odkaz z potvrzovacího e-mailu |
 | `/poukaz/:cislo?t=` | Platební údaje s QR kódem, po zaplacení poukaz k vytištění |
-| `#/galerie` | Galerie s lightboxem |
-| `#/onas` | O spolku a tým |
-| `#/faq` | Časté otázky |
-| `#/kontakt` | Kontaktní údaje a formulář |
+
+Dřívější adresy za křížkem (`/#/kontakt`) přesměruje `public/assets/js/stare-odkazy.js`.
+Neznámá adresa vrací stránku se stavem 404.
+
+### Fotogalerie
+
+Spravuje se v administraci v sekci **Fotogalerie**: přidání i několika fotek najednou,
+popis, pořadí, výměna a odebrání. Změna je na webu hned. Osm výchozích fotek je
+v `public/assets/img/galerie/` (sloupec `vestavena`), další jsou nahrané soubory.
+Odebraný soubor přestane být dostupný, pokud ho nepoužívá některý kurz.
+
+### Bublina s dotazem
+
+Je na každé stránce kromě Kontaktu a dotaz z ní přijde mezi poptávky. Text výzvy
+(`web.dotaz_vyzva`) i slíbená lhůta (`web.odpoved_do_hodin`) jsou v nastavení, ve skupině
+„Texty na webu“. Stejnou lhůtu slibuje i potvrzení po odeslání.
+
+### Den a noc
+
+Přepínač v hlavičce nastaví na `<html>` atribut `data-rezim` a volbu uloží do
+`localStorage` pod klíčem `lsd-rezim`. První návštěva i stránka bez JavaScriptu jsou
+denní. Barvy jsou v proměnných na začátku `zaklad.css`. `rezim.js` je zvlášť, protože
+musí běžet před vykreslením a vložený skript zakazuje bezpečnostní politika webu.
+
+### Písma a původ obrázků
+
+Fredoka (nadpisy) a Archivo (texty) mají licenci SIL OFL. Fredoka v originále nemá
+ř, ů, ě, č, ď, ť, ň; soubory `fredoka-cz-*.woff2` je mají doplněné skriptem
+`scripts/dopln-cestinu-fredoka.py`.
+
+| Soubor v `public/assets/img/` | Původ |
+| --- | --- |
+| `uvod.webp` | předloha vytvořená umělou inteligencí (Gemini), kterou vybrala majitelka; bez textu a letadla |
+| `uvod-noc.webp` | `uvod.webp` přebarvený na noc |
+| `skokan.webp` | výřez z předlohy |
+| `letadlo.webp` | skutečné OK-AJH z fotky překreslené do stylu předlohy, práva má majitelka potvrdit |
+| `pinupka.webp` | kresba z `pinup.png`, autora a práva má majitelka potvrdit |
+| `*-foto.webp`, `tandem-v-oblacich.webp`, `galerie/*` | skutečné fotky z alba LSD, zmenšené a oříznuté |
 
 ## Návrhy vizuálu
 
-Složka `navrh_2/` se servíruje na `/navrh-2/`, `navrh_3/` na `/navrh-3/` a tak dál, `modra_design/` na `/modra-design/`, `modra_design_2/` na `/modra-design-2/`, `modra_design_3/` na `/modra-design-3/`, `modra_design_4/` na `/modra-design-4/` — mapování
-dělá `src/app.js` obecně podle názvu složky. Návrhy jsou dostupné jen přímou adresou.
-Produkcí je návrh 1 v `public/`; administrace používá jeho design tokeny.
+Složka `navrh_2/` se servíruje na `/navrh-2/`, `modra_design_2/` na `/modra-design-2/` a tak dál;
+mapování dělá `src/app.js` obecně podle názvu složky. Návrhy jsou dostupné jen přímou
+adresou a mají `noindex`. Z návrhu `/modra-design/` je od 30. 12. 2026 skutečný web
+a jeho adresa vede na úvodní stránku.
 
 ## Poznámka
 
@@ -596,22 +633,15 @@ spuštění nic nezkazí, originály zůstávají nedotčené.
 Limit je 10 MB na fotku — ne kvůli místu na disku, ale kvůli tomu, že obrázek chodí
 jako base64 v JSON a tělo požadavku má strop 14 MB.
 
-## Kurzy na webu (SSR pilot)
+## Kurzy na webu
 
-`/kurzy` a `/kurz/:slug` **vykresluje server** ([src/web/](src/web/)), zbytek webu zůstává
-jednostránkovou aplikací na `#` adresách. Důvod je obsahový, ne technický: kurz za pár
-tisíc si člověk najde ve vyhledávači dřív, než přijde na letiště. Vyhledávače JavaScript
+`/kurzy` a `/kurz/:slug` **vykresluje server** ([src/web/](src/web/)), stejně jako zbytek
+webu. Důvod je obsahový, ne technický: kurz za pár tisíc si člověk najde ve vyhledávači dřív, než přijde na letiště. Vyhledávače JavaScript
 spustí, ale AI crawlery většinou ne — a u nich rozhoduje, co je v HTML.
 
 Stránky proto mají obsah rovnou v HTML, kanonickou adresu, Open Graph a JSON-LD
 (`Course` s termíny jako `CourseInstance`). Hlídá to test, který čte čisté HTML,
 ne prohlížeč.
-
-Skořápka se needituje dvakrát: bere se `public/index.html`, tedy přesně ten shell, který
-vidí aplikace, a dovnitř se vloží obsah. Relativní adresy (`assets/…`, `#/tandem`) se
-přitom přepíšou na absolutní — na `/kurz/aff` by jinak mířily do neexistující složky.
-Server do `<html>` přidá `data-stranka`; podle toho aplikace pozná, že obsah už je
-vykreslený, a **nepřepíše ho** — postará se jen o hlavičku a menu.
 
 Odkazy mezi stránkami jsou obyčejné odkazy, žádný klientský router. Zpět, dopředu
 i otevření v novém panelu tak fungují samy a není co hydratovat.
@@ -623,7 +653,7 @@ Nadpis a úvodní text stránky `/kurzy` jsou v **nastavení** (skupina „Texty
 ne v kódu. Texty kurzů, fotky a termíny spravuje administrace.
 
 Tlačítko „Mám zájem" končí **poptávkou** (`POST /api/poptavky`) s kurzem a vybraným
-termínem v textu zprávy — stejnou cestou jako průvodce na titulce. Přihlášky se vlastními
+termínem v textu zprávy — stejnou cestou jako dotaz z bubliny. Přihlášky se vlastními
 sloupci přijdou v E5.
 
 ## Termíny kurzů

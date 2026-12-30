@@ -18,7 +18,7 @@ import adminApi from './api/admin/index.js';
 import mediaApi from './api/media.js';
 import webKurzy from './web/kurzy.js';
 import webNakup from './web/nakup.js';
-import { obarviKurzy } from './web/obarvi-kurzy.js';
+import webStranky, { strankaNenalezena } from './web/stranky.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, '..');
@@ -99,34 +99,30 @@ export function vytvorApp() {
 
   // ------------------------------------------------------------- veřejný web
 
-  // Kurzy se vykreslují na serveru (SSR pilot, viz src/web/kurzy.js): mají
-  // normální adresu, obsah rovnou v HTML a strukturovaná data. Musí být nad
-  // statickým webem i nad shellem, jinak by je přebil obecný handler níž.
+  // Stránky vykresluje server: mají normální adresu a obsah rovnou v HTML.
+  app.use(webStranky);
   app.use(webKurzy);
   app.use(webNakup);
 
-  app.use(express.static(publicDir));
+  // Z tohohle návrhu je od 30. 12. 2026 skutečný web, odkaz zůstává funkční.
+  app.get(/^\/modra-design(\/.*)?$/, (req, res) => res.redirect('/'));
+
+  app.use(express.static(publicDir, { index: false }));
 
   // Statické návrhy pro majitelku: složka navrh_2/ se servíruje na /navrh-2/.
   // Další návrh stačí přidat jako složku navrh_3/ s vlastním index.html,
-  // nic se nikde nenastavuje. Složky modra_design/ až modra_design_4/ mají
+  // nic se nikde nenastavuje. Složky modra_design_2/ až modra_design_4/ mají
   // vlastní jméno, aby se adresa dala majitelce snadno nadiktovat.
   function najdiNavrhy() {
     return fs
       .readdirSync(rootDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && /^(navrh_\d+|modra_design(_\d+)?)$/.test(entry.name))
+      .filter((entry) => entry.isDirectory() && /^(navrh_\d+|modra_design_\d+)$/.test(entry.name))
       .map((entry) => ({
         dir: path.join(rootDir, entry.name),
         cesta: '/' + entry.name.replaceAll('_', '-'),
       }))
       .filter((navrh) => fs.existsSync(path.join(navrh.dir, 'index.html')))
       .sort((a, b) => a.cesta.localeCompare(b.cesta));
-  }
-
-  // Návrhy 3 a 4 jsou současný web v jiných barvách. Kurzy vykresluje server,
-  // takže dostanou stejné obarvení tady; po rozhodnutí majitelky blok zmizí.
-  for (const navrh of ['/modra-design-3', '/modra-design-4']) {
-    app.use(navrh, obarviKurzy(navrh), webKurzy, webNakup);
   }
 
   for (const navrh of najdiNavrhy()) {
@@ -148,11 +144,7 @@ export function vytvorApp() {
     console.log(`Návrh ${navrh.cesta}/ se servíruje z ${path.basename(navrh.dir)}/`);
   }
 
-  // Zbytek obsluhuje shell webu - ten dnes routuje na hashi. Serverové
-  // renderování podle cesty přijde ve fázi 2.
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(publicDir, 'index.html'));
-  });
+  app.get('*', strankaNenalezena);
 
   // -------------------------------------------------------------- chybování
 

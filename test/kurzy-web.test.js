@@ -6,7 +6,6 @@
 
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import {
   pripravDatabazi, vycistiData, spustServer, vytvorKlienta, vytvorUzivatele, testovaciHeslo,
 } from './pomocnik.js';
@@ -282,28 +281,9 @@ test('fotka kurzu se na web dostane pod svým kódem', async () => {
   assert.doesNotMatch(html, /produkty\/20\d\d-\d\d/, 'cesta na disku do HTML nepatří');
 });
 
-// ------------------------------------------------------- úklid data.js
-
-test('kurzy už nejsou natvrdo v data.js', async () => {
-  // Kdyby se vrátily, web by ukazoval něco jiného než administrace a nikdo
-  // by nepoznal, která verze platí.
-  const data = await readFile(new URL('../public/assets/js/data.js', import.meta.url), 'utf8');
-  const app = await readFile(new URL('../public/assets/js/app.js', import.meta.url), 'utf8');
-
-  for (const znacka of ['COURSES', 'COURSE_CHECKLIST']) {
-    assert.doesNotMatch(data, new RegExp(znacka), `${znacka} patří do databáze, ne do data.js`);
-    assert.doesNotMatch(app, new RegExp(`D\\.${znacka}`), `app.js už ${znacka} nesmí číst`);
-  }
-  assert.doesNotMatch(data, /kind: 'kurz'/, 'termíny kurzů jsou v databázi');
-});
-
 // --------------------------------------------------- kotvy na stránce kurzu
 
 test('odkaz "Přihlásit se" vede na kotvu, kterou stránka opravdu má', async () => {
-  // Kotva `#prihlaska` spadla do hash routeru aplikace, ten ji nepoznal,
-  // přepnul na titulku a přepsal serverem vykreslenou stránku - zákazník
-  // se na přihlášku nedostal vůbec. Router teď kotvy ignoruje; tady se
-  // hlídá druhá polovina: že odkaz míří na id, které na stránce existuje.
   const klient = await prihlas();
   const kurz = await zalozKurz(klient, { nazev: 'Kurz s termínem' });
   const { data: misto } = await klient.post('/api/admin/mista', { nazev: 'Letiště Jihlava' });
@@ -344,29 +324,9 @@ test('kurz bez termínu nabízí poptávku a kotva na ni existuje', async () => 
   assert.ok(kotvy.includes('poptavka'), 'bez termínu má vést odkaz na poptávku');
 });
 
-test('router aplikace pouští kotvy dál a nepřepisuje SSR stránky', async () => {
-  // Kontrola zdrojáku: trasa je jen `#/…`, cokoli jiného je kotva. Kdyby
-  // se tahle podmínka ztratila, vrátí se chyba, kvůli které nešlo otevřít
-  // přihlášku - a z HTTP testu výš by to nebylo poznat.
-  const app = await readFile(new URL('../public/assets/js/app.js', import.meta.url), 'utf8');
-
-  assert.match(app, /function jeKotva/, 'router musí umět rozlišit kotvu od trasy');
-  assert.match(
-    app,
-    /if \(jeKotva\(location\.hash\)\)/,
-    'hashchange musí kotvu vyřídit dřív, než sáhne na router'
-  );
-  assert.match(
-    app,
-    /if \(ssrStranka\) return;/,
-    'stránku vykreslenou serverem aplikace nesmí přepsat'
-  );
-});
-
 test('expedice se už nenabízejí na webu ani v typech produktů', async () => {
-  for (const soubor of ['public/index.html', 'public/assets/js/app.js', 'public/assets/js/data.js']) {
-    const obsah = await readFile(new URL(`../${soubor}`, import.meta.url), 'utf8');
-    assert.doesNotMatch(obsah, /expedi[ct]|helitour/i, soubor);
+  for (const cesta of ['/', '/kurzy', '/tandemovy-seskok', '/caste-dotazy']) {
+    assert.doesNotMatch((await text(cesta)).html, /expedi[ct]|helitour/i, cesta);
   }
 
   const klient = await prihlas();

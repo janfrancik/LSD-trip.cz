@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="cs" data-stranka="{{stranka}}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{{titulek}}</title>
+<meta name="description" content="{{popis}}" />
+<meta name="theme-color" content="#EAF6FF" />
+<meta property="og:type" content="{{typ}}" />
+<meta property="og:site_name" content="LSD — Letecká společnost dobrodruhů" />
+<meta property="og:title" content="{{titulek}}" />
+<meta property="og:description" content="{{popis}}" />
+<meta property="og:image" content="{{obrazek}}" />
+<meta property="og:locale" content="cs_CZ" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/assets/img/logo.webp" type="image/webp" />
+<link rel="preload" href="/assets/fonts/fredoka-cz-600.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+<script src="/assets/js/stare-odkazy.js"></script>
+<script src="/assets/js/rezim.js"></script>
+<link rel="stylesheet" href="/assets/css/zaklad.css" />
+{{hlava}}
+<script src="/assets/js/web.js" type="module"></script>
+<script src="/assets/js/kurz.js" defer></script>
+</head>
+<body>
+
+<a class="skok" href="#obsah">Přeskočit na obsah</a>
+
+<header class="hlavicka" id="nahoru">
+  <div class="obal hlavicka__obsah">
+    <a class="znacka" href="/" aria-label="Letecká společnost dobrodruhů, úvodní stránka">
+      <img src="/assets/img/logo.webp" width="220" height="180" alt="" />
+      <span>Letecká<br />společnost<br />dobrodruhů</span>
+    </a>
+    <nav class="menu" aria-label="Hlavní menu">{{menu}}</nav>
+    <button class="prepinac" type="button" role="switch" aria-checked="false" aria-label="Noční režim">
+      <svg class="prepinac__draha" viewBox="0 0 72 36" width="72" height="36" aria-hidden="true">
+        <rect class="prepinac__obloha" x="1.5" y="1.5" width="69" height="33" rx="16.5" />
+        <path class="prepinac__mrak" d="M43 26c-4 0-4-5 0-5 0-4 5-6 8-3 3-4 10-2 10 3 4 0 4 5 0 5z" />
+        <g class="prepinac__hvezdy"><circle cx="14" cy="12" r="1.5" /><circle cx="25" cy="9" r="1" /><circle cx="21" cy="19" r="1.7" /><circle cx="12" cy="24" r="1" /><circle cx="29" cy="26" r="1.2" /></g>
+      </svg>
+      <svg class="prepinac__kolecko" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+        <circle class="prepinac__svetlo" cx="14" cy="14" r="12" />
+        <g class="prepinac__kratery"><circle cx="10" cy="11" r="3" /><circle cx="17.5" cy="16.5" r="3.4" /><circle cx="17" cy="8" r="1.6" /><circle cx="10" cy="19" r="1.6" /></g>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main id="obsah">{{obsah}}</main>
+
+<footer class="paticka">
+  <div class="obal paticka__obsah">
+    <a class="znacka" href="/" aria-label="Letecká společnost dobrodruhů, úvodní stránka">
+      <img src="/assets/img/logo.webp" width="220" height="180" alt="" />
+      <span>Letecká<br />společnost<br />dobrodruhů</span>
+    </a>
+    <nav class="paticka__menu" aria-label="Menu v patičce">{{menu_paticky}}</nav>
+    <p class="paticka__provoz">{{provoz}}</p>
+  </div>
+</footer>
+
+{{bublina}}
+<dialog class="nahled" aria-label="Zvětšená fotografie">
+  <img alt="" />
+  <form method="dialog"><button aria-label="Zavřít fotografii">×</button></form>
+</dialog>
+
+</body>
+</html>

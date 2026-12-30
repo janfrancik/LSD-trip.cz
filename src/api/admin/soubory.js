@@ -136,6 +136,10 @@ router.delete(
       await spojeni.beginTransaction();
       await spojeni.query('DELETE FROM produkt_fotky WHERE soubor_id = ?', [id]);
       await spojeni.query(
+        'UPDATE galerie SET smazano_at = NOW(), upravil_id = ? WHERE soubor_id = ? AND smazano_at IS NULL',
+        [req.uzivatel.id, id]
+      );
+      await spojeni.query(
         'UPDATE soubory SET smazano_at = NOW() WHERE id = ? AND smazano_at IS NULL',
         [id]
       );

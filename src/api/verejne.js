@@ -25,6 +25,7 @@ import {
 import { zalozPoukaz, nactiPoukaz, posliOPoukazu, odkazNaPoukaz, MAX_OSOB } from '../poukazy.js';
 import { posliZeSablony } from '../email/sablony.js';
 import { adresaProvozu } from '../email/provoz.js';
+import { lhutaOdpovedi } from '../nastaveni.js';
 
 const router = express.Router();
 
@@ -60,6 +61,7 @@ router.post(
     // podruhé a ven jde stejná úspěšná odpověď, aby se ani na webu nepoznal
     // rozdíl. Delší okno by zabránilo tomu, aby někdo napsal dvakrát
     // záměrně; kratší by dvojklik nepodchytilo.
+    const potvrzeni = `Zprávu jsme dostali, ozveme se ${await lhutaOdpovedi()}.`;
     const [[duplicitni]] = await pool.query(
       `SELECT id FROM poptavky
         WHERE email = ?
@@ -74,7 +76,7 @@ router.post(
       console.log(`[poptavky] zadrženo dvojí odeslání (shoda s #${duplicitni.id})`);
       return res.status(201).json({
         ok: true,
-        zprava: 'Zprávu jsme dostali, ozveme se do 24 hodin.',
+        zprava: potvrzeni,
       });
     }
 
@@ -113,7 +115,7 @@ router.post(
     // data, která už odesílatel zná, a zejména ne id a interní pole.
     res.status(201).json({
       ok: true,
-      zprava: 'Zprávu jsme dostali, ozveme se do 24 hodin.',
+      zprava: potvrzeni,
     });
   })
 );

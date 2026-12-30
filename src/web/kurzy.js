@@ -89,7 +89,7 @@ router.get(
                  <p class="prose" style="margin-bottom:22px">
                    Napiš nám a ozveme se, jakmile budou vypsané.
                  </p>
-                 <a class="btn btn--primary" href="/#/kontakt">Napsat nám</a>
+                 <a class="btn btn--primary" href="/kontakt">Napsat nám</a>
                </div>`
         }
       </div>`;
@@ -162,7 +162,7 @@ async function strankaPrihlaskaNenalezena() {
           Zkuste na něj klepnout znovu přímo v e-mailu. Kdyby to nepomohlo,
           ozvěte se nám s číslem přihlášky a najdeme ji.
         </p>
-        <a class="btn btn--primary" href="/#/kontakt">Napsat nám</a>
+        <a class="btn btn--primary" href="/kontakt">Napsat nám</a>
       </div>`,
   });
 }

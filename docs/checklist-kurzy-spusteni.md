@@ -234,7 +234,7 @@ Aby nevznikla očekávání, která nemůžu splnit:
   termíny téhož kurzu.
 - **Přesun přihlášky na jiný termín** se dělá domluvou, ne tlačítkem
   (rozhodnutí 7).
-- **Tandem a aktuality** na webu pořád vycházejí z `data.js`.
+- **Texty stránek Tandem, O nás a Časté dotazy** jsou zatím v `src/web/sablony/`.
   Mají přijít vlastním modulem.
 - **Kalendář na webu** ukazuje jen tandemové dny. Termíny kurzů jsou na
   stránce kurzu a v „Nejbližších termínech“ na titulce.
