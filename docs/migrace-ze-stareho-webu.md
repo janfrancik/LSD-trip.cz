@@ -66,8 +66,8 @@ před přepnutím domény. Starý web se do té doby nemaže.
 
 ## Na co si dát pozor
 
-- Starý web neukládal u rezervace hmotnost, datum narození ani souhlasy. Doplní se se
-  zákazníkem, u tandemu na hmotnosti závisí příplatek.
+- U rezervací ze starého webu chybí hmotnost, datum narození (pole tam bylo, ale skoro nikdo
+  ho nevyplnil) i souhlasy. Doplní se se zákazníkem, u tandemu na hmotnosti závisí příplatek.
 - Zrušení převedené rezervace nevrátí voucher samo. Vrátí se na kartě voucheru.
 - Většina voucherů od prodejců nemá kontakt. Pozná se až podle kódu, když se zákazník ozve.
 - Termín, který už je v novém systému na stejný den a službu vypsaný, se použije a kapacita
