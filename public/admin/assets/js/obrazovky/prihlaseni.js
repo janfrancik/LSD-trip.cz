@@ -60,6 +60,7 @@ export function vykresli(koren, poPrihlaseni) {
       // Účet s dvoufázovým ověřením: server odpoví příznakem potrebaTotp.
       // Není to chyba uživatele, jen druhý krok - odkryjeme pole pro kód.
       if (err instanceof ChybaApi && err.data?.potrebaTotp) {
+        ukazChybyPoli(form, null);
         totpMisto.hidden = false;
         form.querySelector('[name="totp"]').focus();
         hlaska('Zadej kód z aplikace.', 'ok');
