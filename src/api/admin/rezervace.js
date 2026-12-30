@@ -16,7 +16,7 @@ import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import config from '../../config.js';
-import { vratPoukazZPrihlasky } from '../../poukazy.js';
+import { vratPoukazZPrihlasky, uplatniVracenyPoukaz } from '../../poukazy.js';
 import { SABLONY_INTERNI } from '../../email/sablony.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
 import { zvaliduj, schemaSeznam, schemaEmail, schemaJmeno, schemaTelefon } from '../../validace.js';
@@ -433,9 +433,14 @@ router.post(
     if (!pred || pred.smazano_at) throw chybaNenalezeno('Přihláška nenalezena.');
     if (pred.stav === vstup.stav) return res.json(pred);
 
+    let poukaz = null;
     const spojeni = await pool.getConnection();
     try {
       await spojeni.beginTransaction();
+      const [[zamcena]] = await spojeni.query('SELECT stav FROM rezervace WHERE id = ? FOR UPDATE', [id]);
+      if (zamcena.stav === 'storno') {
+        poukaz = await uplatniVracenyPoukaz(spojeni, id, req.uzivatel.id);
+      }
       await spojeni.query(
         `UPDATE rezervace
             SET stav = ?, storno_duvod = NULL, storno_at = NULL, upravil_id = ?
@@ -469,6 +474,7 @@ router.post(
       stav: po.stav,
       email_odeslan: Boolean(email),
       email_do_schranky: email?.doSchranky ?? false,
+      zprava_poukaz: zpravaOPoukazu(poukaz),
     });
   })
 );
@@ -539,6 +545,13 @@ router.post(
   })
 );
 
+function zpravaOPoukazu(poukaz) {
+  if (!poukaz) return null;
+  return poukaz.uplatneno
+    ? `Poukaz ${poukaz.cislo} je na přihlášce znovu uplatněný.`
+    : `Poukaz ${poukaz.cislo} už použít nejde, přihláška je teď k zaplacení.`;
+}
+
 async function posliKeStavu(prihlaska, stav) {
   const klic = SABLONA_KE_STAVU[stav];
   if (!klic) return null;
@@ -592,24 +605,31 @@ router.post(
   vyzaduje('rezervace', 'menit'),
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const [vysledek] = await pool.query(
-      'UPDATE rezervace SET smazano_at = NULL, upravil_id = ? WHERE id = ? AND smazano_at IS NOT NULL',
-      [req.uzivatel.id, id]
-    );
-    if (vysledek.affectedRows === 0) throw chybaNenalezeno('Smazaná přihláška nenalezena.');
+    let poukaz = null;
+    const spojeni = await pool.getConnection();
+    try {
+      await spojeni.beginTransaction();
+      const [vysledek] = await spojeni.query(
+        'UPDATE rezervace SET smazano_at = NULL, upravil_id = ? WHERE id = ? AND smazano_at IS NOT NULL',
+        [req.uzivatel.id, id]
+      );
+      if (vysledek.affectedRows === 0) throw chybaNenalezeno('Smazaná přihláška nenalezena.');
 
-    const prihlaska = await nactiPrihlasku(id);
-    if (prihlaska.termin_id) {
-      const spojeni = await pool.getConnection();
-      try {
-        await prepocitejObsazenost(spojeni, prihlaska.termin_id);
-      } finally {
-        spojeni.release();
+      const [[prihlaska]] = await spojeni.query('SELECT stav, termin_id FROM rezervace WHERE id = ?', [id]);
+      if (prihlaska.stav !== 'storno') {
+        poukaz = await uplatniVracenyPoukaz(spojeni, id, req.uzivatel.id);
       }
+      if (prihlaska.termin_id) await prepocitejObsazenost(spojeni, prihlaska.termin_id);
+      await spojeni.commit();
+    } catch (chyba) {
+      await spojeni.rollback();
+      throw chyba;
+    } finally {
+      spojeni.release();
     }
 
     await zapisAudit({ req, akce: 'obnoveni', entita: 'rezervace', entitaId: id });
-    res.json({ ok: true, zprava: 'Přihláška je zpátky.' });
+    res.json({ ok: true, zprava: ['Přihláška je zpátky.', zpravaOPoukazu(poukaz)].filter(Boolean).join(' ') });
   })
 );
 

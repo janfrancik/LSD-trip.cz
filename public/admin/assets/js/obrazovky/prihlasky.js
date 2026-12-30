@@ -491,6 +491,7 @@ async function zmenStav(koren, p, novyStav) {
           : `Stav je „${popis}“ a e-mail odešel.`
         : `Stav je „${popis}“.`
     );
+    if (odpoved.zprava_poukaz) hlaska(odpoved.zprava_poukaz);
     karta(koren, p.id);
   } catch (chyba) {
     hlaska(chyba.message, 'chyba');

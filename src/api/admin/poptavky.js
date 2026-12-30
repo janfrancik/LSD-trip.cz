@@ -13,7 +13,7 @@ import { zvaliduj, schemaSeznam } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { posliEmail } from '../../email/posli.js';
-import { obalka } from '../../email/sablona.js';
+import { obalka, STYL_CITACE } from '../../email/sablona.js';
 import { hodnota } from '../../nastaveni.js';
 
 const router = express.Router();
@@ -175,8 +175,7 @@ router.post(
         titulek: `Dobrý den, ${poptavka.jmeno}`,
         obsahHtml:
           odpovedNaHtml(odpoved) +
-          `<div style="margin-top:26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);
-                       font-size:13px;color:#8B8987">
+          `<div style="${STYL_CITACE}">
              <div style="margin-bottom:6px">Vaše původní zpráva:</div>
              <div style="white-space:pre-wrap">${escapujProCitaci(poptavka.zprava ?? '')}</div>
            </div>`,

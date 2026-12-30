@@ -11,7 +11,7 @@
 import pool from '../db.js';
 import config from '../config.js';
 import { posliEmail } from '../email/posli.js';
-import { obalka, tlacitko, escapujHtml } from '../email/sablona.js';
+import { obalka, tlacitko, escapujHtml, STYL_POZNAMKY } from '../email/sablona.js';
 import { hodnota } from '../nastaveni.js';
 import { PRAVA } from '../auth/opravneni.js';
 
@@ -69,7 +69,7 @@ export async function oznamVerzi(verzeId, { pocetUkolu = null } = {}) {
           `. V administraci najdete u každého úkolu postup krok za krokem a políčko, ` +
           `kam napíšete, jestli to funguje.</p>` +
           `<p style="margin:22px 0">${tlacitko('Otevřít seznam úkolů', odkaz)}</p>` +
-          `<p style="font-size:13px;color:#8B8987">Je to testovací web, ne ten skutečný — ` +
+          `<p style="${STYL_POZNAMKY}">Je to testovací web, ne ten skutečný — ` +
           `cokoli tam vyplníte je nanečisto a zákazníkům odtud nic neodejde.</p>`,
         podpis,
       }),

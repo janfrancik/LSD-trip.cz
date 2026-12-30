@@ -483,7 +483,7 @@ test('poukaz na tandem neplatí na kurz a poukaz pro dva chce dva lidi', async (
   assert.equal(v.stav, 'zaplaceny');
 });
 
-test('storno přihlášky poukaz vrátí a oživená přihláška už není zaplacená', async () => {
+test('storno přihlášky poukaz vrátí a jde použít znovu', async () => {
   const p = await prodej();
   const termin = await vypisTermin(tandem.id);
   await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod }));
@@ -501,6 +501,64 @@ test('storno přihlášky poukaz vrátí a oživená přihláška už není zapl
     poukaz_kod: p.kod, email: 'znovu@example.invalid',
   }));
   assert.equal(znovu.status, 201);
+});
+
+async function stornovanaSPoukazem(poukaz) {
+  const termin = await vypisTermin(tandem.id, 3);
+  await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: poukaz.kod }));
+  const [[{ id }]] = await pool.query('SELECT id FROM rezervace');
+  await admin.post(`/api/admin/rezervace/${id}/storno`, { duvod: 'nemoc', poslat_email: false });
+  return { id, termin };
+}
+const uhrada = async (id) => {
+  const [[r]] = await pool.query('SELECT stav, sleva_hal, k_uhrade_hal FROM rezervace WHERE id = ?', [id]);
+  return { ...r };
+};
+
+test('oživená přihláška si vezme svůj poukaz zpátky, i podruhé a naráz', async () => {
+  const p = await prodej();
+  const { id } = await stornovanaSPoukazem(p);
+
+  const odpovedi = await Promise.all([1, 2].map(() =>
+    admin.post(`/api/admin/rezervace/${id}/stav`, { stav: 'nova' })));
+  assert.deepEqual(odpovedi.map((o) => o.status), [200, 200]);
+  assert.deepEqual(await uhrada(id), { stav: 'nova', sleva_hal: 470000, k_uhrade_hal: 0 });
+  assert.equal((await pohyby(p.id)).filter((h) => h.typ === 'uplatneni').length, 2);
+
+  await admin.del(`/api/admin/rezervace/${id}`);
+  assert.equal((await uhrada(id)).k_uhrade_hal, 470000);
+  const obnoveni = await admin.post(`/api/admin/rezervace/${id}/obnovit`, {});
+  assert.match(obnoveni.data.zprava, /znovu uplatněný/);
+  assert.equal((await uhrada(id)).k_uhrade_hal, 0);
+  const [polozky] = await pool.query('SELECT celkem_hal FROM rezervace_polozky WHERE rezervace_id = ?', [id]);
+  assert.equal(polozky.reduce((a, b) => a + b.celkem_hal, 0), 0);
+});
+
+test('poukaz použitý jinde se oživené přihlášce nevrátí', async () => {
+  const p = await prodej();
+  const { id, termin } = await stornovanaSPoukazem(p);
+  await web.post('/api/prihlasky', prihlaska(termin.id, { poukaz_kod: p.kod, email: 'jiny@example.invalid' }));
+  const { status, data } = await admin.post(`/api/admin/rezervace/${id}/stav`, { stav: 'nova' });
+  assert.equal(status, 200);
+  assert.match(data.zprava_poukaz, /už použít nejde/);
+  assert.deepEqual(await uhrada(id), { stav: 'nova', sleva_hal: 0, k_uhrade_hal: 470000 });
+});
+
+test('prošlý poukaz se oživené přihlášce nevrátí', async () => {
+  const p = await prodej();
+  const { id } = await stornovanaSPoukazem(p);
+  await pool.query('UPDATE poukazy SET platnost_do = ? WHERE id = ?', [zaDni(-2), p.id]);
+  await admin.post(`/api/admin/rezervace/${id}/stav`, { stav: 'nova' });
+  assert.equal((await uhrada(id)).k_uhrade_hal, 470000);
+});
+
+test('smazaná stornovaná přihláška se obnoví bez poukazu', async () => {
+  const p = await prodej();
+  const { id } = await stornovanaSPoukazem(p);
+  await admin.del(`/api/admin/rezervace/${id}`);
+  await admin.post(`/api/admin/rezervace/${id}/obnovit`, {});
+  const [[v]] = await pool.query('SELECT stav FROM poukazy WHERE id = ?', [p.id]);
+  assert.equal(v.stav, 'zaplaceny');
 });
 
 // ---------------------------------------------------------------------- web
