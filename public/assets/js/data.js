@@ -60,7 +60,6 @@
     { name: 'Markéta Svobodová', role: 'Instruktorka parašutismu, kameramanka', bio: 'Kategorie D, oprávnění H a H-AFF, trenérka I. a II. stupně. Na kontě 1200+ seskoků.', img: '1396448517_image_p1090735.jpg' },
     { name: 'Pavel „Líza“ Linhart', role: 'Instruktor parašutismu, kameraman', bio: 'Nejmladší člen týmu. Držitel kategorie D a speciálního oprávnění H.', img: '1434792026_image_liza.jpg' },
     { name: 'Eva Nováková', role: 'Parašutistka, balička, rezervace tandemů', bio: 'Se spolkem spolupracuje od roku 2015. Většinou právě ona ti potvrdí termín.', img: '1475007122_image_080.jpg' },
-    { name: 'Andrea Průchová', role: 'Parašutistka, programová koordinátorka', bio: 'Ve spolku od 2012. Skákání i balení padáků. Momentálně žije na Bali.', img: '1470664660_image_13394115_10209817739028824_3442450487870716424_n.jpg' },
     { name: 'Pavlína Streichsbierová', role: 'Střihačka videí', bio: 'Stará se o stříhání tandemových videí — díky ní má seskok i pořádnou dohru.', img: '1469002345_image_img_7829--copy.jpg' }
   ].map(function (m) {
     return { name: m.name, role: m.role, bio: m.bio, img: 'https://www.lsd-trip.cz/image/member/' + m.img };

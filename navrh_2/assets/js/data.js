@@ -225,11 +225,6 @@
       img: '1475007122_image_080.jpg'
     },
     {
-      name: 'Andrea Průchová', role: 'Parašutistka, programová koordinátorka',
-      bio: 'Ve spolku od 2012. Skákání i balení padáků. Momentálně žije na Bali.',
-      img: '1470664660_image_13394115_10209817739028824_3442450487870716424_n.jpg'
-    },
-    {
       name: 'Pavlína Streichsbierová', role: 'Střihačka videí',
       bio: 'Stará se o stříhání tandemových videí — díky ní má seskok i pořádnou dohru.',
       img: '1469002345_image_img_7829--copy.jpg'
