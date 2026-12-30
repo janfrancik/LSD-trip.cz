@@ -22,7 +22,7 @@ import { zajistiCsrfToken } from '../../auth/csrf.js';
 import { vyzadujePrihlaseni, pravaProKlienta } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { posliEmail } from '../../email/posli.js';
-import { obalka, tlacitko, odkazNaApp } from '../../email/sablona.js';
+import { obalka, tlacitko, odkazNaApp, STYL_POZNAMKY } from '../../email/sablona.js';
 import { overTotpKod, vytvorTotpSecret, totpUrl } from '../../auth/totp.js';
 
 const router = express.Router();
@@ -256,9 +256,9 @@ export async function posliOdkazNaHeslo(uzivatel, ucel, req = null) {
       titulek,
       obsahHtml: `${text}
         <p style="margin:22px 0">${tlacitko('Nastavit heslo', url)}</p>
-        <p style="font-size:13px;color:#8B8987">Kdyby tlačítko nefungovalo, otevři tuhle adresu:<br />
+        <p style="${STYL_POZNAMKY}">Kdyby tlačítko nefungovalo, otevři tuhle adresu:<br />
         <span style="word-break:break-all">${url}</span></p>
-        ${jePozvanka ? '' : '<p style="font-size:13px;color:#8B8987">Pokud jsi o heslo nežádal, nic nedělej — heslo zůstane stejné.</p>'}`,
+        ${jePozvanka ? '' : `<p style="${STYL_POZNAMKY}">Pokud jsi o heslo nežádal, nic nedělej — heslo zůstane stejné.</p>`}`,
       podpis: 'Letecká společnost dobrodruhů z.s.',
     }),
   });

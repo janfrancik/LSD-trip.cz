@@ -75,3 +75,13 @@ test('každá akce a entita z auditu má český název', () => {
     assert.ok(maNazev(klic), `entita ${klic} nemá název v popis-akce.js`);
   }
 });
+
+test('e-maily mají denní barvy webu', async () => {
+  const { obalka, tlacitko } = await import('../src/email/sablona.js');
+  const html = obalka({ titulek: 'Zkouška', obsahHtml: tlacitko('Dál', 'https://example.invalid') });
+  const webove = nacti('assets', 'css', 'zaklad.css').toLowerCase();
+  for (const [barva] of html.matchAll(/#[0-9a-f]{6}/gi)) {
+    if (barva === '#ffffff') continue;
+    assert.ok(webove.includes(barva.toLowerCase()), `${barva} není v zaklad.css`);
+  }
+});

@@ -271,7 +271,7 @@ export async function uplatniNaPrihlasku(spojeni, poukaz, { rezervaceId, uzivate
 
 /**
  * Přihláška padla (storno, smazání), poukaz se vrací k dalšímu použití.
- * U přihlášky zároveň zmizí sleva - kdyby se oživila, je zase nezaplacená.
+ * U přihlášky zároveň zmizí sleva, při oživení ji vrací uplatniVracenyPoukaz.
  */
 export async function vratPoukazZPrihlasky(spojeni, rezervaceId, uzivatelId = null) {
   const [poukazy] = await spojeni.query(
@@ -295,6 +295,42 @@ export async function vratPoukazZPrihlasky(spojeni, rezervaceId, uzivatelId = nu
     );
   }
   return poukazy.length;
+}
+
+/**
+ * Přihláška se vrací mezi živé: poukaz, který se jí při stornu vrátil, se
+ * uplatní znovu za stejnou částku. Když ho mezitím použil někdo jiný nebo
+ * propadl, přihláška zůstane k zaplacení a volající to má říct obsluze.
+ *
+ * @returns {Promise<null | { cislo: string, uplatneno: boolean }>} null, když přihláška žádný poukaz neměla
+ */
+export async function uplatniVracenyPoukaz(spojeni, rezervaceId, uzivatelId = null) {
+  const [[polozka]] = await spojeni.query(
+    `SELECT entita_id AS poukaz_id, celkem_hal FROM rezervace_polozky
+      WHERE rezervace_id = ? AND typ = 'sleva' AND entita_id IS NOT NULL
+      ORDER BY id DESC LIMIT 1`,
+    [rezervaceId]
+  );
+  // Záporná poslední sleva znamená, že poukaz na přihlášce pořád je.
+  if (!polozka || polozka.celkem_hal <= 0) return null;
+
+  const poukaz = await zamkni(spojeni, polozka.poukaz_id);
+  if (poukaz.stav !== 'zaplaceny' || jeProsly(poukaz)) {
+    return { cislo: poukaz.cislo, uplatneno: false };
+  }
+
+  await uplatniNaPrihlasku(spojeni, poukaz, { rezervaceId, uzivatelId });
+  await spojeni.query(
+    `UPDATE rezervace SET sleva_hal = LEAST(?, cena_hal), k_uhrade_hal = cena_hal - LEAST(?, cena_hal)
+      WHERE id = ?`,
+    [polozka.celkem_hal, polozka.celkem_hal, rezervaceId]
+  );
+  await spojeni.query(
+    `INSERT INTO rezervace_polozky (rezervace_id, typ, entita_id, nazev_snapshot, cena_jed_hal, celkem_hal)
+     SELECT id, 'sleva', ?, ?, -sleva_hal, -sleva_hal FROM rezervace WHERE id = ?`,
+    [poukaz.id, `Dárkový poukaz ${poukaz.cislo}`, rezervaceId]
+  );
+  return { cislo: poukaz.cislo, uplatneno: true };
 }
 
 // --------------------------------------------------------- ruční zásahy

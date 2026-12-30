@@ -46,29 +46,48 @@ function hodnotaZ(data, cesta) {
   return cesta.split('.').reduce((akt, k) => (akt == null ? null : akt[k]), data);
 }
 
+// Denní barvy webu (public/assets/css/zaklad.css). E-mail noční režim nemá:
+// poštovní klienti si barvy přebarvují sami a každý jinak.
+const BARVY = {
+  nebe: '#eaf6ff',
+  nebeTmavsi: '#bfe3fa',
+  karta: '#ffffff',
+  linka: '#c3def0',
+  text: '#0b2a4a',
+  text2: '#1d3c5c',
+  text3: '#44607a',
+  akcent: '#ff8a3d',
+};
+
+export const STYL_POZNAMKY = `font-size:13px;line-height:1.6;color:${BARVY.text3}`;
+export const STYL_CITACE = `margin-top:26px;padding-top:18px;border-top:1px solid ${BARVY.linka};${STYL_POZNAMKY}`;
+
 // Obálka e-mailu v barvách webu. Inline styly, protože e-mailoví klienti
-// externí CSS ani <style> spolehlivě nepodporují.
+// externí CSS ani <style> spolehlivě nepodporují. Název spolku je text, aby
+// byl e-mail podepsaný i tomu, kdo má obrázky vypnuté.
 export function obalka({ titulek, obsahHtml, podpis = '' }) {
   return `<!DOCTYPE html>
 <html lang="cs">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
+<meta name="color-scheme" content="light" /><meta name="supported-color-schemes" content="light" />
 <title>${escapujHtml(titulek)}</title></head>
-<body style="margin:0;padding:0;background:#0B0B0C;color:#F4F3F1;font-family:Helvetica,Arial,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B0B0C">
+<body style="margin:0;padding:0;background:${BARVY.nebe};color:${BARVY.text};font-family:Archivo,Helvetica,Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BARVY.nebe}" style="background:${BARVY.nebe}">
     <tr><td align="center" style="padding:32px 16px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-             style="max-width:560px;background:#101012;border:1px solid rgba(255,255,255,.12)">
-        <tr><td style="padding:28px 28px 0">
-          <div style="font-size:26px;font-weight:700;letter-spacing:.04em;color:#FF3B12">LSD</div>
-          <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9A9895;margin-top:4px">
-            Letecká společnost dobrodruhů
-          </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BARVY.karta}"
+             style="max-width:560px;background:${BARVY.karta};border:1px solid ${BARVY.linka};border-radius:24px;border-collapse:separate;overflow:hidden">
+        <tr><td bgcolor="${BARVY.nebeTmavsi}" style="padding:20px 28px;background:${BARVY.nebeTmavsi}">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            <td style="padding-right:14px"><img src="${escapujHtml(odkazNaApp('/assets/img/logo-mark.png'))}" width="66" alt="LSD"
+                 style="display:block;width:66px;height:auto;border:0;font-size:22px;font-weight:700;color:${BARVY.text}" /></td>
+            <td style="font-size:15px;line-height:1.3;font-weight:700;color:${BARVY.text}">Letecká společnost dobrodruhů</td>
+          </tr></table>
         </td></tr>
-        <tr><td style="padding:24px 28px 8px">
-          <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;color:#F4F3F1">${escapujHtml(titulek)}</h1>
-          <div style="font-size:15px;line-height:1.6;color:#DAD8D5">${obsahHtml}</div>
+        <tr><td style="padding:28px 28px 12px">
+          <h1 style="margin:0 0 14px;font-family:Fredoka,'Trebuchet MS',Helvetica,Arial,sans-serif;font-size:25px;line-height:1.25;color:${BARVY.text}">${escapujHtml(titulek)}</h1>
+          <div style="font-size:16px;line-height:1.6;color:${BARVY.text2}">${obsahHtml}</div>
         </td></tr>
-        <tr><td style="padding:20px 28px 28px;border-top:1px solid rgba(255,255,255,.08);color:#8B8987;font-size:13px;line-height:1.6">
+        <tr><td style="padding:18px 28px 26px;border-top:1px solid ${BARVY.linka};${STYL_POZNAMKY}">
           ${escapujHtml(podpis)}
         </td></tr>
       </table>
@@ -81,8 +100,8 @@ export function obalka({ titulek, obsahHtml, podpis = '' }) {
 // Tlačítko jako odkaz - v e-mailu musí být vidět i bez obrázků.
 export function tlacitko(text, url) {
   return `<a href="${escapujHtml(url)}"
-     style="display:inline-block;background:#FF3B12;color:#fff;text-decoration:none;
-            padding:13px 22px;font-weight:600;font-size:15px">${escapujHtml(text)}</a>`;
+     style="display:inline-block;background:${BARVY.akcent};color:${BARVY.text};text-decoration:none;
+            padding:13px 24px;border-radius:14px;font-weight:700;font-size:16px">${escapujHtml(text)}</a>`;
 }
 
 export function odkazNaApp(cesta) {
