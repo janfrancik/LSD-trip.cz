@@ -41,6 +41,13 @@ test('odpovědi nesou bezpečnostní hlavičky', async () => {
   assert.ok(!odpoved.headers.get('x-powered-by'), 'nehlásíme, na čem běžíme');
 });
 
+test('logo do e-mailu si smí načíst cizí poštovní klient, stránky ne', async () => {
+  const cti = async (cesta) =>
+    (await fetch(server.url + cesta)).headers.get('cross-origin-resource-policy');
+  assert.equal(await cti('/assets/img/logo-mark.png'), 'cross-origin');
+  assert.equal(await cti('/'), 'same-origin');
+});
+
 test('administrace se nikdy nesmí dostat do vyhledávačů', async () => {
   const admin = await fetch(server.url + '/admin');
   assert.match(admin.headers.get('x-robots-tag') ?? '', /noindex/);

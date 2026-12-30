@@ -482,10 +482,11 @@ async function hromadne(koren) {
 
   const vice = nahled.celkem > nahled.max_v_davce;
   const kusy = sklon(nahled.davka, 'e-mail', 'e-maily', 'e-mailů');
+  const komu = nahled.rezim === 'test' ? 'do testovací schránky, zákazníkům nic nepřijde' : 'skutečným zákazníkům';
   const souhlas = await potvrd({
     nadpis: `Odeslat ${nahled.davka} ${kusy}?`,
     text:
-      `<strong>Odejde ${nahled.davka} ${kusy}</strong> skutečným zákazníkům.` +
+      `<strong>Odejde ${nahled.davka} ${kusy}</strong> ${komu}.` +
       (vice
         ? ` Celkem jich čeká ${nahled.celkem}; v jedné dávce se posílá nejvýš
            ${nahled.max_v_davce}, takže akci spusťte víckrát.`
