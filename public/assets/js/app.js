@@ -428,7 +428,7 @@
       '<img class="hero__media" src="' + attr(D.IMG.tandem) + '" alt="Tandemový seskok" fetchpriority="high" />' +
       '<div class="hero__scrim"></div>' +
       '<div class="container hero__content">' +
-        '<p class="hero__eyebrow">Pro každého od 15 let</p>' +
+        '<p class="hero__eyebrow">Pro každého od 8 let</p>' +
         '<h1 class="hero__title">Tandemový seskok</h1>' +
       '</div>' +
     '</section>' +
@@ -436,7 +436,7 @@
     '<div class="container section--first split">' +
       '<div>' +
         '<p class="prose-lg">Nejžádanější letecká aktivita v Čechách. Vyskočíš z 4 000 metrů připoutaný k instruktorovi, padesát sekund volného pádu, pak pět minut ticha pod padákem. Žádná zkušenost, žádný trénink — jen podpis a odvaha.</p>' +
-        '<p class="prose">Na letišti jsi cca 2–3 hodiny: instruktáž, oblečení postroje, nástup do letadla, seskok a předání videa. Váhový limit 95 kg, do 15 let se souhlasem zákonného zástupce.</p>' +
+        '<p class="prose">Na letišti jsi cca 2–3 hodiny: instruktáž, oblečení postroje, nástup do letadla, seskok a předání videa. Skákat můžeš od 8 let a do 110 kg, do 18 let s písemným souhlasem obou rodičů. Od 90 kg se připlácí.</p>' +
         '<h2 class="subhead">Jak to proběhne</h2>' +
         '<div class="steps">' +
           D.TANDEM_STEPS.map(function (s) {

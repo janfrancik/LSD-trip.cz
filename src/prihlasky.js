@@ -18,13 +18,14 @@ import crypto from 'node:crypto';
 import pool from './db.js';
 import config from './config.js';
 import { chybaKonflikt, chybaSpatnyVstup } from './chyby.js';
-import { hodnota } from './nastaveni.js';
+import { nactiNastaveni } from './nastaveni.js';
 import { isoDatum, datum as formatujDatum } from './cas.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
-import { prodavajiciZaznamu } from './prodavajici.js';
+import { prodavajiciZaznamu, podminkyProdavajiciho } from './prodavajici.js';
+import { nactiSazbyPriplatku, polozkyPriplatku } from './priplatky.js';
 import {
   zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
 } from './poukazy.js';
@@ -117,11 +118,7 @@ export async function zapisPrihlasku({
 
   // Texty souhlasů se čtou před transakcí - je to čtení z nastavení,
   // které nemá co držet zámek na termínu.
-  const [textVop, textGdpr, textZdravi] = await Promise.all([
-    hodnota('souhlasy.vop_text'),
-    hodnota('souhlasy.gdpr_text'),
-    hodnota('souhlasy.zdravi_text'),
-  ]);
+  const [nastaveni, sazby] = await Promise.all([nactiNastaveni(), nactiSazbyPriplatku()]);
 
   const spojeni = await pool.getConnection();
   try {
@@ -176,10 +173,21 @@ export async function zapisPrihlasku({
     }
 
     const produkt = await vybranyProdukt(spojeni, termin, varianta);
+    const jeTandem = produkt.typ === 'tandem';
+    if (jeTandem && zdroj === 'web' && ucastnici.some((u) => !u.vaha_kg)) {
+      const zprava = 'U tandemu prosím vyplň hmotnost každého účastníka, závisí na ní cena.';
+      throw chybaSpatnyVstup(zprava, { ucastnici: zprava });
+    }
     const zakaznikId = await najdiNeboZalozZakaznika(spojeni, kontakt);
+    const prodavajici = prodavajiciZaznamu(produkt);
+    const textVop = podminkyProdavajiciho(nastaveni, prodavajici).ulozitPrihlaska;
+    const textGdpr = nastaveni['souhlasy.gdpr_text'];
+    const textZdravi = nastaveni[jeTandem ? 'souhlasy.zdravi_tandem_text' : 'souhlasy.zdravi_text'];
 
     const cenaZaOsobu = produkt.cena_za_osobu;
-    const celkem = cenaZaOsobu * ucastnici.length;
+    const priplatky = jeTandem ? polozkyPriplatku(ucastnici, sazby) : [];
+    const zaklad = cenaZaOsobu * ucastnici.length;
+    const celkem = zaklad + priplatky.reduce((s, p) => s + p.mnozstvi * p.cenaHal, 0);
     const poukaz = poukazKod
       ? await zamkniPoukazKUplatneni(spojeni, poukazKod, { produkt, pocetOsob: ucastnici.length })
       : null;
@@ -197,7 +205,7 @@ export async function zapisPrihlasku({
        VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         novyToken(), zakaznikId, terminId, produkt.id, ucastnici.length, zdroj,
-        celkem, sleva, celkem - sleva, prodavajiciZaznamu(produkt),
+        celkem, sleva, celkem - sleva, prodavajici,
         souhlasy.vop ? ted : null, souhlasy.vop ? textVop : null,
         souhlasy.gdpr ? ted : null, souhlasy.gdpr ? textGdpr : null,
         souhlasy.zdravi ? ted : null, souhlasy.zdravi ? textZdravi : null,
@@ -219,9 +227,17 @@ export async function zapisPrihlasku({
       [
         id, produkt.id,
         `${produkt.nazev} — ${termin.datum}`,
-        ucastnici.length, cenaZaOsobu, produkt.dph_procento ?? null, celkem,
+        ucastnici.length, cenaZaOsobu, produkt.dph_procento ?? null, zaklad,
       ]
     );
+    for (const p of priplatky) {
+      await spojeni.query(
+        `INSERT INTO rezervace_polozky
+           (rezervace_id, typ, nazev_snapshot, mnozstvi, cena_jed_hal, dph_procento, celkem_hal)
+         VALUES (?, 'priplatek', ?, ?, ?, ?, ?)`,
+        [id, p.nazev, p.mnozstvi, p.cenaHal, produkt.dph_procento ?? null, p.mnozstvi * p.cenaHal]
+      );
+    }
 
     if (poukaz) {
       await spojeni.query(
@@ -339,6 +355,8 @@ const VYBER_PRIHLASKY = `
   r.zprava, r.interni_poznamka, r.storno_duvod, r.storno_at,
   r.smazano_at, r.created_at, r.updated_at,
   r.zakaznik_id, r.termin_id, r.produkt_id, r.prodavajici,
+  (SELECT COALESCE(SUM(x.celkem_hal), 0) FROM rezervace_polozky x
+    WHERE x.rezervace_id = r.id AND x.typ = 'priplatek') AS priplatek_hal,
   z.jmeno AS zakaznik_jmeno, z.email AS zakaznik_email, z.telefon AS zakaznik_telefon,
   z.mesto AS zakaznik_mesto, z.anonymizovano_at,
   t.datum, t.cas_od, t.cas_do, t.popis_casu, t.stav AS termin_stav,

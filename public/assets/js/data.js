@@ -68,7 +68,7 @@
 
   var FAQ = [
     { q: 'Musím mít nějakou zkušenost?', a: 'Ne. Na tandemový seskok stačí přijít — vše potřebné se dozvíš při instruktáži přímo na letišti. Zvládají to i lidé, kteří nikdy neletěli.' },
-    { q: 'Jaký je váhový a věkový limit?', a: 'Do 95 kg a od 15 let. Účastníkům do 18 let stačí písemný souhlas zákonného zástupce.' },
+    { q: 'Jaký je váhový a věkový limit?', a: 'Na tandem do 110 kg a od 8 let, na kurzy do 100 kg a od 15 let. Do 18 let je potřeba písemný souhlas obou rodičů nebo zákonných zástupců. U tandemu se od 90 kg připlácí, částku uvidíš v rezervaci.' },
     { q: 'Co když bude špatné počasí?', a: 'Provoz závisí na počasí. Pokud se neskáče, termín přesuneme bez jakéhokoli poplatku — o startu informujeme SMS den předem.' },
     { q: 'Jak dlouho jsem na letišti?', a: 'U tandemu dvě až tři hodiny včetně čekání a předání videa. U základního kurzu jde o 48 hodin výuky rozdělených do dnů.' },
     { q: 'Můžu mít s sebou doprovod?', a: 'Ano a rádi. Doprovod má na letiště vstup zdarma a seskok pěkně vidí ze země.' },

@@ -207,6 +207,95 @@ test('neplatný IBAN nastavení odmítne u obou firem', async () => {
   }
 });
 
+// ------------------------------------------------ příplatek podle hmotnosti
+
+const lide = (...vahy) => vahy.map((vaha_kg, i) => ({
+  jmeno: `Účastník ${i}`, datum_narozeni: '1990-05-01', vaha_kg,
+}));
+const penize = async (id) => {
+  const [[r]] = await pool.query('SELECT cena_hal, k_uhrade_hal FROM rezervace WHERE id = ?', [id]);
+  const [polozky] = await pool.query(
+    "SELECT mnozstvi, celkem_hal, dph_procento FROM rezervace_polozky WHERE rezervace_id = ? AND typ = 'priplatek' ORDER BY id", [id]);
+  return { ...r, priplatky: polozky.map((p) => [p.mnozstvi, p.celkem_hal, Number(p.dph_procento)]) };
+};
+const posledni = async () => (await pool.query('SELECT MAX(id) AS id FROM rezervace'))[0][0].id;
+
+test('příplatek se počítá od 90 kg včetně a vyšší až nad 100 kg', async () => {
+  const termin = await vypisTermin(tandem.id);
+  const { status } = await web.post('/api/prihlasky', prihlaska(termin.id, { ucastnici: lide(89, 90, 100, 101) }));
+  assert.equal(status, 201);
+  assert.deepEqual(await penize(await posledni()), {
+    cena_hal: 4 * 470000 + 200000, k_uhrade_hal: 4 * 470000 + 200000,
+    priplatky: [[2, 100000, 21], [1, 100000, 21]],
+  });
+});
+
+test('u kurzu příplatek není, tandem z webu bez hmotnosti neprojde', async () => {
+  const naKurz = await vypisTermin(kurz.id);
+  await web.post('/api/prihlasky', prihlaska(naKurz.id, { ucastnici: lide(98) }));
+  assert.deepEqual((await penize(await posledni())).priplatky, []);
+  const naTandem = await vypisTermin(tandem.id);
+  const { status } = await web.post('/api/prihlasky', prihlaska(naTandem.id, { ucastnici: lide(null) }));
+  assert.equal(status, 400);
+});
+
+test('poukaz příplatek nekryje', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id);
+  await web.post('/api/prihlasky', prihlaska(termin.id, { ucastnici: lide(105), poukaz_kod: p.kod }));
+  assert.equal((await penize(await posledni())).k_uhrade_hal, 100000);
+});
+
+test('převážení na letišti příplatek srovná novým řádkem, nové sazby starou cenu nemění', async () => {
+  const termin = await vypisTermin(tandem.id);
+  await web.post('/api/prihlasky', prihlaska(termin.id, { ucastnici: lide(95) }));
+  const id = await posledni();
+  const uloz = async (...vahy) => {
+    const { status } = await admin.put(`/api/admin/rezervace/${id}/ucastnici`, { ucastnici: lide(...vahy) });
+    assert.equal(status, 200);
+    return penize(id);
+  };
+  assert.deepEqual((await uloz(101)).priplatky, [[1, 50000, 21], [1, 50000, 21]]);
+  assert.equal((await penize(id)).k_uhrade_hal, 570000);
+  await nastav({ 'tandem.priplatek_nad_kc': 3000 });
+  assert.equal((await uloz(101)).k_uhrade_hal, 570000);
+  assert.equal((await uloz(80)).k_uhrade_hal, 470000);
+});
+
+test('sazba příplatku musí být celé nezáporné číslo', async () => {
+  for (const spatne of ['', 'pět', 499.5, -1]) {
+    const { status } = await admin.patch('/api/admin/nastaveni', { 'tandem.priplatek_od_kc': spatne });
+    assert.equal(status, 400, String(spatne));
+  }
+});
+
+// --------------------------------------------------------------- podmínky
+
+test('u tandemu se ukládá souhlas s podmínkami Helitour, u kurzu spolku', async () => {
+  for (const [p, ocekavane, zdravi] of [[tandem, /Helitour.*obchodni-podminky-helitour/, /tandem/], [kurz, /spolku/, /výcviku/]]) {
+    const termin = await vypisTermin(p.id);
+    await web.post('/api/prihlasky', prihlaska(termin.id, { email: `p${p.id}@example.invalid` }));
+    await web.post('/api/poukazy', objednavka({ slug: p.slug }));
+    const [[r]] = await pool.query('SELECT souhlas_vop_text, souhlas_zdravi_text FROM rezervace ORDER BY id DESC LIMIT 1');
+    const [[v]] = await pool.query('SELECT souhlas_vop_text FROM poukazy ORDER BY id DESC LIMIT 1');
+    assert.match(r.souhlas_vop_text, ocekavane);
+    assert.match(r.souhlas_zdravi_text, zdravi);
+    assert.equal(/Helitour/.test(v.souhlas_vop_text), p === tandem);
+  }
+});
+
+test('stránky tandemu odkazují na podmínky Helitour a dokument existuje', async () => {
+  await vypisTermin(tandem.id);
+  for (const cesta of ['/tandem', '/darkovy-poukaz']) {
+    const html = await (await fetch(server.url + cesta)).text();
+    const [, odkaz] = html.match(/href="([^"]*obchodni-podminky-helitour[^"]*)"/);
+    const dokument = await fetch(server.url + odkaz);
+    assert.equal(dokument.status, 200);
+    assert.match(dokument.headers.get('content-type'), /pdf/);
+    assert.match(html, /nad 100 kg/);
+  }
+});
+
 // ------------------------------------------------------------- prodávající
 
 test('kurz prodává spolek s 12 % DPH, tandem Helitour s 21 %', async () => {

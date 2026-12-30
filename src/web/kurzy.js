@@ -176,7 +176,7 @@ function pozadavkyVety(p) {
   else if (p.max_vek) vety.push(`Do ${p.max_vek} let.`);
   if (p.max_vaha_kg) vety.push(`Hmotnost do ${p.max_vaha_kg} kg.`);
   if (p.souhlas_zastupce_do_let) {
-    vety.push(`Do ${p.souhlas_zastupce_do_let} let písemný souhlas zákonného zástupce.`);
+    vety.push(`Do ${p.souhlas_zastupce_do_let} let písemný souhlas obou rodičů nebo zákonných zástupců.`);
   }
   if (p.lekarska_prohlidka) vety.push('Lékařská prohlídka o způsobilosti.');
   if (p.zdravotni_prohlaseni) vety.push('Zdravotní prohlášení podepsané na místě.');
@@ -459,6 +459,7 @@ router.get(
           ${p.misto_nazev ? radek('Místo', p.misto_nazev) : ''}
           ${radek('Počet osob', String(p.pocet_osob))}
           ${radek('Cena', popisCeny(p))}
+          ${Number(p.priplatek_hal) ? radek('Z toho příplatek za hmotnost', koruny(Number(p.priplatek_hal))) : ''}
           ${radek('Prodávající', prodavajici.nazev)}
           ${radek('Stav', STAV_PRIHLASKY[p.stav] ?? p.stav)}
         </div>

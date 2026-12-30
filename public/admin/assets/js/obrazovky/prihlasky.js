@@ -276,7 +276,8 @@ async function karta(koren, id) {
         `)}
 
         ${sekce('Peníze', 'Přijaté platby se zapisují ručně.', `
-          <p class="sekce__udaj">Cena <strong>${esc(kc(p.cena_hal))}</strong></p>
+          <p class="sekce__udaj">Cena <strong>${esc(kc(p.cena_hal))}</strong>${
+            Number(p.priplatek_hal) ? ` (z toho příplatek za hmotnost ${esc(kc(p.priplatek_hal))})` : ''}</p>
           ${p.prodavajici ? `<p class="sekce__udaj">Prodává <strong>${esc(PRODAVAJICI[p.prodavajici])}</strong></p>` : ''}
           ${p.sleva_hal ? `<p class="sekce__udaj">Dárkový poukaz <strong>−${esc(kc(p.sleva_hal))}</strong><br />
             Zbývá k úhradě <strong>${esc(kc(p.k_uhrade_hal))}</strong></p>` : ''}

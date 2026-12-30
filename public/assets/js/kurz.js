@@ -115,13 +115,15 @@
   }
 
   /* Orientační součet. Skutečnou cenu počítá server z ceníku. */
-  function ukazSouhrn(form, cenaZaKus, pocet) {
+  function ukazSouhrn(form, cenaZaKus, pocet, priplatek) {
     var cena = form.querySelector('[data-souhrn-cena]');
     var popis = form.querySelector('[data-souhrn-popis]');
     if (!cena || !popis) return;
     var znama = cenaZaKus !== '' && cenaZaKus != null;
-    popis.textContent = znama ? pocet + ' × ' + koruny(Number(cenaZaKus)) : 'Cena';
-    cena.textContent = znama ? koruny(Number(cenaZaKus) * pocet) : 'domluvíme';
+    popis.textContent = znama
+      ? pocet + ' × ' + koruny(Number(cenaZaKus)) + (priplatek ? ' + příplatek ' + koruny(priplatek) : '')
+      : 'Cena';
+    cena.textContent = znama ? koruny(Number(cenaZaKus) * pocet + (priplatek || 0)) : 'domluvíme';
     var radek = form.querySelector('[data-souhrn]');
     if (radek) radek.hidden = false;
   }
@@ -130,6 +132,17 @@
     var veta = form.querySelector('[data-souhrn-prodavajici]');
     var text = volba && volba.getAttribute('data-prodavajici');
     if (veta && text) veta.textContent = text;
+    var firma = volba && volba.getAttribute('data-firma');
+    if (!firma) return;
+    form.querySelectorAll('[data-souhlas-firmy]').forEach(function (blok) {
+      blok.hidden = blok.getAttribute('data-souhlas-firmy') !== firma;
+    });
+  }
+
+  function souhlasi(form, jmeno) {
+    return Array.prototype.some.call(form.querySelectorAll('[name="souhlas_' + jmeno + '"]'), function (prvek) {
+      return prvek.checked && !prvek.closest('[data-souhlas-firmy][hidden]');
+    });
   }
 
   document.querySelectorAll('[data-tisk]').forEach(function (tlacitko) {
@@ -185,7 +198,7 @@
         rekni(poukaz, 'Vyplň prosím svoje jméno a platný e-mail.', true);
         return;
       }
-      if (!poukaz.querySelector('[name="souhlas_poukaz"]').checked) {
+      if (!souhlasi(poukaz, 'poukaz')) {
         rekni(poukaz, 'Ještě prosím potvrď souhlas s podmínkami.', true);
         return;
       }
@@ -265,6 +278,17 @@
 
   /* Termín může mít vlastní cenu, ta ale platí jen pro variantu, na kterou
      je vypsaný. U ostatních variant se bere cena z nabídky. */
+  var priplatky = JSON.parse(prihlaska.getAttribute('data-priplatky') || 'null');
+
+  function priplatekCelkem() {
+    if (!priplatky) return 0;
+    return ucastniciZFormulare().reduce(function (soucet, u) {
+      if (!u.vaha_kg) return soucet;
+      if (u.vaha_kg > priplatky.nadKg) return soucet + priplatky.nadHal;
+      return soucet + (u.vaha_kg >= priplatky.odKg ? priplatky.odHal : 0);
+    }, 0);
+  }
+
   function prekresliSouhrn() {
     var termin = prihlaska.querySelector('[name="termin_id"]').selectedOptions[0];
     var varianta = vybranaVolba(prihlaska, 'varianta');
@@ -272,7 +296,7 @@
       ? varianta.getAttribute('data-cena')
       : termin.getAttribute('data-cena');
     ukazProdavajiciho(prihlaska, varianta);
-    ukazSouhrn(prihlaska, cena, obalUcastniku.querySelectorAll('[data-ucastnik]').length);
+    ukazSouhrn(prihlaska, cena, obalUcastniku.querySelectorAll('[data-ucastnik]').length, priplatekCelkem());
   }
   prihlaska.addEventListener('change', prekresliSouhrn);
 
@@ -300,8 +324,7 @@
   }
 
   function zaskrtnuto(jmeno) {
-    var prvek = prihlaska.querySelector('[name="souhlas_' + jmeno + '"]');
-    return Boolean(prvek && prvek.checked);
+    return souhlasi(prihlaska, jmeno);
   }
 
   /* Plný termín není slepá ulička: server pošle další termíny toho kurzu
@@ -326,6 +349,10 @@
     var prazdny = ucastnici.some(function (u) { return u.jmeno.length < 2; });
     if (prazdny) {
       rekni(prihlaska, 'Vyplň prosím jméno u každého účastníka.', true);
+      return;
+    }
+    if (priplatky && ucastnici.some(function (u) { return !u.vaha_kg; })) {
+      rekni(prihlaska, 'Vyplň prosím hmotnost každého účastníka, závisí na ní cena.', true);
       return;
     }
 

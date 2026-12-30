@@ -749,6 +749,12 @@ Prošlý poukaz není stav, pozná se podle `platnost_do`.
   Helitour s.r.o. s 21 %. Každá má v Nastavení vlastní údaje a účet, u položky nabídky
   jde prodávající změnit. K přihlášce a poukazu se ukládá kopie, takže pozdější změna
   nepřesměruje už rozběhnutou platbu.
+- **Příplatek k tandemu podle hmotnosti** (`src/priplatky.js`): sazby jsou v Nastavení,
+  poukaz je nekryje. Když provoz u přihlášky opraví hmotnost, rozdíl se zapíše novým
+  řádkem v `rezervace_polozky`.
+- **Podmínky podle prodávajícího**: u tandemu se souhlasí s podmínkami Helitour. Dokument
+  je v `public/assets/dokumenty/`, odkaz na něj v Nastavení. K záznamu se ukládá znění
+  souhlasu i s odkazem.
 - **QR platba** se ukáže, jakmile má prodávající v Nastavení vyplněný účet a IBAN.
   Do té doby web píše, že platební údaje pošleme.
 

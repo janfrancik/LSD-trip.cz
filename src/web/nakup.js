@@ -11,6 +11,7 @@ import { koruny } from '../castka.js';
 import { nactiVerejneKurzy, nactiVerejnyKurz, nactiVerejneTerminy } from '../kurzy.js';
 import { hodnota } from '../nastaveni.js';
 import { lzePlatitPrevodem } from '../platba-prevodem.js';
+import { nactiSazbyPriplatku, vetaOPriplatku } from '../priplatky.js';
 import {
   PRODAVAJICI, vetaOProdavajicim, nactiProdavajiciho, prodavajiciZaznamu,
 } from '../prodavajici.js';
@@ -19,7 +20,7 @@ import {
 } from '../poukazy.js';
 import { stranka, escHtml, odstavce } from './layout.js';
 import {
-  nactiTextySouhlasu, formularPrihlasky, souhlas, volba, blokPlatby,
+  nactiTextySouhlasu, formularPrihlasky, souhlasSPodminkami, volba, blokPlatby,
 } from './formular.js';
 
 const router = express.Router();
@@ -72,7 +73,8 @@ router.get(
         <h1 class="display" style="margin-bottom:18px">Vyber si termín</h1>
         ${lzeRezervovat && uvod ? `<p class="lead" style="margin-bottom:30px">${escHtml(uvod)}</p>` : ''}
         ${produkt
-          ? formularPrihlasky(produkt, volne, await nactiTextySouhlasu(), {
+          ? formularPrihlasky(produkt, volne, await nactiTextySouhlasu({ tandem: true }), {
+              priplatky: await nactiSazbyPriplatku(),
               varianty: await Promise.all(varianty.map(async (v) => ({
                 ...v, prodavajiciVeta: await vetaOProdavajicim(v.prodavajici),
               }))),
@@ -132,15 +134,18 @@ async function vetyKProdeji() {
 router.get(
   '/darkovy-poukaz',
   asyncHandler(async (req, res) => {
-    const [nabidka, uvod, platnost, vopOdkaz, textSouhlasu, vetyFirem] = await Promise.all([
+    const [nabidka, uvod, platnost, { podminky }, sazby, vetyFirem] = await Promise.all([
       nactiNabidkuPoukazu(),
       hodnota('web.poukaz_uvod'),
       hodnota('poukazy.platnost_mesicu'),
-      hodnota('souhlasy.vop_odkaz'),
-      hodnota('souhlasy.gdpr_poukaz_text'),
+      nactiTextySouhlasu(),
+      nactiSazbyPriplatku(),
       vetyKProdeji(),
     ]);
     const vybrany = nabidka.find((p) => p.slug === req.query.na) ?? nabidka[0];
+    const vetaPodCenou = (p) => [
+      p.typ === 'tandem' && vetaOPriplatku(sazby), vetyFirem[p.prodavajici],
+    ].filter(Boolean).join(' ');
 
     const formular = vybrany && `
       <form class="split split--tight" data-poukaz novalidate>
@@ -149,7 +154,7 @@ router.get(
           <div class="voucher-opts">
             ${nabidka.map((p) => volba({
               jmeno: 'slug', hodnota: p.slug, nazev: p.nazev, poznamka: p.perex,
-              cena: p.cena_hal, vybrano: p === vybrany, prodavajici: vetyFirem[p.prodavajici],
+              cena: p.cena_hal, vybrano: p === vybrany, prodavajici: vetaPodCenou(p), firma: p.prodavajici,
             })).join('')}
           </div>
 
@@ -180,7 +185,7 @@ router.get(
                    placeholder="Telefon (nepovinné)" aria-label="Tvůj telefon" />
           </div>
           <div class="souhlasy">
-            ${souhlas('poukaz', textSouhlasu, vopOdkaz)}
+            ${souhlasSPodminkami('poukaz', 'poukaz', podminky, nabidka.map((p) => p.prodavajici), vybrany.prodavajici)}
           </div>
           <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <div class="sumline" style="margin-top:22px">
@@ -191,7 +196,7 @@ router.get(
             <button class="btn btn--primary btn--block" type="submit" data-odeslat>Objednat poukaz</button>
           </div>
           <p class="poptavka__stav" data-stav role="alert"></p>
-          <p class="fineprint"><span data-souhrn-prodavajici>${escHtml(vetyFirem[vybrany.prodavajici])}</span> Poukaz platí ${escHtml(platnost)} měsíců od zaplacení.</p>
+          <p class="fineprint"><span data-souhrn-prodavajici>${escHtml(vetaPodCenou(vybrany))}</span> Poukaz platí ${escHtml(platnost)} měsíců od zaplacení.</p>
         </aside>
       </form>`;
 
@@ -214,7 +219,7 @@ router.get(
   })
 );
 
-function telo(poukaz, { platba, pravidla, prodavajici }) {
+function telo(poukaz, { platba, pravidla, prodavajici, odkazPodminek }) {
   const nadpis = (eyebrow, text) =>
     `<p class="eyebrow">${eyebrow} ${escHtml(poukaz.cislo)}</p>
      <h1 class="display" style="margin-bottom:18px">${text}</h1>`;
@@ -252,7 +257,8 @@ function telo(poukaz, { platba, pravidla, prodavajici }) {
               : `Termín si vybereš na ${escHtml(config.url(cil).replace(/^https?:\/\//, ''))}
                  a kód zadáš do přihlášky.`}</p>
           ${odstavce(pravidla)}
-          <p>Poukaz vydala ${escHtml(prodavajici.nazev)}${prodavajici.ico ? `, IČO ${escHtml(prodavajici.ico)}` : ''}.</p>
+          <p>Poukaz vydala ${escHtml(prodavajici.nazev)}${prodavajici.ico ? `, IČO ${escHtml(prodavajici.ico)}` : ''}.${
+            odkazPodminek ? ` <a href="${escHtml(odkazPodminek)}" target="_blank" rel="noopener">Obchodní podmínky</a>` : ''}</p>
         </div>
       </article>
       ${prosly ? '' : `<div class="netisknout" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px">
@@ -297,17 +303,20 @@ router.get(
       }));
     }
 
-    const [platba, pravidla, prodavajici] = await Promise.all([
+    const [platba, pravidla, prodavajici, { podminky }] = await Promise.all([
       platbaPoukazu(poukaz),
       hodnota('poukazy.text_na_poukazu'),
       nactiProdavajiciho(prodavajiciZaznamu(poukaz)),
+      nactiTextySouhlasu(),
     ]);
     res.type('html').send(await stranka({
       stranka: 'poukaz-detail',
       cesta: `/poukaz/${poukaz.cislo}`,
       titulek: `Poukaz ${poukaz.cislo} — LSD`,
       popis: 'Dárkový poukaz.',
-      obsah: `<div class="container container--narrow section--first">${telo(poukaz, { platba, pravidla, prodavajici })}</div>`,
+      obsah: `<div class="container container--narrow section--first">${telo(poukaz, {
+            platba, pravidla, prodavajici, odkazPodminek: podminky[prodavajici.klic].odkaz,
+          })}</div>`,
     }));
   })
 );

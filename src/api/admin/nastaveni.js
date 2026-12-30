@@ -59,6 +59,9 @@ router.patch(
       if (popis.typ === 'cislo') {
         const c = Number(hodnotaVstup);
         if (!Number.isFinite(c)) detaily[klic] = 'Zadej číslo.';
+        else if (popis.cele && (!String(hodnotaVstup ?? '').trim() || !Number.isInteger(c))) {
+          detaily[klic] = 'Zadej celé číslo.';
+        }
         else if (popis.min != null && c < popis.min) detaily[klic] = `Nejméně ${popis.min}.`;
         else if (popis.max != null && c > popis.max) detaily[klic] = `Nejvíce ${popis.max}.`;
       } else if (popis.typ === 'email' && hodnotaVstup) {

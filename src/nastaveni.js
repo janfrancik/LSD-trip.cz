@@ -15,6 +15,7 @@ export const SKUPINY = [
   { klic: 'helitour', nazev: 'Údaje Helitour s.r.o.', popis: 'Prodává tandemy a poukazy na ně. Platby za ně chodí na tenhle účet.' },
   { klic: 'provoz', nazev: 'Provoz', popis: 'Sezóna, časy startů a kontaktní údaje.' },
   { klic: 'rezervace', nazev: 'Rezervace a platby', popis: 'Lhůty, držení místa a storno podmínky.' },
+  { klic: 'tandem', nazev: 'Příplatky k tandemu', popis: 'Příplatek podle hmotnosti. Platí pro všechny varianty tandemu a dárkový poukaz ho nekryje.' },
   { klic: 'poukazy', nazev: 'Dárkové poukazy', popis: 'Platnost a texty poukazů.' },
   { klic: 'emaily', nazev: 'E-maily', popis: 'Kdy se rozesílají připomínky a jaké jsou výchozí texty.' },
   { klic: 'web', nazev: 'Texty na webu', popis: 'Nadpisy a úvodní odstavce stránek, které nejsou obsahem kurzu.' },
@@ -128,6 +129,20 @@ export const REGISTR = {
   'emaily.pripominka_dni_predem': {
     skupina: 'emaily', typ: 'cislo', popisek: 'Připomínka termínu kolik dní předem', vychozi: '3', min: 1, max: 30,
   },
+  'tandem.priplatek_od_kg': {
+    skupina: 'tandem', typ: 'cislo', cele: true, popisek: 'Nižší příplatek od (kg včetně)', vychozi: '90', min: 20, max: 300,
+  },
+  'tandem.priplatek_od_kc': {
+    skupina: 'tandem', typ: 'cislo', cele: true, popisek: 'Nižší příplatek (Kč)', vychozi: '500', min: 0, max: 100000,
+    napoveda: 'Nula příplatek vypne.',
+  },
+  'tandem.priplatek_nad_kg': {
+    skupina: 'tandem', typ: 'cislo', cele: true, popisek: 'Vyšší příplatek nad (kg)', vychozi: '100', min: 20, max: 300,
+    napoveda: 'Přesně tahle hmotnost ještě platí nižší příplatek.',
+  },
+  'tandem.priplatek_nad_kc': {
+    skupina: 'tandem', typ: 'cislo', cele: true, popisek: 'Vyšší příplatek (Kč)', vychozi: '1000', min: 0, max: 100000,
+  },
   // Souhlasy u přihlášky. Text se ke každé přihlášce uloží tak, jak zněl
   // v ten den - podmínky se mění a platí ty, které měl člověk před očima.
   // Proto tady, ne v kódu: jinak by se po změně nedalo doložit, s čím kdo
@@ -140,6 +155,23 @@ export const REGISTR = {
   'souhlasy.vop_odkaz': {
     skupina: 'souhlasy', typ: 'text', popisek: 'Odkaz na plné znění podmínek', vychozi: '', max: 255,
     napoveda: 'Nepovinné. Celá adresa včetně https://. U zaškrtnutí se pak ukáže odkaz „přečíst“.',
+  },
+  'souhlasy.helitour_vop_text': {
+    skupina: 'souhlasy', typ: 'textarea', popisek: 'Tandem: souhlas s podmínkami Helitour',
+    vychozi: 'Souhlasím s obchodními podmínkami Helitour s.r.o. včetně podmínek storna.',
+    povinne: true,
+  },
+  'souhlasy.helitour_poukaz_text': {
+    skupina: 'souhlasy', typ: 'textarea', popisek: 'Tandem: souhlas u nákupu poukazu',
+    vychozi:
+      'Souhlasím s obchodními podmínkami Helitour s.r.o. a se zpracováním osobních údajů ' +
+      'pro vyřízení objednávky poukazu.',
+    povinne: true,
+  },
+  'souhlasy.helitour_vop_odkaz': {
+    skupina: 'souhlasy', typ: 'text', popisek: 'Tandem: odkaz na podmínky Helitour', max: 255,
+    vychozi: '/assets/dokumenty/obchodni-podminky-helitour-2015-01.pdf',
+    napoveda: 'Když se podmínky změní, vlož sem adresu nového dokumentu.',
   },
   'souhlasy.gdpr_text': {
     skupina: 'souhlasy', typ: 'textarea', popisek: 'Souhlas se zpracováním osobních údajů',
@@ -160,6 +192,14 @@ export const REGISTR = {
     vychozi:
       'Prohlašuji, že jsem zdravotně způsobilý k parašutistickému výcviku a nejsem si ' +
       'vědom překážky, která by mi ve skoku bránila. Lékařskou prohlídku doložím na místě.',
+    povinne: true,
+  },
+
+  'souhlasy.zdravi_tandem_text': {
+    skupina: 'souhlasy', typ: 'textarea', popisek: 'Tandem: zdravotní prohlášení',
+    vychozi:
+      'Prohlašuji, že jsem zdravotně způsobilý k tandemovému seskoku. S epilepsií, nemocí ' +
+      'srdce nebo cukrovkou se před seskokem poradím se svým lékařem.',
     povinne: true,
   },
 

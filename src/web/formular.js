@@ -5,7 +5,9 @@
 
 import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
-import { hodnota } from '../nastaveni.js';
+import { nactiNastaveni } from '../nastaveni.js';
+import { PRODAVAJICI, podminkyProdavajiciho } from '../prodavajici.js';
+import { vetaOPriplatku } from '../priplatky.js';
 import { escHtml } from './layout.js';
 
 const DNY = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
@@ -44,14 +46,27 @@ export function radekTerminu(t) {
     </div>`;
 }
 
-export async function nactiTextySouhlasu() {
-  const [vop, vopOdkaz, gdpr, zdravi] = await Promise.all([
-    hodnota('souhlasy.vop_text'),
-    hodnota('souhlasy.vop_odkaz'),
-    hodnota('souhlasy.gdpr_text'),
-    hodnota('souhlasy.zdravi_text'),
-  ]);
-  return { vop, vopOdkaz, gdpr, zdravi };
+export async function nactiTextySouhlasu({ tandem = false } = {}) {
+  const nastaveni = await nactiNastaveni();
+  return {
+    podminky: Object.fromEntries(
+      Object.keys(PRODAVAJICI).map((firma) => [firma, podminkyProdavajiciho(nastaveni, firma)])
+    ),
+    gdpr: nastaveni['souhlasy.gdpr_text'],
+    zdravi: nastaveni[tandem ? 'souhlasy.zdravi_tandem_text' : 'souhlasy.zdravi_text'],
+  };
+}
+
+/**
+ * Souhlas s podmínkami za každou firmu zvlášť, vidět je jen ten vybrané
+ * položky. Zaškrtnutí u jedné firmy tak neplatí pro druhou.
+ *
+ * @param {'prihlaska'|'poukaz'} ucel  který z textů podmínek se použije
+ */
+export function souhlasSPodminkami(klic, ucel, podminky, firmy, aktivni) {
+  return [...new Set(firmy)].map((firma) => `<div data-souhlas-firmy="${firma}"${firma === aktivni ? '' : ' hidden'}>
+      ${souhlas(klic, podminky[firma][ucel], podminky[firma].odkaz)}
+    </div>`).join('');
 }
 
 export function souhlas(klic, text, odkaz) {
@@ -66,7 +81,7 @@ export function souhlas(klic, text, odkaz) {
 // Řádek účastníka. Zaškrtnutí o prohlídce a souhlasu zástupce se ukazují
 // jen tam, kde je kurz vyžaduje - jinak by to byl formulář plný otázek,
 // které se daného kurzu netýkají.
-function ucastnik(kurz, poradi) {
+function ucastnik(kurz, poradi, vetaPriplatku) {
   const p = kurz.pozadavky;
   return `<fieldset class="ucastnik" data-ucastnik>
       <legend class="ucastnik__legenda">Účastník <span data-cislo>${poradi}</span></legend>
@@ -81,7 +96,7 @@ function ucastnik(kurz, poradi) {
       <p class="ucastnik__napoveda">
         Datum narození potřebujeme kvůli věkovému limitu${
           p.souhlas_zastupce_do_let ? ' a souhlasu zákonného zástupce' : ''
-        }, hmotnost kvůli vybavení. Nic dalšího z nich nepočítáme.
+        }, hmotnost kvůli vybavení${vetaPriplatku ? ' a příplatku' : ''}. ${escHtml(vetaPriplatku || 'Nic dalšího z nich nepočítáme.')}
       </p>
       ${p.lekarska_prohlidka
         ? `<label class="souhlas souhlas--maly">
@@ -92,7 +107,7 @@ function ucastnik(kurz, poradi) {
       ${p.souhlas_zastupce_do_let
         ? `<label class="souhlas souhlas--maly">
              <input type="checkbox" data-pole="zajisti_souhlas_zastupce" />
-             <span>Je mi méně než ${p.souhlas_zastupce_do_let} let — zajistím písemný souhlas zákonného zástupce.</span>
+             <span>Je mi méně než ${p.souhlas_zastupce_do_let} let — zajistím písemný souhlas obou rodičů nebo zákonných zástupců.</span>
            </label>`
         : ''}
       <div class="ucastnik__akce">
@@ -109,17 +124,17 @@ function vyberVarianty(varianty, vybrana) {
         ${varianty.map((v, i) => volba({
           jmeno: 'varianta', hodnota: v.slug, nazev: v.nazev, poznamka: v.perex,
           cena: v.cena_na_dotaz || v.cena_hal == null ? null : v.cena_hal,
-          vybrano: vybrana ? v.slug === vybrana : i === 0, prodavajici: v.prodavajiciVeta,
+          vybrano: vybrana ? v.slug === vybrana : i === 0, prodavajici: v.prodavajiciVeta, firma: v.prodavajici,
         })).join('')}
       </div>
     </fieldset>`;
 }
 
 /** Velká klikací volba s cenou: varianta tandemu, zážitek na poukaz. */
-export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, prodavajici = '' }) {
+export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, prodavajici = '', firma = '' }) {
   return `<label class="voucher-opt">
       <input type="radio" name="${jmeno}" value="${escHtml(klic)}" data-cena="${cena ?? ''}"
-             data-nazev="${escHtml(nazev)}" data-prodavajici="${escHtml(prodavajici)}"${vybrano ? ' checked' : ''} />
+             data-nazev="${escHtml(nazev)}" data-prodavajici="${escHtml(prodavajici)}" data-firma="${escHtml(firma)}"${vybrano ? ' checked' : ''} />
       <span>
         <span class="voucher-opt__title">${escHtml(nazev)}</span>
         ${poznamka ? `<span class="voucher-opt__note">${escHtml(poznamka)}</span>` : ''}
@@ -139,16 +154,23 @@ export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, pr
  * @param {number} [volby.terminId]   předvybraný termín
  * @param {string} [volby.varianta]   předvybraná varianta
  * @param {string} [volby.prodavajici] věta o tom, kdo prodává
+ * @param {object} [volby.priplatky]   sazby příplatku podle hmotnosti, jen u tandemu
  */
 export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
-  const { varianty = [], terminId = null, varianta = null, nadpis = 'Přihláška na kurz', prodavajici = '' } = volby;
+  const {
+    varianty = [], terminId = null, varianta = null, nadpis = 'Přihláška na kurz',
+    prodavajici = '', priplatky = null,
+  } = volby;
+  const vetaPriplatku = priplatky ? vetaOPriplatku(priplatky) : '';
+  const firma = (varianty.find((v) => v.slug === varianta) ?? varianty[0] ?? kurz).prodavajici;
   return `<section class="box" id="prihlaska">
       <h2 class="subhead" style="margin-bottom:10px">${escHtml(nadpis)}</h2>
       <p class="prose" style="margin-bottom:24px">
         Místo ti hned podržíme a ozveme se s potvrzením.
       </p>
 
-      <form class="poptavka" data-prihlaska data-kurz="${escHtml(kurz.nazev)}" novalidate>
+      <form class="poptavka" data-prihlaska data-kurz="${escHtml(kurz.nazev)}"${
+        priplatky ? ` data-priplatky="${escHtml(JSON.stringify(priplatky))}"` : ''} novalidate>
         <label class="pole-popisek" for="prihlaska-termin">Termín</label>
         <select class="field" id="prihlaska-termin" name="termin_id" aria-label="Termín">
           ${volne
@@ -167,7 +189,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
         ${vyberVarianty(varianty, varianta)}
 
         <h3 class="pole-popisek">Kdo skáče</h3>
-        <div data-ucastnici>${ucastnik(kurz, 1)}</div>
+        <div data-ucastnici>${ucastnik(kurz, 1, vetaPriplatku)}</div>
         <button type="button" class="btn btn--outline btn--sm" data-pridat-ucastnika
                 style="margin-bottom:22px">+ Další účastník</button>
 
@@ -191,7 +213,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
                placeholder="Kód z poukazu, třeba ABCD-2345 (nepovinné)" />
 
         <div class="souhlasy">
-          ${souhlas('vop', souhlasy.vop, souhlasy.vopOdkaz)}
+          ${souhlasSPodminkami('vop', 'prihlaska', souhlasy.podminky, [firma, ...varianty.map((v) => v.prodavajici)], firma)}
           ${souhlas('gdpr', souhlasy.gdpr, null)}
           ${souhlas('zdravi', souhlasy.zdravi, null)}
         </div>

@@ -25,6 +25,7 @@ import { zapisAudit } from '../../audit.js';
 import { posliCsv, anoNe } from '../../csv.js';
 import { nactiNastaveni } from '../../nastaveni.js';
 import { PRODAVAJICI, prodavajiciZaznamu } from '../../prodavajici.js';
+import { nactiSazbyPriplatku, prepocitejPriplatek } from '../../priplatky.js';
 import { datum as formatujDatum } from '../../cas.js';
 import {
   STAVY, STAVY_DRZICI_MISTO, zapisPrihlasku, nactiPrihlasku, prepocitejObsazenost,
@@ -367,9 +368,11 @@ router.put(
     const pred = await nactiPrihlasku(id);
     if (!pred || pred.smazano_at) throw chybaNenalezeno('Přihláška nenalezena.');
 
+    const sazby = await nactiSazbyPriplatku();
     const spojeni = await pool.getConnection();
     try {
       await spojeni.beginTransaction();
+      await prepocitejPriplatek(spojeni, id, ucastnici, sazby);
       await spojeni.query('DELETE FROM rezervace_ucastnici WHERE rezervace_id = ?', [id]);
       for (const u of ucastnici) {
         await spojeni.query(

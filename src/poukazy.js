@@ -12,11 +12,11 @@ import pool from './db.js';
 import config from './config.js';
 import { chybaKonflikt, chybaNenalezeno } from './chyby.js';
 import { isoDatum, sklon, datum as formatujDatum } from './cas.js';
-import { hodnota } from './nastaveni.js';
+import { hodnota, nactiNastaveni } from './nastaveni.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
-import { prodavajiciZaznamu } from './prodavajici.js';
+import { prodavajiciZaznamu, podminkyProdavajiciho } from './prodavajici.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
 
 export const STAVY_POUKAZU = ['objednany', 'zaplaceny', 'uplatneny', 'storno'];
@@ -119,11 +119,9 @@ export async function zalozPoukaz({
   klic, slug, pocetOsob, kontakt, proKoho = null, vzkaz = null,
   souhlas = false, zdroj = 'web', zpusobPlatby = null, uzivatelId = null,
 }) {
-  const [textSouhlasu, splatnostDni, platnostMesicu] = await Promise.all([
-    hodnota('souhlasy.gdpr_poukaz_text'),
-    hodnota('rezervace.splatnost_dni'),
-    hodnota('poukazy.platnost_mesicu'),
-  ]);
+  const nastaveni = await nactiNastaveni();
+  const splatnostDni = nastaveni['rezervace.splatnost_dni'];
+  const platnostMesicu = nastaveni['poukazy.platnost_mesicu'];
 
   try {
     return await vTransakci(async (spojeni) => {
@@ -138,6 +136,8 @@ export async function zalozPoukaz({
       );
       if (!produkt) throw chybaKonflikt('Tenhle poukaz už není v nabídce. Vyber prosím jiný.');
 
+      const prodavajici = prodavajiciZaznamu(produkt);
+      const textSouhlasu = podminkyProdavajiciho(nastaveni, prodavajici).ulozitPoukaz;
       const zakaznikId = await najdiNeboZalozZakaznika(spojeni, kontakt);
       const ted = new Date();
       const [vlozeno] = await spojeni.query(
@@ -150,7 +150,7 @@ export async function zalozPoukaz({
            FROM produkty p WHERE p.id = ?`,
         [
           crypto.randomBytes(16).toString('hex'), klic, zakaznikId,
-          pocetOsob, pocetOsob, produkt.dph_procento, prodavajiciZaznamu(produkt), proKoho, vzkaz, zdroj,
+          pocetOsob, pocetOsob, produkt.dph_procento, prodavajici, proKoho, vzkaz, zdroj,
           isoDatum(ted), splatnostDni,
           // Kupující odklikává jednu větu, která kryje podmínky i osobní údaje.
           souhlas ? ted : null, souhlas ? textSouhlasu : null,

@@ -6,8 +6,19 @@
 import { nactiNastaveni } from './nastaveni.js';
 
 export const PRODAVAJICI = {
-  spolek: { dphKod: 'snizena12' },
-  helitour: { dphKod: 'zakladni21' },
+  spolek: {
+    dphKod: 'snizena12',
+    podminky: {
+      prihlaska: 'souhlasy.vop_text', poukaz: 'souhlasy.gdpr_poukaz_text', odkaz: 'souhlasy.vop_odkaz',
+    },
+  },
+  helitour: {
+    dphKod: 'zakladni21',
+    podminky: {
+      prihlaska: 'souhlasy.helitour_vop_text', poukaz: 'souhlasy.helitour_poukaz_text',
+      odkaz: 'souhlasy.helitour_vop_odkaz',
+    },
+  },
 };
 
 export function vychoziProdavajici(typProduktu) {
@@ -31,6 +42,22 @@ export async function nactiProdavajiciho(klic) {
       .filter(Boolean).join(', '),
     ucet: udaj('bankovni_ucet') || null,
     iban: udaj('iban').replace(/\s/g, '').toUpperCase() || null,
+  };
+}
+
+/**
+ * Podmínky, se kterými zákazník u prodávajícího souhlasí. `ulozit*` je znění
+ * do záznamu: i s odkazem, aby bylo doložitelné, které podmínky to byly.
+ */
+export function podminkyProdavajiciho(nastaveni, klic) {
+  const { podminky } = PRODAVAJICI[klic];
+  const odkaz = String(nastaveni[podminky.odkaz] ?? '').trim();
+  const sOdkazem = (text) => (odkaz ? `${text} (${odkaz})` : text);
+  const prihlaska = nastaveni[podminky.prihlaska];
+  const poukaz = nastaveni[podminky.poukaz];
+  return {
+    odkaz, prihlaska, poukaz,
+    ulozitPrihlaska: sOdkazem(prihlaska), ulozitPoukaz: sOdkazem(poukaz),
   };
 }
 
