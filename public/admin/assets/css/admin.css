@@ -152,6 +152,10 @@ table { border-collapse: collapse; width: 100%; }
 .hlavicka__znacka { width: 46px; height: auto; }
 .hlavicka__kde { font-family: var(--font-display); font-weight: 600; font-size: 17px; flex: 1; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Na telefonu z názvu zbyl jen proužek, obrazovku pojmenuje nadpis pod lištou. */
+@media (max-width: 599px) {
+  .hlavicka__kde { visibility: hidden; }
+}
 .hlavicka__akce { display: flex; align-items: center; gap: 8px; }
 .hlavicka__ucet, .zvonecek {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
