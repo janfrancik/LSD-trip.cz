@@ -77,14 +77,14 @@
 /* -------------------------------------------------------------- létání je sen */
 
 .sen { position: relative; margin-top: 70px; padding: 56px 0 64px; background: linear-gradient(rgb(191 227 250 / 0), #bfe3fa 24%, #a9daf8 62%, rgb(234 246 255 / 0)); }
-.sen__obsah { display: grid; grid-template-columns: 445px 1fr; align-items: center; gap: 64px; }
+.sen__obsah { display: grid; grid-template-columns: 222px auto; justify-content: center; align-items: center; gap: 56px; }
 .sen__pinupka { position: relative; z-index: 3; animation: houpani 6.5s ease-in-out infinite; }
 .sen__text { position: relative; z-index: 3; }
 .sen h2 { font-size: 58px; }
 .sen p { margin-top: 16px; font: 500 28px/1.5 Fredoka, 'Trebuchet MS', sans-serif; }
 .mrak--s1 { width: 190px; left: calc(50% + 330px); top: 60px; }
 .mrak--s2 { width: 150px; left: calc(50% - 640px); top: 150px; }
-.mrak--s3 { width: 300px; left: calc(50% - 560px); bottom: 34px; }
+.mrak--s3 { width: 150px; left: calc(50% - 330px); bottom: 44px; }
 
 /* ---------------------------------------------------------------- výškoměr */
 
@@ -116,10 +116,9 @@
 /* ------------------------------------------------------- tablet a mobil */
 
 @media (max-width: 1085px) {
-  .sen__obsah { grid-template-columns: minmax(0, 380px) 1fr; gap: 32px; }
+  .sen__obsah { grid-template-columns: 190px auto; gap: 40px; }
   .sen h2 { font-size: 46px; }
   .mrak--s1 { left: auto; right: 5%; }
-  .mrak--s3 { left: -40px; }
   .sen p { font-size: 25px; }
   .draha--uvod, .draha--kroky, .draha--poukaz { display: none; }
   .spojka { display: block; width: 112px; margin: 26px auto 0; overflow: visible; }
@@ -161,13 +160,13 @@
 
 @media (max-width: 760px) {
   .sen { margin-top: 44px; padding: 44px 0 40px; }
-  .sen__obsah { grid-template-columns: 1fr; justify-items: center; gap: 34px; text-align: center; }
-  .sen__pinupka { width: min(88%, 340px); }
+  .sen__obsah { grid-template-columns: 1fr; justify-items: center; gap: 32px; text-align: center; }
+  .sen__pinupka { width: min(44%, 170px); }
   .sen h2 { font-size: 42px; }
   .sen p { margin-top: 10px; font-size: 23px; }
   .mrak--s1 { width: 110px; left: auto; right: -24px; top: 40px; }
   .mrak--s2 { display: none; }
-  .mrak--s3 { width: 170px; left: -40px; top: 318px; bottom: auto; }
+  .mrak--s3 { width: 110px; left: calc(50% - 128px); top: 172px; bottom: auto; }
 
   .uvod__text { padding-top: 186px; }
   .uvod h1 { font-size: clamp(28px, min(11vw, 21vw - 39px), 56px); }
@@ -227,7 +226,7 @@
 
 [data-rezim="noc"] .sen {
   background:
-    radial-gradient(ellipse 420px 250px at calc(50% - 272px) 48%, rgb(143 176 221 / .5), rgb(143 176 221 / .16) 55%, rgb(143 176 221 / 0)),
+    radial-gradient(ellipse 230px 150px at calc(50% - 174px) 48%, rgb(143 176 221 / .5), rgb(143 176 221 / .16) 55%, rgb(143 176 221 / 0)),
     linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0));
 }
 
@@ -240,7 +239,7 @@
   }
 }
 @media (max-width: 760px) {
-  [data-rezim="noc"] .sen { background: radial-gradient(circle 200px at 50% 204px, rgb(143 176 221 / .5), rgb(143 176 221 / .14) 58%, rgb(143 176 221 / 0)), linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0)); }
+  [data-rezim="noc"] .sen { background: radial-gradient(circle 120px at 50% 130px, rgb(143 176 221 / .5), rgb(143 176 221 / .14) 58%, rgb(143 176 221 / 0)), linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0)); }
 }
 
 @media (max-width: 385px) {
