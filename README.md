@@ -157,6 +157,9 @@ Testy běží proti skutečné MariaDB z vývojového composu, ale do oddělené
 npm test
 ```
 
+Kdo pouští testy ve více pracovních složkách naráz, dá každé vlastní databázi,
+jinak si je navzájem mažou: `DB_NAME=lsdtrip_neco npm test`.
+
 Pokrývají: přihlášení a zámek účtu, CSRF, oprávnění rolí, měkké mazání, odpověď na poptávku,
 audit bez úniku hesel, jednorázovost odkazu na heslo, bezpečnostní hlavičky, `robots.txt`,
 čtení `.env` v zálohovacím skriptu (hodnoty s `<`, `>`, mezerami a uvozovkami)
@@ -556,6 +559,14 @@ Přepínač v hlavičce nastaví na `<html>` atribut `data-rezim` a volbu ulož�
 `localStorage` pod klíčem `lsd-rezim`. První návštěva i stránka bez JavaScriptu jsou
 denní. Barvy jsou v proměnných na začátku `zaklad.css`. `rezim.js` je zvlášť, protože
 musí běžet před vykreslením a vložený skript zakazuje bezpečnostní politika webu.
+
+### Vzhled administrace
+
+Administrace má stejné barvy, písma i přepínač den/noc jako web a volba platí pro obojí
+(`lsd-rezim`). Barvy jsou zkopírované ze `zaklad.css` na začátek `admin.css`; když se
+rozejdou, spadne `test/admin-vzhled.test.js`. Ikony jsou v `ikony.js`. Na mobilu jsou
+dole čtyři hlavní obrazovky a zbytek pod „Více“. Seznamy se od šířky 1180 px ukazují
+jako tabulky, pod ní jako karty.
 
 ### Písma a původ obrázků
 

@@ -46,7 +46,7 @@ function upozorneniNaRezim(data) {
   // přepsal, je vidět až v detailu na řádku "Doopravdy odesláno na".
   if (data.rezim === 'test' || data.rezim === 'schranka') {
     pruhy.push(`
-      <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
+      <div class="panel panel--tesny panel--pozor" style="margin-bottom:14px">
         <strong>Testovací prostředí — zákazníkům odsud nic nechodí.</strong>
         <div class="text-faint" style="margin-top:4px">
           ${data.rezim === 'test'
@@ -63,7 +63,7 @@ function upozorneniNaRezim(data) {
 
   if (data.rezim === 'jen_provoz') {
     pruhy.push(`
-      <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
+      <div class="panel panel--tesny panel--pozor" style="margin-bottom:14px">
         <strong>Zákazníkům se neposílá — jen upozornění provozu.</strong>
         <div class="text-faint" style="margin-top:4px">
           Odesílací služba zatím nemá ověřenou doménu, takže z webu odejde jen
@@ -79,7 +79,7 @@ function upozorneniNaRezim(data) {
 
   if (data.rezim === 'vypnuto') {
     pruhy.push(`
-      <div class="panel panel--tesny" style="border-left:3px solid var(--chyba);margin-bottom:14px">
+      <div class="panel panel--tesny panel--chyba" style="margin-bottom:14px">
         <strong>Odesílání e-mailů je vypnuté — nechodí nic.</strong>
         <div class="text-faint" style="margin-top:4px">
           Ani zákazníkům, ani vám. O nových přihláškách a poptávkách se dozvíte
@@ -92,7 +92,7 @@ function upozorneniNaRezim(data) {
   // se to má rozeslat.
   if (data.muze_zakaznikovi && neodeslane) {
     pruhy.push(`
-      <div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
+      <div class="panel panel--tesny panel--pozor" style="margin-bottom:14px">
         <strong>${neodeslane} ${sklon(
           neodeslane,
           'e-mail zákazníkovi nikdy neodešel',
@@ -127,12 +127,12 @@ async function seznam(koren) {
   ];
 
   koren.innerHTML = `
-    <div class="panel__hlava" style="margin-bottom:6px">
+    <div class="panel__hlava">
       <h1 class="nadpis">${schranka ? 'Testovací schránka' : 'Odeslané e-maily'}</h1>
       <button type="button" class="btn btn--obrys" data-sablony>Šablony e-mailů</button>
     </div>
     ${schranka
-      ? `<div class="panel panel--tesny" style="border-left:3px solid var(--varovani);margin-bottom:14px">
+      ? `<div class="panel panel--tesny panel--pozor" style="margin-bottom:14px">
            <strong>Testovací schránka — nic neodešlo.</strong>
            <div class="text-faint" style="margin-top:4px">
              Na testovacím webu se e-maily neodesílají. Ukládají se sem celé,
@@ -418,8 +418,7 @@ function pruhNeodeslano(e) {
   const jeChyba = e.stav === 'chyba';
 
   return `
-    <div class="panel panel--tesny"
-         style="border-left:3px solid var(--${jeChyba ? 'chyba' : 'varovani'});margin-bottom:14px">
+    <div class="panel panel--tesny panel--${jeChyba ? 'chyba' : 'pozor'}">
       <strong>${jeChyba
         ? `Odeslání selhalo — ${komu} nepřišel.`
         : `Tenhle e-mail nikdy neodešel — ${komu} nepřišel.`}</strong>

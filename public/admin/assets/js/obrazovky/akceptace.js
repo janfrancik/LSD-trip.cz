@@ -136,7 +136,7 @@ function upozorneniNaImport(data) {
   const stav = data.import;
   if (!stav || stav.ok !== false) return '';
 
-  return `<section class="panel" style="border-left:3px solid var(--chyba)">
+  return `<section class="panel panel--chyba">
       <h2 class="nadpis-2" style="margin-bottom:8px">Zadání testů se nenačetlo</h2>
       <p class="text-dim">
         Seznam úkolů je v repozitáři a načítá se při nasazení nové verze.
@@ -230,7 +230,7 @@ async function detailVerze(koren, kod) {
       : ''}
 
     ${schvalena
-      ? `<div class="panel panel--tesny" style="border-left:3px solid var(--ok)">
+      ? `<div class="panel panel--tesny panel--ok">
            ${verze.schvaleno_at
              ? `Schváleno ${esc(datumCas(verze.schvaleno_at))}${verze.schvalil_jmeno ? `, ${esc(verze.schvalil_jmeno)}` : ''}.`
              : ''}
@@ -554,7 +554,7 @@ function matice(data) {
       </select>
       <label class="prepinac" style="white-space:nowrap">
         <input type="checkbox" data-filtr-problemy ${filtrMatice.jenProblemy ? 'checked' : ''}
-               style="width:22px;height:22px;accent-color:var(--accent)" />
+               class="zaskrtnuti" />
         <span class="prepinac__text">Jen problémové</span>
       </label>
     </div>

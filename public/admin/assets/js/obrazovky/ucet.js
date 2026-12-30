@@ -105,7 +105,7 @@ export async function vykresli(koren) {
       nadpis: 'Zapnout dvoufázové ověření',
       text: `Načti tenhle kód v aplikaci (Google Authenticator, Authy, 1Password) a opiš,
              co ti zobrazí.<br /><br />
-             <span class="mono" style="word-break:break-all;color:var(--muted)">${esc(priprava.secret)}</span>`,
+             <span class="mono" style="word-break:break-all;color:var(--text-2)">${esc(priprava.secret)}</span>`,
       potvrzeni: 'Potvrdit a zapnout',
       polia: [{ klic: 'kod', popisek: 'Kód z aplikace', napoveda: 'Šest čísel.' }],
     });
