@@ -58,6 +58,7 @@ docs/checklist-kurzy-spusteni.md  co doplnit a co udělat na serveru před spuš
 scripts/migrate.js           spouštěč migrací, stav v tabulce _migrace
 scripts/vytvor-uzivatele.js  založení uživatele administrace
 scripts/prepocitej-fotky.js  dopočet webových verzí u fotek nahraných dřív
+scripts/porovnej-vouchery.js kódy od prodejce proti záloze starého webu
 scripts/zaloha.sh            denní záloha databáze a fotek (cron na VPS)
 migrations/*.sql             číslované migrace schématu
 test/                        testy (node:test) proti skutečné databázi
@@ -821,6 +822,23 @@ Od poukazů z webu jsou oddělené: kód vydal prodejce a cenu ani kupujícího 
   z přihlášky na webu se proti voucherům zatím neověřuje.
 - Kód je sám o sobě uplatnitelný: soubory od prodejců nepatří do repozitáře a kód se
   nepíše do auditu.
+
+### Porovnání se starým webem před překlopením
+
+`node scripts/porovnej-vouchery.js <zaloha.sql.gz> <kody.csv> <složka výsledku>` řekne, které
+kódy ze souboru jsou ve starém webu použité, rezervované, volné, prošlé, nejasné nebo neznámé,
+a vypíše živé vouchery, které v souboru chybí. Potřebuje Docker a `.env`, do nového systému
+nic nezapisuje.
+
+1. Zastavit na starém webu rezervace a zadávání kódů, pak stáhnout zálohu databáze a nový
+   soubor od prodejce. Zálohu starší než den skript odmítne (`--zkouska` ji pustí jen na zkoušku).
+2. Spustit porovnání. Složka výsledku musí být mimo repozitář, jsou v ní platné kódy.
+3. Projít nejasné kódy ručně. **Neznámý neznamená volný**: starý web zná jen kódy, které do něj
+   správce zadal, a když mají soubor a starý web jiný tvar kódů, skript na to upozorní.
+4. Po překlopení zálohu i výsledek smazat.
+
+Starý web nezapisoval, že člověk skočil, jen termín, na který se přihlásil. „Použitý“ proto
+znamená, že termín voucheru už proběhl. Výsledek se zatím do evidence nenahrává.
 
 ## Doména v kódu
 
