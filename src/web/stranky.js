@@ -45,8 +45,8 @@ function cenaNaKarte(polozky) {
 
 function mrizkaFotek(fotky) {
   return `<div class="galerie__fotky">${fotky.map((f, i) => `
-    <a href="${escHtml(f.url)}"><img loading="lazy" src="${escHtml(f.nahled)}" width="520" height="520" alt="${
-      escHtml(f.popis || `Fotografie ${i + 1}`)}" /></a>`).join('')}
+    <a href="${escHtml(f.url)}"><span class="okno"><img loading="lazy" src="${escHtml(f.nahled)}" width="520" height="520" alt="${
+      escHtml(f.popis || `Fotografie ${i + 1}`)}" /></span></a>`).join('')}
   </div>`;
 }
 

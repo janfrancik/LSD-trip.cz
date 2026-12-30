@@ -578,6 +578,7 @@ Fredoka (nadpisy) a Archivo (texty) mají licenci SIL OFL. Fredoka v originále 
 | --- | --- |
 | `uvod.webp` | předloha vytvořená umělou inteligencí (Gemini), kterou vybrala majitelka; bez textu a letadla |
 | `uvod-noc.webp` | `uvod.webp` přebarvený na noc |
+| `okno.svg` | vlastní kresba okna Anduly, rámeček fotek |
 | `skokan.webp` | výřez z předlohy |
 | `letadlo.webp` | skutečné OK-AJH z fotky překreslené do stylu předlohy, práva má majitelka (Jan, 30. 12. 2026); čtyři kulatá okna doplněná podle fotky |
 | `pinupka.webp` | kresba z `pinup.png`, práva má majitelka (Jan, 30. 12. 2026); znak jelena s padákem na ocasu je vlastní kresba |

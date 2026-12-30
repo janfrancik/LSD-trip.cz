@@ -17,7 +17,6 @@
   --text-na-akcentu: #0b2a4a;
   --text-akcent: #c94f0c;
   --tlacitko-obrys: rgb(255 255 255 / .55);
-  --karta: #ffeddf;
   --draha: #3c5877;
   --snury: #0b2a4a;
   --obrys-kroku: #0b2a4a;
@@ -51,7 +50,6 @@
     --text: #eaf4ff;
     --text-akcent: #ffb27a;
     --tlacitko-obrys: rgb(10 24 51 / .55);
-    --karta: #132a4f;
     --draha: #8fb6dc;
     --snury: #8fb6dc;
     --obrys-kroku: #8fb6dc;
@@ -175,14 +173,19 @@ textarea.field { min-height: 110px; resize: vertical; }
 .dotaz > p { margin: 6px 0 18px; color: var(--text-2); }
 .dotaz__zavrit { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--panel-2); color: var(--text); font: 600 26px/1 Archivo, sans-serif; cursor: pointer; }
 
+/* --------------------------------------------------------- okno Anduly
+
+   Fotky jsou v kulatých oknech s nýty, jaká má letadlo OK-AJH. */
+
+.okno { display: grid; place-items: center; aspect-ratio: 1; margin-inline: auto; border-radius: 50%; background: url(../img/okno.svg) center / 100% 100%; box-shadow: 0 10px 24px rgb(11 42 74 / .2); }
+.okno img { width: 84.5%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+
 /* ----------------------------------------------------------------- galerie */
 
 .galerie { padding-top: 76px; }
 .galerie__fotky { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 42px; }
-.galerie__fotky a { border-radius: 24px; rotate: -6deg; transition: rotate .3s, scale .3s; }
-.galerie__fotky a:nth-child(even) { rotate: 7deg; }
-.galerie__fotky a:hover, .galerie__fotky a:focus-visible { rotate: 0deg; scale: 1.05; }
-.galerie__fotky img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 24px; }
+.galerie__fotky a { border-radius: 50%; transition: scale .3s; }
+.galerie__fotky a:hover, .galerie__fotky a:focus-visible { scale: 1.05; }
 
 .galerie__vic { margin-top: 44px; text-align: center; }
 
@@ -217,8 +220,6 @@ html:has(.nahled[open]) { overflow: hidden; }
   .tl { font-size: 19px; padding-inline: 22px; }
   .galerie { padding-top: 54px; }
   .galerie__fotky { grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; padding-inline: 8px; }
-  .galerie__fotky a:nth-child(3) { rotate: 5deg; }
-  .galerie__fotky a:nth-child(4) { rotate: -6deg; }
   .paticka { margin-top: 54px; }
   .paticka__obsah { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 16px; }
   .paticka__menu { justify-content: center; }
