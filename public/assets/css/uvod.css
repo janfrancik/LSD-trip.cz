@@ -39,13 +39,17 @@
 /* ----------------------------------------------------------------- nabídka */
 
 .nabidka { display: grid; grid-template-columns: 1fr 1fr; gap: 33px; padding-top: 63px; z-index: 2; }
-.karta { display: block; text-align: center; text-decoration: none; border-radius: 30px; transition: transform .25s; }
-.karta .okno { width: min(100%, 350px); }
-.karta--kurzy img { object-position: 92% 50%; }
+.karta {
+  position: relative; display: block; padding: 20px 20px 24px; text-align: center; text-decoration: none;
+  background: var(--karta); border: 2.5px solid var(--akcent); border-radius: 30px; transition: transform .25s, box-shadow .25s;
+}
+.karta::after { content: ''; position: absolute; inset: 7px; border: 2.5px dashed var(--akcent); border-radius: 22px; opacity: .85; pointer-events: none; }
+.karta img { width: 100%; aspect-ratio: 438 / 248; object-fit: cover; border-radius: 20px; }
 .karta h2 { font-size: 36px; margin-top: 17px; }
 .galerie__vic--mobil { display: none; }
 .karta__cena { margin-top: 2px; font-size: 20px; color: var(--text-2); }
-.karta:hover { transform: translateY(-5px); }
+.karta:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgb(11 42 74 / .14); }
+.karta:focus-visible { border-radius: 30px; }
 .mrak--n1 { width: 200px; right: -58px; top: 22px; }
 .mrak--n2 { width: 216px; left: -96px; bottom: -30px; }
 
@@ -56,11 +60,11 @@
 .mrak--p1 { width: 184px; right: -126px; top: 112px; }
 .prubeh__plocha { position: relative; margin-top: 42px; }
 .draha--kroky { inset: 0; width: 100%; height: 333px; }
-.kroky { list-style: none; display: grid; grid-template-columns: repeat(4, 217px); justify-content: space-between; height: 360px; }
-.kroky li { position: relative; text-align: center; }
-.kroky .okno { max-width: 200px; }
+.kroky { list-style: none; display: grid; grid-template-columns: repeat(4, 217px); justify-content: space-between; height: 333px; }
+.kroky li { position: relative; height: 239px; padding: 13px; text-align: center; background: var(--plocha); border: 2.5px solid var(--obrys-kroku); border-radius: 28px; }
 .kroky li:nth-child(even) { top: 95px; }
-.kroky h3 { font-size: 27px; font-weight: 500; margin-top: 12px; }
+.kroky img { width: 100%; aspect-ratio: 187 / 158; object-fit: cover; border-radius: 18px; }
+.kroky h3 { font-size: 27px; font-weight: 500; margin-top: 16px; }
 
 /* ------------------------------------------------------------------ poukaz */
 
@@ -123,7 +127,7 @@
   .draha--uvod, .draha--kroky, .draha--poukaz { display: none; }
   .spojka { display: block; width: 112px; margin: 26px auto 0; overflow: visible; }
   .spojka--poukaz { display: none; }
-  .prubeh__vyzva { display: block; margin-top: 34px; text-align: center; }
+  .prubeh__vyzva { display: block; margin-top: 10px; text-align: center; }
   .draha--skok { display: block; width: 84px; left: calc(50% + 84px); top: 158px; }
   .draha--start { display: block; width: 104px; left: max(34px, 50% - 330px); bottom: -42px; }
 
@@ -141,19 +145,20 @@
   .mrak--u2 { width: 180px; left: auto; right: 3%; top: 130px; }
 
   .nabidka { padding-top: 48px; gap: 24px; }
-  .mrak--n1 { right: -22px; top: 2px; width: 130px; }
-  .mrak--n2 { display: none; }
+  .mrak--n1 { right: -22px; }
+  .mrak--n2 { left: -22px; width: 170px; }
   .prubeh { padding-top: 22px; }
   .mrak--p1 { display: none; }
   /* Kroky jdou střídavě vlevo a vpravo, každý o půl karty níž. Do volného
      místa nad další kartou vede dráha z té předchozí. */
   .prubeh__plocha { --mezera: 84px; }
   .kroky { height: auto; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; gap: var(--mezera) 24px; }
-  .kroky .okno { max-width: none; }
+  .kroky li { height: auto; padding-bottom: 16px; }
   .kroky li:nth-child(even) { top: calc(50% + var(--mezera) / 2); }
   .kroky__draha { display: block; position: absolute; left: calc(100% + 4px); top: calc(50% + var(--mezera) / 2 - 78px); width: 95px; overflow: visible; pointer-events: none; }
   .kroky li:nth-child(even) .kroky__draha { left: auto; right: calc(100% + 4px); scale: -1 1; }
   .prubeh__plocha { padding-bottom: calc(min(25vw, 140px) + var(--mezera) / 2); }
+  .kroky h3 { margin-top: 12px; }
   .poukaz { margin-top: 50px; }
   .poukaz__padak { left: 22px; width: 170px; top: -18px; }
 }
@@ -178,15 +183,18 @@
   .mrak--u1 { width: 104px; left: -14px; top: 96px; }
   .mrak--u2 { width: 112px; right: -18px; top: 40px; }
 
-  .nabidka { padding-top: 34px; gap: 14px; }
-  .karta h2 { font-size: 27px; margin-top: 12px; }
-  .karta__cena { font-size: 18px; }
+  .nabidka { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
+  .karta { padding: 16px 16px 20px; }
+  .karta h2 { font-size: 31px; margin-top: 12px; }
   .galerie__fotky a:nth-child(n + 5) { display: none; }
   .galerie__vic.galerie__vic--mobil { display: block; }
-  .mrak--n1 { display: none; }
+  .mrak--n1 { width: 130px; top: 6px; right: -20px; }
+  .mrak--n2 { width: 130px; bottom: -22px; }
   .prubeh > h2, .galerie > h2, .poukaz h2 { font-size: 35px; }
   .prubeh__plocha { margin-top: 26px; }
   .kroky { column-gap: 14px; }
+  .kroky li { padding: 9px 9px 12px; border-radius: 22px; }
+  .kroky img { border-radius: 14px; }
   .kroky h3 { font-size: 22px; margin-top: 9px; }
 
   .poukaz { height: auto; margin-top: 66px; padding: 158px 0 30px; }
@@ -223,6 +231,7 @@
 
 [data-rezim="noc"] :is(.karta, .kroky) img { filter: brightness(.86); transition: filter .3s; }
 [data-rezim="noc"] :is(.karta:hover, .karta:focus-visible, .kroky li:hover) img { filter: none; }
+[data-rezim="noc"] .karta:hover { box-shadow: 0 10px 26px rgb(255 138 61 / .22); }
 
 [data-rezim="noc"] .sen {
   background:
