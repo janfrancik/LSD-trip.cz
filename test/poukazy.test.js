@@ -297,13 +297,13 @@ test('nákup tandemu ukazuje příplatek a o Helitour nemluví', async () => {
 
 // ------------------------------------------------------------- prodávající
 
-test('kurz i tandem prodává spolek, sazba DPH se u tandemu nemění', async () => {
+test('kurz i tandem prodává spolek s 21 % DPH', async () => {
   const naTandem = await prodej();
   const naKurz = await prodej({ slug: kurz.slug });
   const [rows] = await pool.query('SELECT id, prodavajici, dph_procento FROM poukazy ORDER BY id');
   assert.deepEqual(rows.map((r) => ({ ...r, dph_procento: Number(r.dph_procento) })), [
     { id: naTandem.id, prodavajici: 'spolek', dph_procento: 21 },
-    { id: naKurz.id, prodavajici: 'spolek', dph_procento: 12 },
+    { id: naKurz.id, prodavajici: 'spolek', dph_procento: 21 },
   ]);
 });
 

@@ -262,7 +262,7 @@ router.post(
       [
         vstup.typ, slug, vstup.nazev, vstup.podtitul ?? null, vstup.stitek ?? null,
         vstup.perex ?? null, vstup.popis ?? null, vstup.co_je_v_cene ?? null,
-        cena, vstup.cena_na_dotaz ? 1 : 0, vstup.dph_sazba_id ?? (await vychoziDph(vstup.typ)),
+        cena, vstup.cena_na_dotaz ? 1 : 0, vstup.dph_sazba_id ?? (await vychoziDph()),
         vstup.min_vek ?? null, vstup.max_vek ?? null, vstup.max_vaha_kg ?? null,
         vstup.souhlas_zastupce_do_let ?? null,
         vstup.vyzaduje_lekarskou_prohlidku ? 1 : 0,
@@ -566,12 +566,9 @@ router.post(
 
 // ------------------------------------------------------------------ pomocné
 
-async function vychoziDph(typ) {
-  const kod = typ === 'tandem' ? 'zakladni21' : 'snizena12';
+async function vychoziDph() {
   const [rows] = await pool.query(
-    `SELECT id FROM dph_sazby WHERE aktivni = 1 AND (kod = ? OR vychozi = 1)
-      ORDER BY kod = ? DESC, poradi LIMIT 1`,
-    [kod, kod]
+    'SELECT id FROM dph_sazby WHERE aktivni = 1 AND vychozi = 1 ORDER BY poradi LIMIT 1'
   );
   return rows[0]?.id ?? null;
 }
