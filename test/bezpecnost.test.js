@@ -44,7 +44,7 @@ test('odpovědi nesou bezpečnostní hlavičky', async () => {
 test('logo do e-mailu si smí načíst cizí poštovní klient, stránky ne', async () => {
   const cti = async (cesta) =>
     (await fetch(server.url + cesta)).headers.get('cross-origin-resource-policy');
-  assert.equal(await cti('/assets/img/logo-mark.png'), 'cross-origin');
+  assert.equal(await cti('/assets/img/logo-email.png'), 'cross-origin');
   assert.equal(await cti('/'), 'same-origin');
 });
 
