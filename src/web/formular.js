@@ -6,7 +6,6 @@
 import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
 import { nactiNastaveni } from '../nastaveni.js';
-import { PRODAVAJICI, podminkyProdavajiciho } from '../prodavajici.js';
 import { vetaOPriplatku } from '../priplatky.js';
 import { escHtml } from './layout.js';
 
@@ -49,24 +48,12 @@ export function radekTerminu(t) {
 export async function nactiTextySouhlasu({ tandem = false } = {}) {
   const nastaveni = await nactiNastaveni();
   return {
-    podminky: Object.fromEntries(
-      Object.keys(PRODAVAJICI).map((firma) => [firma, podminkyProdavajiciho(nastaveni, firma)])
-    ),
+    vop: nastaveni['souhlasy.vop_text'],
+    vopOdkaz: nastaveni['souhlasy.vop_odkaz'],
+    poukaz: nastaveni['souhlasy.gdpr_poukaz_text'],
     gdpr: nastaveni['souhlasy.gdpr_text'],
     zdravi: nastaveni[tandem ? 'souhlasy.zdravi_tandem_text' : 'souhlasy.zdravi_text'],
   };
-}
-
-/**
- * Souhlas s podmínkami za každou firmu zvlášť, vidět je jen ten vybrané
- * položky. Zaškrtnutí u jedné firmy tak neplatí pro druhou.
- *
- * @param {'prihlaska'|'poukaz'} ucel  který z textů podmínek se použije
- */
-export function souhlasSPodminkami(klic, ucel, podminky, firmy, aktivni) {
-  return [...new Set(firmy)].map((firma) => `<div data-souhlas-firmy="${firma}"${firma === aktivni ? '' : ' hidden'}>
-      ${souhlas(klic, podminky[firma][ucel], podminky[firma].odkaz)}
-    </div>`).join('');
 }
 
 export function souhlas(klic, text, odkaz) {
@@ -124,17 +111,17 @@ function vyberVarianty(varianty, vybrana) {
         ${varianty.map((v, i) => volba({
           jmeno: 'varianta', hodnota: v.slug, nazev: v.nazev, poznamka: v.perex,
           cena: v.cena_na_dotaz || v.cena_hal == null ? null : v.cena_hal,
-          vybrano: vybrana ? v.slug === vybrana : i === 0, prodavajici: v.prodavajiciVeta, firma: v.prodavajici,
+          vybrano: vybrana ? v.slug === vybrana : i === 0,
         })).join('')}
       </div>
     </fieldset>`;
 }
 
 /** Velká klikací volba s cenou: varianta tandemu, zážitek na poukaz. */
-export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, prodavajici = '', firma = '' }) {
+export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, dodatek = '' }) {
   return `<label class="voucher-opt">
       <input type="radio" name="${jmeno}" value="${escHtml(klic)}" data-cena="${cena ?? ''}"
-             data-nazev="${escHtml(nazev)}" data-prodavajici="${escHtml(prodavajici)}" data-firma="${escHtml(firma)}"${vybrano ? ' checked' : ''} />
+             data-nazev="${escHtml(nazev)}" data-dodatek="${escHtml(dodatek)}"${vybrano ? ' checked' : ''} />
       <span>
         <span class="voucher-opt__title">${escHtml(nazev)}</span>
         ${poznamka ? `<span class="voucher-opt__note">${escHtml(poznamka)}</span>` : ''}
@@ -162,7 +149,6 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
     prodavajici = '', priplatky = null,
   } = volby;
   const vetaPriplatku = priplatky ? vetaOPriplatku(priplatky) : '';
-  const firma = (varianty.find((v) => v.slug === varianta) ?? varianty[0] ?? kurz).prodavajici;
   return `<section class="box" id="prihlaska">
       <h2 class="subhead" style="margin-bottom:10px">${escHtml(nadpis)}</h2>
       <p class="prose" style="margin-bottom:24px">
@@ -213,7 +199,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
                placeholder="Kód z poukazu, třeba ABCD-2345 (nepovinné)" />
 
         <div class="souhlasy">
-          ${souhlasSPodminkami('vop', 'prihlaska', souhlasy.podminky, [firma, ...varianty.map((v) => v.prodavajici)], firma)}
+          ${souhlas('vop', souhlasy.vop, souhlasy.vopOdkaz)}
           ${souhlas('gdpr', souhlasy.gdpr, null)}
           ${souhlas('zdravi', souhlasy.zdravi, null)}
         </div>
@@ -230,7 +216,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
           <button class="btn btn--primary" type="submit" data-odeslat>Odeslat přihlášku</button>
         </div>
         <p class="poptavka__stav" data-stav role="status"></p>
-        ${prodavajici ? `<p class="fineprint" data-souhrn-prodavajici>${escHtml(prodavajici)}</p>` : ''}
+        ${prodavajici ? `<p class="fineprint">${escHtml(prodavajici)}</p>` : ''}
       </form>
     </section>`;
 }

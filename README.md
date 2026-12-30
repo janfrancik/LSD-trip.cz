@@ -778,16 +778,15 @@ Prošlý poukaz není stav, pozná se podle `platnost_do`.
 - **Dvojí odeslání** hlídá `klic_odeslani` z formuláře.
 - **Tandemový den se vypisuje jednou**, pod kterýmkoli tandemem. Variantu si zákazník
   vybere v přihlášce a kapacita je společná.
-- **Prodávají dvě firmy** (`src/prodavajici.js`): kurzy spolek s 12 % DPH, tandemy
-  Helitour s.r.o. s 21 %. Každá má v Nastavení vlastní údaje a účet, u položky nabídky
-  jde prodávající změnit. K přihlášce a poukazu se ukládá kopie, takže pozdější změna
-  nepřesměruje už rozběhnutou platbu.
+- **Na webu prodává všechno spolek** (`src/prodavajici.js`). Helitour s.r.o. prodává jen
+  přes Slevomat; údaje v Nastavení má pro starší objednávky z webu. K přihlášce a poukazu
+  se prodávající ukládá, takže změna nepřesměruje už rozběhnutou platbu.
 - **Příplatek k tandemu podle hmotnosti** (`src/priplatky.js`): sazby jsou v Nastavení,
   poukaz je nekryje. Když provoz u přihlášky opraví hmotnost, rozdíl se zapíše novým
   řádkem v `rezervace_polozky`.
-- **Podmínky podle prodávajícího**: u tandemu se souhlasí s podmínkami Helitour. Dokument
-  je v `public/assets/dokumenty/`, odkaz na něj v Nastavení. K záznamu se ukládá znění
-  souhlasu i s odkazem.
+- **Podmínky**: odkaz na plné znění je v Nastavení → Souhlasy, dokument patří do
+  `public/assets/dokumenty/`. K záznamu se ukládá znění souhlasu i s odkazem. Podmínky
+  Helitour se ukazují jen u starších poukazů, které vydal Helitour.
 - **QR platba** se ukáže, jakmile má prodávající v Nastavení vyplněný účet a IBAN.
   Do té doby web píše, že platební údaje pošleme.
 

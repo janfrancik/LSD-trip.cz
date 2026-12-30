@@ -11,8 +11,8 @@
 import pool from './db.js';
 
 export const SKUPINY = [
-  { klic: 'spolek', nazev: 'Údaje spolku', popis: 'Prodává kurzy a poukazy na ně. Platby za ně chodí na tenhle účet.' },
-  { klic: 'helitour', nazev: 'Údaje Helitour s.r.o.', popis: 'Prodává tandemy a poukazy na ně. Platby za ně chodí na tenhle účet.' },
+  { klic: 'spolek', nazev: 'Údaje spolku', popis: 'Prodává všechno na webu. Platby chodí na tenhle účet.' },
+  { klic: 'helitour', nazev: 'Údaje Helitour s.r.o.', popis: 'Prodává jen přes Slevomat. Na webu platí tyhle údaje pro objednávky, které pod Helitour vznikly dřív.' },
   { klic: 'provoz', nazev: 'Provoz', popis: 'Sezóna, časy startů a kontaktní údaje.' },
   { klic: 'rezervace', nazev: 'Rezervace a platby', popis: 'Lhůty, držení místa a storno podmínky.' },
   { klic: 'tandem', nazev: 'Příplatky k tandemu', popis: 'Příplatek podle hmotnosti. Platí pro všechny varianty tandemu a dárkový poukaz ho nekryje.' },
@@ -90,6 +90,10 @@ export const REGISTR = {
     skupina: 'helitour', typ: 'text', popisek: 'IBAN', vychozi: '', max: 40,
     napoveda: 'Potřebný pro QR platbu. Například CZ6508000000192000145399.',
   },
+  'helitour.vop_odkaz': {
+    skupina: 'helitour', typ: 'text', popisek: 'Odkaz na obchodní podmínky', max: 255,
+    vychozi: '/assets/dokumenty/obchodni-podminky-helitour-2015-01.pdf',
+  },
 
   'provoz.telefon': { skupina: 'provoz', typ: 'telefon', popisek: 'Telefon pro rezervace', vychozi: '+420 777 310 959' },
   'provoz.email': {
@@ -155,23 +159,6 @@ export const REGISTR = {
   'souhlasy.vop_odkaz': {
     skupina: 'souhlasy', typ: 'text', popisek: 'Odkaz na plné znění podmínek', vychozi: '', max: 255,
     napoveda: 'Nepovinné. Celá adresa včetně https://. U zaškrtnutí se pak ukáže odkaz „přečíst“.',
-  },
-  'souhlasy.helitour_vop_text': {
-    skupina: 'souhlasy', typ: 'textarea', popisek: 'Tandem: souhlas s podmínkami Helitour',
-    vychozi: 'Souhlasím s obchodními podmínkami Helitour s.r.o. včetně podmínek storna.',
-    povinne: true,
-  },
-  'souhlasy.helitour_poukaz_text': {
-    skupina: 'souhlasy', typ: 'textarea', popisek: 'Tandem: souhlas u nákupu poukazu',
-    vychozi:
-      'Souhlasím s obchodními podmínkami Helitour s.r.o. a se zpracováním osobních údajů ' +
-      'pro vyřízení objednávky poukazu.',
-    povinne: true,
-  },
-  'souhlasy.helitour_vop_odkaz': {
-    skupina: 'souhlasy', typ: 'text', popisek: 'Tandem: odkaz na podmínky Helitour', max: 255,
-    vychozi: '/assets/dokumenty/obchodni-podminky-helitour-2015-01.pdf',
-    napoveda: 'Když se podmínky změní, vlož sem adresu nového dokumentu.',
   },
   'souhlasy.gdpr_text': {
     skupina: 'souhlasy', typ: 'textarea', popisek: 'Souhlas se zpracováním osobních údajů',

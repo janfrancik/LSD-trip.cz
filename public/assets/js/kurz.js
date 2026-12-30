@@ -135,23 +135,6 @@
     if (radek) radek.hidden = false;
   }
 
-  function ukazProdavajiciho(form, volba) {
-    var veta = form.querySelector('[data-souhrn-prodavajici]');
-    var text = volba && volba.getAttribute('data-prodavajici');
-    if (veta && text) veta.textContent = text;
-    var firma = volba && volba.getAttribute('data-firma');
-    if (!firma) return;
-    form.querySelectorAll('[data-souhlas-firmy]').forEach(function (blok) {
-      blok.hidden = blok.getAttribute('data-souhlas-firmy') !== firma;
-    });
-  }
-
-  function souhlasi(form, jmeno) {
-    return Array.prototype.some.call(form.querySelectorAll('[name="souhlas_' + jmeno + '"]'), function (prvek) {
-      return prvek.checked && !prvek.closest('[data-souhlas-firmy][hidden]');
-    });
-  }
-
   document.querySelectorAll('[data-tisk]').forEach(function (tlacitko) {
     tlacitko.addEventListener('click', function () { window.print(); });
   });
@@ -177,7 +160,7 @@
     var prekresliPoukaz = function () {
       var volba = vybranaVolba(poukaz, 'slug');
       ukazSouhrn(poukaz, volba.getAttribute('data-cena'), Number(hodnota(poukaz, 'pocet_osob')));
-      ukazProdavajiciho(poukaz, volba);
+      poukaz.querySelector('[data-souhrn-dodatek]').textContent = volba.getAttribute('data-dodatek');
       poukaz.querySelector('[data-nahled-nazev]').textContent = volba.getAttribute('data-nazev');
       poukaz.querySelector('[data-nahled-pro]').textContent = hodnota(poukaz, 'pro_koho') || '————';
     };
@@ -205,7 +188,7 @@
         rekni(poukaz, 'Vyplň prosím svoje jméno a platný e-mail.', true);
         return;
       }
-      if (!souhlasi(poukaz, 'poukaz')) {
+      if (!poukaz.querySelector('[name="souhlas_poukaz"]').checked) {
         rekni(poukaz, 'Ještě prosím potvrď souhlas s podmínkami.', true);
         return;
       }
@@ -302,7 +285,6 @@
     var cena = varianta && varianta.value !== termin.getAttribute('data-produkt')
       ? varianta.getAttribute('data-cena')
       : termin.getAttribute('data-cena');
-    ukazProdavajiciho(prihlaska, varianta);
     ukazSouhrn(prihlaska, cena, obalUcastniku.querySelectorAll('[data-ucastnik]').length, priplatekCelkem());
   }
   prihlaska.addEventListener('change', prekresliSouhrn);
@@ -331,7 +313,7 @@
   }
 
   function zaskrtnuto(jmeno) {
-    return souhlasi(prihlaska, jmeno);
+    return prihlaska.querySelector('[name="souhlas_' + jmeno + '"]').checked;
   }
 
   /* Plný termín není slepá ulička: server pošle další termíny toho kurzu

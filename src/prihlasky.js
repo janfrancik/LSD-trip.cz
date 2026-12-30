@@ -24,7 +24,7 @@ import { posliZeSablony, jeInterni } from './email/sablony.js';
 import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
-import { prodavajiciZaznamu, podminkyProdavajiciho } from './prodavajici.js';
+import { prodavajiciZaznamu, souhlasKUlozeni } from './prodavajici.js';
 import { nactiSazbyPriplatku, polozkyPriplatku } from './priplatky.js';
 import {
   zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
@@ -180,7 +180,7 @@ export async function zapisPrihlasku({
     }
     const zakaznikId = await najdiNeboZalozZakaznika(spojeni, kontakt);
     const prodavajici = prodavajiciZaznamu(produkt);
-    const textVop = podminkyProdavajiciho(nastaveni, prodavajici).ulozitPrihlaska;
+    const textVop = souhlasKUlozeni(nastaveni['souhlasy.vop_text'], nastaveni['souhlasy.vop_odkaz']);
     const textGdpr = nastaveni['souhlasy.gdpr_text'];
     const textZdravi = nastaveni[jeTandem ? 'souhlasy.zdravi_tandem_text' : 'souhlasy.zdravi_text'];
 

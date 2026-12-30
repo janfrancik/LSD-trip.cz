@@ -15,7 +15,7 @@ import { zvaliduj, schemaSeznam, schemaProUpravu } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
 import { prosit as prositSoubor } from './soubory.js';
-import { PRODAVAJICI, vychoziProdavajici } from '../../prodavajici.js';
+import { PRODAVAJICI_WEBU } from '../../prodavajici.js';
 
 const router = express.Router();
 
@@ -28,7 +28,7 @@ const UPRAVITELNE = [
   'cena_hal', 'cena_na_dotaz', 'dph_sazba_id', 'min_vek', 'max_vek', 'max_vaha_kg',
   'souhlas_zastupce_do_let', 'vyzaduje_lekarskou_prohlidku',
   'vyzaduje_zdravotni_prohlaseni', 'delka_text', 'uroven_text',
-  'seo_title', 'seo_description', 'aktivni', 'poukaz_prodej', 'prodavajici',
+  'seo_title', 'seo_description', 'aktivni', 'poukaz_prodej',
 ];
 
 const prazdnyText = (max) =>
@@ -65,7 +65,6 @@ const schemaProdukt = z.object({
   seo_description: prazdnyText(400),
   aktivni: z.coerce.boolean().default(false),
   poukaz_prodej: z.coerce.boolean().default(true),
-  prodavajici: z.enum(Object.keys(PRODAVAJICI), { error: 'Vyber, kdo položku prodává.' }).optional(),
   // Proč se cena mění. Do historie, ne do produktu.
   duvod_zmeny_ceny: z.string().trim().max(255).optional(),
 });
@@ -245,7 +244,6 @@ router.post(
 
     const slug = await volnySlug(vstup.slug || vstup.nazev);
     const cena = vstup.cena_na_dotaz ? null : (vstup.cena_hal ?? null);
-    const prodavajici = vstup.prodavajici ?? vychoziProdavajici(vstup.typ);
 
     // Nový produkt jde na konec svého typu, ne na začátek.
     const [[{ dalsi }]] = await pool.query(
@@ -264,14 +262,14 @@ router.post(
       [
         vstup.typ, slug, vstup.nazev, vstup.podtitul ?? null, vstup.stitek ?? null,
         vstup.perex ?? null, vstup.popis ?? null, vstup.co_je_v_cene ?? null,
-        cena, vstup.cena_na_dotaz ? 1 : 0, vstup.dph_sazba_id ?? (await vychoziDph(prodavajici)),
+        cena, vstup.cena_na_dotaz ? 1 : 0, vstup.dph_sazba_id ?? (await vychoziDph(vstup.typ)),
         vstup.min_vek ?? null, vstup.max_vek ?? null, vstup.max_vaha_kg ?? null,
         vstup.souhlas_zastupce_do_let ?? null,
         vstup.vyzaduje_lekarskou_prohlidku ? 1 : 0,
         vstup.vyzaduje_zdravotni_prohlaseni ? 1 : 0,
         vstup.delka_text ?? null, vstup.uroven_text ?? null,
         vstup.seo_title ?? null, vstup.seo_description ?? null,
-        vstup.aktivni ? 1 : 0, vstup.poukaz_prodej ? 1 : 0, prodavajici, dalsi, req.uzivatel.id, req.uzivatel.id,
+        vstup.aktivni ? 1 : 0, vstup.poukaz_prodej ? 1 : 0, PRODAVAJICI_WEBU, dalsi, req.uzivatel.id, req.uzivatel.id,
       ]
     );
     const id = vysledek.insertId;
@@ -568,11 +566,12 @@ router.post(
 
 // ------------------------------------------------------------------ pomocné
 
-async function vychoziDph(prodavajici) {
+async function vychoziDph(typ) {
+  const kod = typ === 'tandem' ? 'zakladni21' : 'snizena12';
   const [rows] = await pool.query(
     `SELECT id FROM dph_sazby WHERE aktivni = 1 AND (kod = ? OR vychozi = 1)
       ORDER BY kod = ? DESC, poradi LIMIT 1`,
-    [PRODAVAJICI[prodavajici].dphKod, PRODAVAJICI[prodavajici].dphKod]
+    [kod, kod]
   );
   return rows[0]?.id ?? null;
 }
