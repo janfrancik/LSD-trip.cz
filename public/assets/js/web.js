@@ -20,6 +20,18 @@ if (bublina && dotaz) {
   });
 }
 
+// Na mobilu se bublina při posunu dolů zmenší a při posunu nahoru zase rozbalí.
+const POSUN_BUBLINY = 12;
+if (bublina) {
+  let naposledy = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const poloha = Math.max(0, window.scrollY);
+    if (Math.abs(poloha - naposledy) < POSUN_BUBLINY) return;
+    bublina.classList.toggle('bublina--mala', poloha > naposledy && poloha > 120);
+    naposledy = poloha;
+  }, { passive: true });
+}
+
 // ------------------------------------------------------------- fotogalerie
 
 const nahled = document.querySelector('.nahled');

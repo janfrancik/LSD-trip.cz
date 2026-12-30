@@ -224,6 +224,11 @@ html:has(.nahled[open]) { overflow: hidden; }
   .paticka__menu { justify-content: center; }
   .bublina { right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); padding-right: 18px; }
   .bublina strong { font-size: 17px; }
+  /* Při čtení směrem dolů zůstane jen kolečko, ať bublina nezakrývá text a tlačítka. */
+  .bublina > span { overflow: hidden; max-width: 220px; white-space: nowrap; transition: max-width .25s, opacity .2s; }
+  .bublina { transition: gap .25s, padding .25s; }
+  .bublina--mala { gap: 0; padding-right: 10px; }
+  .bublina--mala > span { max-width: 0; opacity: 0; }
   /* Při psaní by bublina na malé obrazovce překážela nad klávesnicí. */
   body:has(:is(input, textarea, select):focus) .bublina { display: none; }
   .dotaz { padding: 22px 20px; }

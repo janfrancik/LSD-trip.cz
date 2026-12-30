@@ -22,12 +22,25 @@ const STRANKY_V_MAPE = [
   '/galerie', '/o-nas', '/caste-dotazy', '/kontakt',
 ];
 
+// Zbytek z úvodní osmice schová na úzké obrazovce uvod.css.
+const FOTEK_NA_MOBILU = 4;
+
 async function posli(res, udaje) {
   res.type('html').send(await stranka(udaje));
 }
 
 function cena(polozka) {
   return polozka.cena_na_dotaz || polozka.cena_hal == null ? 'na dotaz' : koruny(polozka.cena_hal);
+}
+
+function nejnizsiCena(polozky) {
+  const ceny = polozky.filter((p) => !p.cena_na_dotaz && p.cena_hal != null).map((p) => p.cena_hal);
+  return ceny.length ? `od ${koruny(Math.min(...ceny))}` : '';
+}
+
+function cenaNaKarte(polozky) {
+  const text = nejnizsiCena(polozky);
+  return text && `<p class="karta__cena">${escHtml(text)}</p>`;
 }
 
 function mrizkaFotek(fotky) {
@@ -40,13 +53,15 @@ function mrizkaFotek(fotky) {
 // ------------------------------------------------------------------- úvod
 
 router.get('/', asyncHandler(async (req, res) => {
-  const fotky = await nactiGalerii();
+  const [fotky, tandemy, kurzy] = await Promise.all([
+    nactiGalerii(), nactiVerejneKurzy('tandem'), nactiVerejneKurzy('kurz'),
+  ]);
   const galerie = fotky.length
     ? `<section class="obal galerie" aria-labelledby="n-galerie">
   <h2 id="n-galerie">Fotogalerie</h2>
   ${mrizkaFotek(fotky.slice(0, FOTEK_NA_UVODU))}${
-    fotky.length > FOTEK_NA_UVODU
-      ? '\n  <p class="galerie__vic"><a class="tl tl--obrys" href="/galerie">Všechny fotky</a></p>'
+    fotky.length > FOTEK_NA_MOBILU
+      ? `\n  <p class="galerie__vic${fotky.length > FOTEK_NA_UVODU ? '' : ' galerie__vic--mobil'}"><a class="tl tl--obrys" href="/galerie">Všechny fotky</a></p>`
       : ''}
 </section>`
     : '';
@@ -55,7 +70,9 @@ router.get('/', asyncHandler(async (req, res) => {
     cesta: '/',
     titulek: 'LSD — Letecká společnost dobrodruhů | Tandemové seskoky Jihlava',
     popis: 'Tandemové seskoky z 4 000 metrů, parašutistické kurzy pro vlastní licenci a dárkové poukazy. Letiště Jihlava — Henčov.',
-    obsah: await sablona('uvod', { galerie }),
+    obsah: await sablona('uvod', {
+      galerie, cena_tandemu: cenaNaKarte(tandemy), cena_kurzu: cenaNaKarte(kurzy),
+    }),
   });
 }));
 
@@ -75,7 +92,7 @@ router.get('/tandemovy-seskok', asyncHandler(async (req, res) => {
     titulek: 'Tandemový seskok — LSD',
     popis: 'Jak probíhá tandemový seskok z 4 000 metrů, kdo může skákat a kolik stojí. Letiště Jihlava — Henčov.',
     obrazek: config.url('/assets/img/tandem-v-oblacich.webp'),
-    obsah: await sablona('tandem', { varianty }),
+    obsah: await sablona('tandem', { varianty, cena_od: escHtml(nejnizsiCena(tandemy)) }),
   });
 }));
 
@@ -97,8 +114,8 @@ function radekKalendare(t) {
 function prazdnyKalendar(jeFiltr) {
   return `<div class="box">
       <h2 class="subhead">${jeFiltr ? 'Všechny termíny jsou teď obsazené' : 'Termíny na další sezónu chystáme'}</h2>
-      <p class="prose">Napiš nám a ozveme se, jakmile budou vypsané další. Nebo kup poukaz a termín si vybereš později.</p>
-      <div class="tlacitka"><a class="btn btn--primary" href="/kontakt">Napsat nám</a><a class="btn" href="/darkovy-poukaz">Koupit poukaz</a></div>
+      <p class="prose">Nech nám kontakt a ozveme se, jakmile budou vypsané další. Nebo kup poukaz a termín si vybereš později.</p>
+      <div class="tlacitka"><a class="btn btn--primary" href="/tandem">Chci vědět o termínech</a><a class="btn" href="/darkovy-poukaz">Koupit poukaz</a></div>
     </div>`;
 }
 

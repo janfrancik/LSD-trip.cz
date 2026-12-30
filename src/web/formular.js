@@ -187,16 +187,21 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
                  placeholder="E-mail" aria-label="Váš e-mail" required />
           <input class="field" type="tel" name="telefon" autocomplete="tel"
                  placeholder="Telefon" aria-label="Váš telefon" />
-          <input class="field" type="text" name="mesto" autocomplete="address-level2"
-                 placeholder="Město" aria-label="Město" />
         </div>
-        <textarea class="field" name="zprava" style="margin-top:14px;min-height:90px"
-                  placeholder="Poznámka (cokoliv, co máme vědět)" aria-label="Poznámka"></textarea>
 
-        <label class="pole-popisek" for="prihlaska-poukaz" style="margin-top:22px">Máš dárkový poukaz?</label>
-        <input class="field" type="text" id="prihlaska-poukaz" name="poukaz_kod" maxlength="20"
-               autocomplete="off" autocapitalize="characters" spellcheck="false"
-               placeholder="Kód z poukazu, třeba ABCD-2345 (nepovinné)" />
+        <details class="nepovinne">
+          <summary>Mám dárkový poukaz</summary>
+          <input class="field" type="text" name="poukaz_kod" maxlength="20"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="Kód, třeba ABCD-2345" aria-label="Kód z dárkového poukazu" />
+        </details>
+        <details class="nepovinne">
+          <summary>Chci něco dodat</summary>
+          <input class="field" type="text" name="mesto" autocomplete="address-level2"
+                 placeholder="Odkud jsi (město)" aria-label="Město" />
+          <textarea class="field" name="zprava" style="margin-top:10px;min-height:90px"
+                    placeholder="Poznámka (cokoliv, co máme vědět)" aria-label="Poznámka"></textarea>
+        </details>
 
         <div class="souhlasy">
           ${souhlas('vop', souhlasy.vop, souhlasy.vopOdkaz)}
@@ -213,7 +218,7 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
         </div>
 
         <div style="margin-top:20px">
-          <button class="btn btn--primary" type="submit" data-odeslat>Odeslat přihlášku</button>
+          <button class="btn btn--primary btn--block" type="submit" data-odeslat>Odeslat přihlášku</button>
         </div>
         <p class="poptavka__stav" data-stav role="status"></p>
         ${prodavajici ? `<p class="fineprint">${escHtml(prodavajici)}</p>` : ''}

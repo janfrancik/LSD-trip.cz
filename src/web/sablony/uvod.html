@@ -52,7 +52,7 @@
     <h1>Vzhůru do oblak</h1>
     <p>Tandemové seskoky a kurzy</p>
     <div class="tlacitka">
-      <a class="tl tl--plne" href="/kalendar">Chci skočit</a>
+      <a class="tl tl--plne" href="/tandem">Chci skočit</a>
       <a class="tl tl--obrys" href="/darkovy-poukaz">Koupit poukaz</a>
     </div>
   </div>
@@ -62,10 +62,12 @@
   <a class="karta" href="/tandemovy-seskok">
     <img src="/assets/img/tandem-foto.webp" width="960" height="544" alt="Pasažérka se směje ve volném pádu a ukazuje oba palce, za ní instruktor" />
     <h2>Tandem</h2>
+    {{cena_tandemu}}
   </a>
   <a class="karta" href="/kurzy">
     <img src="/assets/img/kurzy-foto.webp" width="960" height="543" alt="Parašutistka v růžovém dresu vyskakuje sama z letadla nad krajinou" />
     <h2>Kurzy</h2>
+    {{cena_kurzu}}
   </a>
   <svg class="mrak mrak--n1" data-hloubka="-.05" aria-hidden="true"><use href="#mrak" /></svg>
   <svg class="mrak mrak--n2" data-hloubka="-.03" aria-hidden="true"><use href="#mrak" /></svg>
@@ -92,6 +94,8 @@
     </ol>
   </div>
 </section>
+
+<p class="obal prubeh__vyzva"><a class="tl tl--plne" href="/tandem">Vybrat termín</a></p>
 
 <svg class="spojka spojka--poukaz" viewBox="0 0 120 96" aria-hidden="true"><path data-draha d="M100 6C50 4 16 22 28 44 38 62 66 54 60 38 52 20 20 42 58 84" /><path data-sipka d="M46 82 60 87 58 72" /></svg>
 

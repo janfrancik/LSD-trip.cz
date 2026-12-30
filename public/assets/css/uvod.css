@@ -17,7 +17,7 @@
 .draha path, .spojka path, .kroky__draha path { fill: none; stroke: var(--draha); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-draha] { stroke-dasharray: 9 9; }
 [data-sipka] { transition: opacity .3s; }
-.spojka, .kroky__draha, .draha--skok, .draha--start { display: none; }
+.spojka, .kroky__draha, .draha--skok, .draha--start, .prubeh__vyzva { display: none; }
 
 /* -------------------------------------------------------------------- úvod */
 
@@ -46,6 +46,8 @@
 .karta::after { content: ''; position: absolute; inset: 7px; border: 2.5px dashed var(--akcent); border-radius: 22px; opacity: .85; pointer-events: none; }
 .karta img { width: 100%; aspect-ratio: 438 / 248; object-fit: cover; border-radius: 20px; }
 .karta h2 { font-size: 36px; margin-top: 17px; }
+.galerie__vic--mobil { display: none; }
+.karta__cena { margin-top: 2px; font-size: 20px; color: var(--text-2); }
 .karta:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgb(11 42 74 / .14); }
 .karta:focus-visible { border-radius: 30px; }
 .mrak--n1 { width: 200px; right: -58px; top: 22px; }
@@ -126,6 +128,7 @@
   .draha--uvod, .draha--kroky, .draha--poukaz { display: none; }
   .spojka { display: block; width: 112px; margin: 26px auto 0; overflow: visible; }
   .spojka--poukaz { display: none; }
+  .prubeh__vyzva { display: block; margin-top: 10px; text-align: center; }
   .draha--skok { display: block; width: 84px; left: calc(50% + 84px); top: 158px; }
   .draha--start { display: block; width: 104px; left: max(34px, 50% - 330px); bottom: -42px; }
 
@@ -184,6 +187,8 @@
   .nabidka { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
   .karta { padding: 16px 16px 20px; }
   .karta h2 { font-size: 31px; margin-top: 12px; }
+  .galerie__fotky a:nth-child(n + 5) { display: none; }
+  .galerie__vic.galerie__vic--mobil { display: block; }
   .mrak--n1 { width: 130px; top: 6px; right: -20px; }
   .mrak--n2 { width: 130px; bottom: -22px; }
   .prubeh > h2, .galerie > h2, .poukaz h2 { font-size: 35px; }
