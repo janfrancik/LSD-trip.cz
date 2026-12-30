@@ -43,8 +43,10 @@ export async function vykresli(koren) {
   }
 
   koren.innerHTML = `
-    <div class="panel__hlava" style="margin-bottom:16px">
+    <div class="obloha">
+      <img class="obloha__letadlo" src="/assets/img/letadlo.webp" width="1000" height="339" alt="" />
       <h1 class="nadpis">Přehled</h1>
+      <p class="obloha__text">Co je potřeba vyřídit</p>
       <div class="hlava-akce">
         ${stav.ja?.prava?.rezervace === 'menit'
           ? '<button type="button" class="btn btn--obrys" data-nova-prihlaska>Zapsat na termín</button>' : ''}
@@ -54,7 +56,7 @@ export async function vykresli(koren) {
     </div>
 
     ${upozorneni.length
-      ? `<div class="panel panel--tesny" style="border-left:3px solid var(--varovani)">
+      ? `<div class="panel panel--tesny panel--pozor">
            ${upozorneni.map((t) => `<div class="text-faint">${esc(t)}</div>`).join('')}
          </div>`
       : ''}
@@ -76,7 +78,7 @@ export async function vykresli(koren) {
           <a href="/admin/poptavky" data-odkaz class="text-faint">Všechny →</a>
         </div>
         ${d.posledni_poptavky.length
-          ? `<div class="seznam">
+          ? `<div class="seznam-karty">
               ${d.posledni_poptavky.map(radekPoptavky).join('')}
              </div>`
           : prazdno('Nic nečeká', 'Všechny poptávky jsou vyřízené.')}
@@ -130,7 +132,7 @@ function kartaAkceptace(a) {
   const procent = a.moje_celkem ? Math.round((a.moje_hotovo / a.moje_celkem) * 100) : 0;
   const zbyva = a.moje_celkem - a.moje_hotovo;
 
-  return `<section class="panel" style="border-left:3px solid var(--accent)">
+  return `<section class="panel panel--akcent">
       <div class="panel__hlava">
         <h2 class="nadpis-2">Nová verze k otestování</h2>
         <a href="/admin/akceptace/${esc(a.kod)}" data-odkaz>Otevřít →</a>

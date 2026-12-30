@@ -40,7 +40,7 @@ async function seznam(koren) {
 
     ${data.data.length === 0
       ? prazdno('Žádné šablony', 'Výchozí texty doplní migrace.')
-      : `<div class="seznam">${data.data.map(radek).join('')}</div>`}`;
+      : `<div class="seznam-karty">${data.data.map(radek).join('')}</div>`}`;
 
   koren.querySelector('[data-zpet]').addEventListener('click', () => jdiNa('emaily'));
   koren.querySelectorAll('[data-otevrit]').forEach((b) =>
@@ -51,7 +51,7 @@ async function seznam(koren) {
 function radek(s) {
   return `<div class="radek">
       <button type="button" data-otevrit="${s.id}"
-              style="width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer">
+              class="holy-radek">
         <span class="radek__hlava">
           <span class="radek__nazev">${esc(s.nazev)}</span>
           <span class="stitek ${s.aktivni ? 'stitek--hotovo' : 'stitek--spam'}">
@@ -143,7 +143,7 @@ async function editor(koren, id) {
 
           ${muze ? `<label class="prepinac" style="margin-top:16px">
             <input type="checkbox" name="aktivni" ${s.aktivni ? 'checked' : ''}
-                   style="width:22px;height:22px;accent-color:var(--accent)" />
+                   class="zaskrtnuti" />
             <span class="prepinac__text">Tenhle e-mail se posílá</span>
           </label>` : ''}
         </section>

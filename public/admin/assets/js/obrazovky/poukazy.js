@@ -228,7 +228,7 @@ async function seznam(koren) {
 function radek(p) {
   return `<div class="radek">
       <button type="button" data-otevrit="${p.id}"
-              style="width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer">
+              class="holy-radek">
         <span class="radek__hlava">
           <span class="radek__nazev">${esc(naCo(p))}</span>${stitek(p)}
         </span>
@@ -243,7 +243,7 @@ function radekTabulky(p) {
   return `<tr>
       <td class="tesne">
         <button type="button" data-otevrit="${p.id}"
-                style="background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit">
+                class="holy-text">
           <strong class="mono">${esc(p.cislo)}</strong>
         </button>
       </td>

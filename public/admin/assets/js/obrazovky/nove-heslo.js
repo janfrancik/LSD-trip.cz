@@ -1,7 +1,7 @@
 // Nastavení hesla z jednorázového odkazu (pozvánka nebo reset).
 
 import { api } from '../api.js';
-import { esc, pole, ukazChybyPoli, hlaska } from '../ui.js';
+import { esc, pole, ukazChybyPoli, hlaska, hlavaPrihlaseni } from '../ui.js';
 
 export async function vykresli(koren, token) {
   koren.innerHTML = `<div class="prihlaseni"><div class="prihlaseni__box">
@@ -17,8 +17,7 @@ export async function vykresli(koren, token) {
   if (!stav.platny) {
     koren.innerHTML = `
       <div class="prihlaseni"><div class="prihlaseni__box">
-        <div class="prihlaseni__znacka">LSD</div>
-        <div class="prihlaseni__podznacka">Administrace</div>
+        ${hlavaPrihlaseni()}
         <div class="panel">
           <h1 class="nadpis-2" style="margin-bottom:10px">Odkaz už neplatí</h1>
           <p class="text-dim">Odkaz na nastavení hesla je jednorázový a časově omezený.
@@ -35,8 +34,7 @@ export async function vykresli(koren, token) {
 
   koren.innerHTML = `
     <div class="prihlaseni"><div class="prihlaseni__box">
-      <div class="prihlaseni__znacka">LSD</div>
-      <div class="prihlaseni__podznacka">Administrace</div>
+      ${hlavaPrihlaseni()}
       <form class="panel" id="form-heslo" novalidate>
         <h1 class="nadpis-2" style="margin-bottom:6px">
           ${jePozvanka ? 'Vítej v administraci' : 'Nové heslo'}

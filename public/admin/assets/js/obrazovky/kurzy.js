@@ -155,7 +155,7 @@ function radek(kurz, index, celkem) {
 
   return `<div class="radek" style="display:flex;gap:12px;align-items:flex-start">
       <button type="button" data-otevrit="${kurz.id}"
-              style="flex:1;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer">
+              class="holy-radek">
         <span class="radek__hlava">
           <span class="radek__nazev">${esc(kurz.nazev)}</span>
           <span class="stitek ${kurz.aktivni ? 'stitek--hotovo' : 'stitek--nova'}">
@@ -169,7 +169,7 @@ function radek(kurz, index, celkem) {
     </div>`;
 }
 
-// Nad 900 px se karty schovají a ukáže se tabulka (viz admin.css). Obojí musí
+// Nad 1180 px se karty schovají a ukáže se tabulka (viz admin.css). Obojí musí
 // umět totéž, proto i tady šipky na pořadí a tlačítko Obnovit u smazaných.
 function radekTabulky(kurz, index, celkem) {
   const akce = filtr.smazane
@@ -184,7 +184,7 @@ function radekTabulky(kurz, index, celkem) {
   return `<tr>
       <td>
         <button type="button" data-otevrit="${kurz.id}"
-                style="background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;font:inherit">
+                class="holy-text">
           <strong>${esc(kurz.nazev)}</strong>
           ${kurz.stitek ? `<br /><span class="text-faint">${esc(kurz.stitek)}</span>` : ''}
         </button>
@@ -398,7 +398,7 @@ function sekceTexty(kurz) {
     `
       ${pole({ klic: 'nazev', popisek: 'Název', hodnota: kurz.nazev, povinne: true,
                napoveda: 'Podle názvu se vytvoří i adresa na webu.' })}
-      ${pole({ klic: 'stitek', popisek: 'Štítek v rohu fotky', hodnota: kurz.stitek ?? '',
+      ${pole({ klic: 'stitek', popisek: 'Štítek nad názvem', hodnota: kurz.stitek ?? '',
                napoveda: 'Krátké slovo navíc. Nechte prázdné, pokud žádný nechcete.' })}
       ${pole({ klic: 'perex', popisek: 'Krátký popis do výpisu', typ: 'textarea', hodnota: kurz.perex ?? '',
                napoveda: 'Dvě až tři věty. Tohle si člověk přečte, než se rozhodne kliknout.' })}
@@ -784,16 +784,16 @@ function nahledKarty(k) {
 
   return `<article class="nk" data-nk>
       <div class="nk__media"${titulni ? ` style="background-image:url(${esc(titulni.url)})"` : ''}>
-        ${k.stitek ? `<span class="nk__stitek">${esc(k.stitek)}</span>` : ''}
         ${titulni ? '' : 'Zatím bez fotky'}
       </div>
       <div class="nk__telo">
+        ${k.stitek ? `<span class="nk__stitek">${esc(k.stitek)}</span>` : ''}
         <h3 class="nk__nazev">${esc(k.nazev || 'Název kurzu')}</h3>
         <p class="nk__text">${esc(k.perex || 'Krátký popis se ukáže tady.')}</p>
         ${meta.length ? `<div class="nk__meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
         <div class="nk__pata">
           <span class="nk__cena">${esc(cena)}</span>
-          <span class="nk__cta">Mám zájem →</span>
+          <span class="nk__cta">Detail →</span>
         </div>
       </div>
     </article>`;

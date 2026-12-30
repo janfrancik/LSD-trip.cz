@@ -205,7 +205,7 @@ async function ukazOdkaz(jmeno, email, url) {
            Účet je ale založený — stačí předat tenhle odkaz osobně.
            Platí tři dny a jde použít jednou:
            <br /><br />
-           <span class="mono" style="word-break:break-all;color:var(--muted)">${esc(url)}</span>`,
+           <span class="mono" style="word-break:break-all;color:var(--text-2)">${esc(url)}</span>`,
     potvrzeni: 'Rozumím',
     nebezpecne: false,
     jenPotvrzeni: true,

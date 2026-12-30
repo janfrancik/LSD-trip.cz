@@ -249,7 +249,7 @@ function radek(t) {
 
   return `<div class="radek" style="display:flex;gap:12px;align-items:flex-start">
       <button type="button" data-otevrit="${t.id}"
-              style="flex:1;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer">
+              class="holy-radek">
         <span class="radek__hlava">
           <span class="radek__nazev">${esc(denAdatum(t.datum))}${dnes ? ' <span class="stitek stitek--nova">dnes</span>' : ''}</span>
           ${stitekStavu(t)}
@@ -263,7 +263,7 @@ function radek(t) {
     </div>`;
 }
 
-// Nad 900 px se karty schovají a ukáže se tabulka (viz admin.css), takže
+// Nad 1180 px se karty schovají a ukáže se tabulka (viz admin.css), takže
 // obojí musí umět totéž.
 function radekTabulky(t) {
   const akce = filtr.smazane && smiMenit()
@@ -273,7 +273,7 @@ function radekTabulky(t) {
   return `<tr>
       <td>
         <button type="button" data-otevrit="${t.id}"
-                style="background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;font:inherit">
+                class="holy-text">
           <strong>${esc(denAdatum(t.datum, { sDnem: false }))}</strong>
           <br /><span class="text-faint">${esc(DNY_KRATCE[denVTydnu(t.datum) - 1])}</span>
         </button>
@@ -844,7 +844,7 @@ async function mista(koren) {
 
     ${data.data.length === 0
       ? prazdno('Zatím žádné místo', 'Bez místa se termín obejde, ale na webu pak není kam přijet.')
-      : `<div class="seznam">${data.data.map((m) => `
+      : `<div class="seznam-karty">${data.data.map((m) => `
         <div class="radek" style="display:flex;gap:12px;align-items:flex-start">
           <div style="flex:1">
             <span class="radek__hlava">

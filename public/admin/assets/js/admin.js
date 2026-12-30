@@ -5,6 +5,8 @@
 
 import { api, ChybaApi, naNovouVerzi } from './api.js';
 import { esc, hlaska } from './ui.js';
+import { ikona } from './ikony.js';
+import { prepinacRezimu, sledujPrepinac } from './den-noc.js';
 
 import * as prihlaseni from './obrazovky/prihlaseni.js';
 import * as noveHeslo from './obrazovky/nove-heslo.js';
@@ -29,27 +31,27 @@ const ZAKLAD = '/admin';
 // Obrazovky. `oblast` se páruje s oprávněními ze serveru, takže menu ukazuje
 // jen to, na co má člověk právo.
 const OBRAZOVKY = [
-  { cesta: '', nazev: 'Přehled', ikona: '◆', oblast: 'dashboard', modul: dashboard, vMenu: true },
-  { cesta: 'poptavky', nazev: 'Poptávky', ikona: '✉', oblast: 'poptavky', modul: poptavky, vMenu: true },
-  { cesta: 'prihlasky', nazev: 'Přihlášky', ikona: '☑', oblast: 'rezervace', modul: prihlasky, vMenu: true },
-  { cesta: 'poukazy', nazev: 'Poukazy', ikona: '❖', oblast: 'poukazy', modul: poukazy, vMenu: true },
-  { cesta: 'terminy', nazev: 'Termíny', ikona: '▦', oblast: 'terminy', modul: terminy, vMenu: true },
-  { cesta: 'kurzy', nazev: 'Nabídka', ikona: '▲', oblast: 'produkty', modul: kurzy, vMenu: true },
-  { cesta: 'galerie', nazev: 'Fotogalerie', ikona: '▣', oblast: 'galerie', modul: galerie, vMenu: true },
-  { cesta: 'emaily', nazev: 'E-maily', ikona: '▤', oblast: 'emaily_log', modul: emaily, vMenu: true },
-  { cesta: 'uzivatele', nazev: 'Uživatelé', ikona: '☺', oblast: 'uzivatele', modul: uzivatele, vMenu: true },
-  { cesta: 'nastaveni', nazev: 'Nastavení', ikona: '⚙', oblast: 'nastaveni', modul: nastaveni, vMenu: true },
-  { cesta: 'audit', nazev: 'Audit', ikona: '⧉', oblast: 'audit', modul: audit, vMenu: true },
+  { cesta: '', nazev: 'Přehled', ikona: 'prehled', oblast: 'dashboard', modul: dashboard, vMenu: true },
+  { cesta: 'poptavky', nazev: 'Poptávky', ikona: 'poptavky', oblast: 'poptavky', modul: poptavky, vMenu: true },
+  { cesta: 'prihlasky', nazev: 'Přihlášky', ikona: 'prihlasky', oblast: 'rezervace', modul: prihlasky, vMenu: true },
+  { cesta: 'poukazy', nazev: 'Poukazy', ikona: 'poukazy', oblast: 'poukazy', modul: poukazy, vMenu: true },
+  { cesta: 'terminy', nazev: 'Termíny', ikona: 'terminy', oblast: 'terminy', modul: terminy, vMenu: true },
+  { cesta: 'kurzy', nazev: 'Nabídka', ikona: 'nabidka', oblast: 'produkty', modul: kurzy, vMenu: true },
+  { cesta: 'galerie', nazev: 'Fotogalerie', ikona: 'galerie', oblast: 'galerie', modul: galerie, vMenu: true },
+  { cesta: 'emaily', nazev: 'E-maily', ikona: 'emaily', oblast: 'emaily_log', modul: emaily, vMenu: true },
+  { cesta: 'uzivatele', nazev: 'Uživatelé', ikona: 'uzivatele', oblast: 'uzivatele', modul: uzivatele, vMenu: true },
+  { cesta: 'nastaveni', nazev: 'Nastavení', ikona: 'nastaveni', oblast: 'nastaveni', modul: nastaveni, vMenu: true },
+  { cesta: 'audit', nazev: 'Audit', ikona: 'audit', oblast: 'audit', modul: audit, vMenu: true },
   // Akceptační testování existuje jen na testu a ve vývoji. Příznak posílá
   // server v /ja - v produkci je false a modul se vůbec neukáže.
   {
-    cesta: 'akceptace', nazev: 'Ke schválení', ikona: '✓', oblast: 'akceptace',
+    cesta: 'akceptace', nazev: 'Ke schválení', ikona: 'akceptace', oblast: 'akceptace',
     modul: akceptace, vMenu: true, jenNaTestu: true,
   },
   // Šablony e-mailů nejsou v menu: chodí se na ně z obrazovky E-maily,
   // protože je to spíš nastavení než denní práce.
-  { cesta: 'sablony', nazev: 'Šablony e-mailů', ikona: '▤', oblast: 'emaily_sablony', modul: sablony, vMenu: false },
-  { cesta: 'ucet', nazev: 'Můj účet', ikona: '⚿', oblast: null, modul: ucet, vMenu: false },
+  { cesta: 'sablony', nazev: 'Šablony e-mailů', ikona: 'emaily', oblast: 'emaily_sablony', modul: sablony, vMenu: false },
+  { cesta: 'ucet', nazev: 'Můj účet', ikona: 'ucet', oblast: null, modul: ucet, vMenu: false },
 ];
 
 export const stav = {
@@ -143,14 +145,18 @@ export async function vykresli() {
   }
 }
 
-function layout(vnitrek) {
-  const { uzivatel, prostredi } = stav.ja;
-  const menu = OBRAZOVKY.filter(
+function menuProUzivatele() {
+  return OBRAZOVKY.filter(
     (o) =>
       o.vMenu &&
       (!o.oblast || stav.ja.prava[o.oblast]) &&
       (!o.jenNaTestu || stav.ja.akceptace)
   );
+}
+
+function layout(vnitrek) {
+  const { uzivatel, prostredi } = stav.ja;
+  const menu = menuProUzivatele();
   const aktivni = stav.cesta;
 
   const odznak =
@@ -161,33 +167,36 @@ function layout(vnitrek) {
   return `
   <div class="layout">
     <nav class="bocni" aria-label="Hlavní navigace">
-      <div class="bocni__znacka">LSD</div>
-      <div class="bocni__podznacka">Administrace</div>
+      <a class="bocni__znacka" href="${ZAKLAD}" data-odkaz aria-label="Administrace, přehled">
+        <img src="/assets/img/logo.webp" width="220" height="180" alt="" />
+        <span>Letecká<br />společnost<br />dobrodruhů</span>
+      </a>
       ${menu.map((o) => bocniPolozka(o, aktivni)).join('')}
       <div class="bocni__odsazeni"></div>
       <a class="bocni__polozka${aktivni === 'ucet' ? ' bocni__polozka--aktivni' : ''}"
          href="${ZAKLAD}/ucet" data-odkaz>
-        <span aria-hidden="true">⚿</span><span>${esc(uzivatel.jmeno)}</span>
+        ${ikona('ucet')}<span>${esc(uzivatel.jmeno)}</span>
       </a>
       <button type="button" class="bocni__polozka" data-odhlasit>
-        <span aria-hidden="true">⏻</span><span>Odhlásit se</span>
+        ${ikona('odhlasit')}<span>Odhlásit se</span>
       </button>
-      ${odznak ? `<div style="padding:12px 11px 0">${odznak}</div>` : ''}
+      ${odznak ? `<div class="bocni__prostredi">${odznak}</div>` : ''}
     </nav>
 
-    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <div class="layout__hlavni">
       <header class="hlavicka">
-        <span class="hlavicka__znacka">LSD</span>
+        <img class="hlavicka__znacka" src="/assets/img/logo.webp" width="220" height="180" alt="LSD" />
         <span class="hlavicka__kde">${esc(nazevObrazovky())}</span>
         <div class="hlavicka__akce">
           ${odznak}
           ${maAkceptaci() ? zvonecek() : ''}
           ${maAkceptaci()
             ? `<button type="button" class="btn btn--obrys btn--maly" data-nahlasit
-                 title="Nahlásit problém na této obrazovce">⚑ <span class="jen-siroke">Nahlásit problém</span></button>`
+                 title="Nahlásit problém na této obrazovce">${ikona('vlajka')}<span class="jen-siroke">Nahlásit problém</span></button>`
             : ''}
-          <a class="btn btn--obrys btn--maly" href="${ZAKLAD}/ucet" data-odkaz
-             aria-label="Můj účet">⚿</a>
+          ${prepinacRezimu()}
+          <a class="hlavicka__ucet" href="${ZAKLAD}/ucet" data-odkaz
+             aria-label="Můj účet">${ikona('ucet')}</a>
         </div>
       </header>
 
@@ -196,6 +205,7 @@ function layout(vnitrek) {
 
     <nav class="spodni-lista" aria-label="Hlavní navigace">
       ${spodniMenu(menu).map((o) => spodniPolozka(o, aktivni)).join('')}
+      ${tlacitkoVic(menu, aktivni)}
     </nav>
   </div>`;
 }
@@ -205,17 +215,68 @@ function zvonecek() {
   const pocet = stav.pocty.akceptace;
   return `<button type="button" class="zvonecek" data-zvonecek
      aria-label="${pocet ? `Neotestovaných úkolů: ${pocet}` : 'Ke schválení: vše otestováno'}">
-     <span aria-hidden="true">🔔</span>
+     ${ikona('zvonek')}
      ${pocet ? `<span class="zvonecek__pocet">${pocet}</span>` : ''}
    </button>`;
 }
 
-// Do spodní lišty se vejde pět položek. Na testu je Ke schválení to hlavní,
-// proč tam tester jde - musí tam být, i když je v menu až šestá.
+// Do spodní lišty se vejdou čtyři obrazovky, zbytek menu je pod tlačítkem Více.
+// Na testu je Ke schválení to hlavní, proč tam tester jde - musí tam být,
+// i když je v menu až poslední.
 function spodniMenu(menu) {
-  const index = menu.findIndex((o) => o.cesta === 'akceptace');
-  if (index < 0 || index < 5) return menu.slice(0, 5);
-  return [...menu.slice(0, 4), menu[index]];
+  const akceptace = menu.find((o) => o.cesta === 'akceptace');
+  if (!akceptace || menu.indexOf(akceptace) < 4) return menu.slice(0, 4);
+  return [...menu.slice(0, 3), akceptace];
+}
+
+function mimoSpodniListu(menu) {
+  const vListe = spodniMenu(menu);
+  return menu.filter((o) => !vListe.includes(o));
+}
+
+function tlacitkoVic(menu, aktivni) {
+  const jeTam = aktivni === 'ucet' || mimoSpodniListu(menu).some((o) => o.cesta === aktivni);
+  return `<button type="button" class="spodni-lista__polozka${jeTam ? ' spodni-lista__polozka--aktivni' : ''}"
+     data-vic aria-haspopup="dialog">
+     ${ikona('vic')}<span>Více</span>
+   </button>`;
+}
+
+function otevriVic() {
+  const nadoba = document.getElementById('modal');
+  nadoba.innerHTML = `
+    <div class="modal-pozadi" data-zavrit>
+      <nav class="modal modal--menu" role="dialog" aria-modal="true" aria-label="Další části administrace">
+        ${mimoSpodniListu(menuProUzivatele()).map((o) => bocniPolozka(o, stav.cesta)).join('')}
+        ${bocniPolozka(najdiObrazovku('ucet'), stav.cesta)}
+        <button type="button" class="bocni__polozka" data-odhlasit-mobil>
+          ${ikona('odhlasit')}<span>Odhlásit se</span>
+        </button>
+      </nav>
+    </div>`;
+
+  const zavri = () => {
+    nadoba.innerHTML = '';
+    document.removeEventListener('keydown', naEsc);
+    window.removeEventListener('popstate', zavri);
+  };
+  const naEsc = (e) => {
+    if (e.key !== 'Escape') return;
+    zavri();
+    document.querySelector('[data-vic]')?.focus();
+  };
+  document.addEventListener('keydown', naEsc);
+  window.addEventListener('popstate', zavri);
+
+  nadoba.querySelector('[data-odhlasit-mobil]').addEventListener('click', () => {
+    zavri();
+    odhlas();
+  });
+  // Odkaz obslouží router až na dokumentu, nabídku proto zavřít až po něm.
+  nadoba.querySelector('[data-zavrit]').addEventListener('click', (e) => {
+    if (e.target.hasAttribute('data-zavrit') || e.target.closest('a')) queueMicrotask(zavri);
+  });
+  nadoba.querySelector('.bocni__polozka').focus();
 }
 
 function nazevObrazovky() {
@@ -232,7 +293,7 @@ function bocniPolozka(o, aktivni) {
   const pocet = pocetProOblast(o.oblast);
   return `<a class="bocni__polozka${o.cesta === aktivni ? ' bocni__polozka--aktivni' : ''}"
      href="${ZAKLAD}${o.cesta ? '/' + o.cesta : ''}" data-odkaz>
-     <span aria-hidden="true">${o.ikona}</span><span>${esc(o.nazev)}</span>
+     ${ikona(o.ikona)}<span>${esc(o.nazev)}</span>
      ${pocet ? `<span class="bocni__pocet">${pocet}</span>` : ''}
    </a>`;
 }
@@ -241,7 +302,7 @@ function spodniPolozka(o, aktivni) {
   const pocet = pocetProOblast(o.oblast);
   return `<a class="spodni-lista__polozka${o.cesta === aktivni ? ' spodni-lista__polozka--aktivni' : ''}"
      href="${ZAKLAD}${o.cesta ? '/' + o.cesta : ''}" data-odkaz>
-     <span class="spodni-lista__ikona" aria-hidden="true">${o.ikona}</span>
+     ${ikona(o.ikona)}
      <span>${esc(o.nazev)}</span>
      ${pocet ? `<span class="spodni-lista__pocet">${pocet}</span>` : ''}
    </a>`;
@@ -251,15 +312,18 @@ function navazNavigaci() {
   document.querySelector('[data-zvonecek]')?.addEventListener('click', () => jdiNa('akceptace'));
   document.querySelector('[data-nahlasit]')?.addEventListener('click', () => otevriHlaseni());
 
-  document.querySelector('[data-odhlasit]')?.addEventListener('click', async () => {
-    try {
-      await api.post('/odhlaseni');
-    } catch {
-      // I když se odhlášení na serveru nepovede, klienta odhlásíme.
-    }
-    stav.ja = null;
-    jdiNa('', true);
-  });
+  document.querySelector('[data-vic]')?.addEventListener('click', otevriVic);
+  document.querySelector('[data-odhlasit]')?.addEventListener('click', odhlas);
+}
+
+async function odhlas() {
+  try {
+    await api.post('/odhlaseni');
+  } catch {
+    // I když se odhlášení na serveru nepovede, klienta odhlásíme.
+  }
+  stav.ja = null;
+  jdiNa('', true);
 }
 
 function odhlasenNaServeru() {
@@ -361,6 +425,7 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('popstate', () => vykresli());
+sledujPrepinac();
 
 try {
   stav.ja = await api.get('/ja');

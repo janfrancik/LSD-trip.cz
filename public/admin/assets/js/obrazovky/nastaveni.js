@@ -47,7 +47,7 @@ export async function vykresli(koren) {
         .join('')}
 
       ${muzeMenit
-        ? `<div style="position:sticky;bottom:calc(var(--spodni-lista) + 10px);padding-top:6px">
+        ? `<div class="ulozit-lista">
              <button type="submit" class="btn btn--hlavni btn--blok">Uložit nastavení</button>
            </div>`
         : '<p class="text-faint">Nastavení můžeš jen prohlížet.</p>'}
@@ -113,14 +113,14 @@ function kamChodiUpozorneni(info) {
   if (!info) return '';
 
   if (!info.adresa) {
-    return `<p class="text-faint" style="margin:-8px 0 14px;border-left:3px solid var(--chyba);padding-left:10px">
+    return `<p class="text-faint" style="margin:-8px 0 14px;color:var(--chyba)">
       <strong>Upozornění na nové přihlášky a poptávky teď nikam nechodí.</strong>
       Vyplňte adresu výš — jinak se o nich dozvíte jen tady v administraci.
     </p>`;
   }
 
   if (info.zdroj === 'env') {
-    return `<p class="text-faint" style="margin:-8px 0 14px;border-left:3px solid var(--varovani);padding-left:10px">
+    return `<p class="text-faint" style="margin:-8px 0 14px;color:var(--varovani)">
       Upozornění teď chodí na <strong class="mono">${esc(info.adresa)}</strong> —
       adresu ze souboru <span class="mono">.env</span> na serveru, ne z tohohle pole.
       Je to dočasné, dokud odesílací služba nemá ověřenou doménu: na jinou adresu

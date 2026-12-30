@@ -196,14 +196,14 @@ async function detail(koren, id) {
                 })}
                 <label class="prepinac" style="margin-bottom:14px">
                   <input type="checkbox" name="oznacit" checked
-                         style="width:22px;height:22px;accent-color:var(--accent)" />
+                         class="zaskrtnuti" />
                   <span class="prepinac__text">Označit poptávku jako vyřízenou</span>
                 </label>
                 <button type="submit" class="btn btn--hlavni">
                   ${popisekTlacitka()}
                 </button>
                 ${odesilaniVypnute()
-                  ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)">
+                  ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--linka)">
                        <p class="text-faint" style="margin-bottom:10px">
                          Uložením se odpověď zapíše do historie poptávky. Zákazníkovi ji
                          pošlete odsud ze své pošty:
@@ -243,7 +243,7 @@ async function detail(koren, id) {
         </section>
 
         ${p.smazano_at && muzeMenit
-          ? `<section class="panel" style="border-left:3px solid var(--varovani)">
+          ? `<section class="panel panel--pozor">
               <h2 class="nadpis-2" style="margin-bottom:8px">Smazaná poptávka</h2>
               <p class="text-faint" style="margin-bottom:12px">
                 Smazáno ${esc(datumCas(p.smazano_at))}. V seznamu je jen v záložce Smazané.
@@ -270,7 +270,7 @@ async function detail(koren, id) {
                 napoveda: 'Vidí jen obsluha, zákazníkovi se neposílá.',
               })}
               <button type="button" class="btn btn--obrys btn--blok" data-ulozit>Uložit</button>
-              <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
+              <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--linka)">
                 <button type="button" class="btn btn--nebezpecny btn--blok" data-smazat>
                   Smazat poptávku
                 </button>
@@ -428,8 +428,7 @@ function varovaniOdesilani() {
   const { varovani } = rezimEmailu(globalniStav.ja?.email_rezim);
   if (!varovani) return '';
 
-  return `<p class="panel--tesny" style="margin-bottom:12px;border-left:3px solid var(--varovani);
-            background:var(--panel-2);padding:10px 12px;color:var(--muted);font-size:14px">
+  return `<p class="panel panel--tesny panel--pozor">
             ${esc(varovani)}
           </p>`;
 }

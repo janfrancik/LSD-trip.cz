@@ -2,7 +2,7 @@
 // a odkaz na zapomenuté heslo.
 
 import { api, ChybaApi } from '../api.js';
-import { esc, pole, ukazChybyPoli, hlaska } from '../ui.js';
+import { esc, pole, ukazChybyPoli, hlaska, hlavaPrihlaseni } from '../ui.js';
 
 export function vykresli(koren, poPrihlaseni) {
   let ceka = false;
@@ -10,11 +10,10 @@ export function vykresli(koren, poPrihlaseni) {
   koren.innerHTML = `
     <div class="prihlaseni">
       <div class="prihlaseni__box">
-        <div class="prihlaseni__znacka">LSD</div>
-        <div class="prihlaseni__podznacka">Administrace</div>
+        ${hlavaPrihlaseni()}
 
         <form class="panel" id="form-prihlaseni" novalidate>
-          <h1 class="nadpis-2" style="margin-bottom:16px">Přihlášení</h1>
+          <h1 class="nadpis-2" style="margin-bottom:16px">Přihlášení do administrace</h1>
           ${pole({ klic: 'email', popisek: 'E-mail', typ: 'email', povinne: true })}
           ${pole({ klic: 'heslo', popisek: 'Heslo', typ: 'heslo', povinne: true })}
           <div id="totp-misto" hidden>

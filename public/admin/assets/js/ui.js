@@ -34,6 +34,8 @@ export {
   isoDatum, denVTydnu, oDniDal,
 };
 
+import { prepinacRezimu } from './den-noc.js';
+
 export const PRODAVAJICI = { spolek: 'spolek LSD', helitour: 'Helitour s.r.o.' };
 
 // Peníze držíme v haléřích, zobrazujeme v korunách.
@@ -46,6 +48,17 @@ export function kc(halere) {
       maximumFractionDigits: 2,
     }) + ' Kč'
   );
+}
+
+// Záhlaví obrazovek před přihlášením: značka spolku a přepínač dne a noci.
+export function hlavaPrihlaseni() {
+  return `<div class="prihlaseni__hlava">
+      <div class="prihlaseni__znacka">
+        <img src="/assets/img/logo.webp" width="220" height="180" alt="" />
+        <span>Letecká<br />společnost<br />dobrodruhů</span>
+      </div>
+      ${prepinacRezimu()}
+    </div>`;
 }
 
 // ------------------------------------------------------------------- hlášky
@@ -231,7 +244,7 @@ export function pole({ klic, popisek, typ = 'text', hodnota = '', napoveda = '',
     return `<div class="pole-skupina">
         <label class="prepinac">
           <input type="checkbox" id="${id}" name="${esc(klic)}" ${hodnota ? 'checked' : ''}
-                 style="width:22px;height:22px;accent-color:var(--accent)" />
+                 class="zaskrtnuti" />
           <span class="prepinac__text">${esc(popisek)}</span>
         </label>
         ${napovedaHtml}

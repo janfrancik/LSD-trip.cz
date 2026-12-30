@@ -157,7 +157,7 @@ async function seznam(koren) {
 function radek(p) {
   return `<div class="radek">
       <button type="button" data-otevrit="${p.id}"
-              style="width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer">
+              class="holy-radek">
         <span class="radek__hlava">
           <span class="radek__nazev">${esc(p.zakaznik_jmeno)}</span>
           ${stitekStavu(p)}
@@ -174,7 +174,7 @@ function radekTabulky(p) {
   return `<tr>
       <td class="tesne">
         <button type="button" data-otevrit="${p.id}"
-                style="background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit">
+                class="holy-text">
           <strong class="mono">${esc(p.kod)}</strong>
         </button>
       </td>
@@ -305,8 +305,8 @@ async function karta(koren, id) {
 
         ${sekce('Odeslané e-maily', 'Co už zákazníkovi odešlo.', `
           ${p.neodeslane_zakaznikovi
-            ? `<div class="panel panel--tesny"
-                    style="border-left:3px solid var(--varovani);margin-bottom:10px">
+            ? `<div class="panel panel--tesny panel--pozor"
+                    style="margin-bottom:10px">
                  <strong>Zákazník nedostal potvrzení.</strong>
                  <div class="text-faint" style="margin-top:4px">
                    ${p.neodeslane_zakaznikovi === 1
@@ -408,13 +408,13 @@ function vykresliUcastniky(koren, muze) {
         <label class="prepinac">
           <input type="checkbox" data-u="${i}" data-klic="doklada_prohlidku"
                  ${u.doklada_prohlidku ? 'checked' : ''} ${muze ? '' : 'disabled'}
-                 style="width:22px;height:22px;accent-color:var(--accent)" />
+                 class="zaskrtnuti" />
           <span class="prepinac__text">Doloží lékařskou prohlídku</span>
         </label>
         <label class="prepinac">
           <input type="checkbox" data-u="${i}" data-klic="zajisti_souhlas_zastupce"
                  ${u.zajisti_souhlas_zastupce ? 'checked' : ''} ${muze ? '' : 'disabled'}
-                 style="width:22px;height:22px;accent-color:var(--accent)" />
+                 class="zaskrtnuti" />
           <span class="prepinac__text">Zajistí souhlas zákonného zástupce</span>
         </label>
       </div>`).join('');

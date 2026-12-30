@@ -959,7 +959,7 @@ Po každé fázi dostaneš seznam, co otestovat. Do `main` nic bez tvého souhla
 | 8 | Resend | Odesílací doména zatím **`lsd.francik.eu`**, adresa i doména z `.env`. DNS záznamy v sekci 9. |
 | 9 | Newsletter | **Ano**, fáze 6, s double opt-in. |
 | 10 | Role | **admin, provoz, instruktor**. `ucetni` zůstává v `ENUM` a v matici oprávnění pro pozdější přidání. |
-| 11 | Návrh | **Návrh 1 — tmavý** (`public/`). Administrace používá jeho design tokeny. |
+| 11 | Návrh | **Návrh 1 — tmavý** (`public/`). Administrace používá jeho design tokeny. *Od 30. 12. 2026 neplatí: web i administrace jsou v modrém návrhu, viz README.* |
 
 ### Předpoklady k ověření u daňového poradce (ne blokující)
 Tvůj odhad, se kterým souhlasím, ale potvrdit ho musí účetní nebo daňový poradce:
