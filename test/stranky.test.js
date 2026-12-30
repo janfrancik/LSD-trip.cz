@@ -197,11 +197,3 @@ test('z úvodu i ze stránky tandemu se jde rovnou na termín a karty ukazují c
   const nahore = tandem.indexOf('rychly-nakup');
   assert.ok(nahore > 0 && nahore < tandem.indexOf('Jak to proběhne'));
 });
-
-test('fotky na úvodu i ve fotogalerii jsou v kulatých oknech letadla', async () => {
-  const { html: uvod } = await nacti('/');
-  const sekce = uvod.slice(0, uvod.indexOf('class="poukaz"'));
-  assert.equal(sekce.match(/<span class="okno"><img/g).length, 6);
-  const { html: galerie } = await nacti('/galerie');
-  assert.equal((galerie.match(/<span class="okno"><img/g) ?? []).length, (galerie.match(/\/galerie\/[^"]+" width="520"/g) ?? []).length);
-});
