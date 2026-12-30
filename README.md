@@ -59,6 +59,8 @@ scripts/migrate.js           spouštěč migrací, stav v tabulce _migrace
 scripts/vytvor-uzivatele.js  založení uživatele administrace
 scripts/prepocitej-fotky.js  dopočet webových verzí u fotek nahraných dřív
 scripts/porovnej-vouchery.js kódy od prodejce proti záloze starého webu
+scripts/priprav-prevod.js    výběr dat ze zálohy starého webu do souboru
+scripts/nahraj-prevod.js     nahrání toho souboru do databáze
 scripts/zaloha.sh            denní záloha databáze a fotek (cron na VPS)
 migrations/*.sql             číslované migrace schématu
 test/                        testy (node:test) proti skutečné databázi
@@ -838,7 +840,14 @@ nic nezapisuje.
 4. Po překlopení zálohu i výsledek smazat.
 
 Starý web nezapisoval, že člověk skočil, jen termín, na který se přihlásil. „Použitý“ proto
-znamená, že termín voucheru už proběhl. Výsledek se zatím do evidence nenahrává.
+znamená, že termín voucheru už proběhl.
+
+### Převod dat ze starého webu
+
+`scripts/priprav-prevod.js` vybere ze zálohy platné vouchery, budoucí termíny a rezervace,
+`scripts/nahraj-prevod.js` je v jedné transakci zapíše. Převedené záznamy drží tabulka
+`prevod_stareho_webu`, takže opakované spuštění nic nezdvojí. Postup, kontroly a návrat zpět
+jsou v [docs/migrace-ze-stareho-webu.md](docs/migrace-ze-stareho-webu.md).
 
 ## Doména v kódu
 

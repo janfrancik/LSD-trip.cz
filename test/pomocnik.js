@@ -94,6 +94,7 @@ export async function vycistiData(pool) {
     'voucher_pohyby',
     'vouchery',
     'voucher_importy',
+    'prevod_stareho_webu',
     'poukaz_pohyby',
     'poukazy',
     'rezervace_ucastnici',
