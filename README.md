@@ -262,6 +262,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Místa | `GET|POST /mista`, `PATCH|DELETE /mista/:id`, `POST /mista/:id/obnovit` |
 | Přihlášky | `GET|POST /rezervace`, `GET|PATCH|DELETE /rezervace/:id`, `POST /rezervace/:id/stav`, `POST /rezervace/:id/storno`, `POST /rezervace/:id/obnovit`, `PUT /rezervace/:id/ucastnici`, `GET /rezervace/export.csv` |
 | Poukazy | `GET|POST /poukazy`, `GET /poukazy/nabidka`, `GET /poukazy/:id`, `POST /poukazy/:id/zaplaceno|poslat|uplatnit|vratit|prodlouzit|storno` |
+| Vouchery od prodejců (jen mimo produkci) | `GET /vouchery`, `GET /vouchery/moznosti`, `POST /vouchery/prodejci`, `POST /vouchery/import`, `PATCH /vouchery/importy/:id`, `GET|PATCH /vouchery/:id`, `POST /vouchery/:id/uplatnit|vratit|storno` |
 | Zákazníci | `GET /zakaznici`, `GET|PATCH /zakaznici/:id`, `POST /zakaznici/:id/anonymizovat` |
 | Šablony e-mailů | `GET /sablony`, `PATCH /sablony/:id`, `POST /sablony/:id/nahled` |
 | Termíny | `GET|POST /terminy`, `GET|PATCH|DELETE /terminy/:id`, `POST /terminy/hromadne`, `POST /terminy/:id/kopie`, `POST /terminy/:id/zrusit`, `POST /terminy/:id/obnovit`, `PUT /terminy/:id/instruktori`, `GET /terminy/:id/soupiska`, `GET /terminy/:id/soupiska.csv`, `GET /terminy/instruktori` |
@@ -821,6 +822,21 @@ Akce, práva `produkty`). Základní cena v Nabídce se nemění a po konci akce
   (`cenik_historie` nebo jiná akce), web k ní napíše i tu nejnižší cenu.
 - **Cena na obrazovce se hlídá.** Formulář posílá, kolik zákazník viděl. Když akce mezitím
   skončila, server objednávku nepřijme a řekne novou cenu.
+
+## Vouchery od jiných prodejců
+
+Vouchery, které na naše služby prodává někdo jiný, třeba Slevomat (tabulky `vouchery`,
+`voucher_prodejci`, `voucher_importy`, `voucher_pohyby`, služba `src/vouchery.js`).
+Od poukazů z webu jsou oddělené: kód vydal prodejce a cenu ani kupujícího z něj neznáme.
+
+- **Import** (`src/vouchery-csv.js`): jeden kód na řádek, bez hlavičky, jak ho posílá
+  Slevomat. Službu a prodejce vybírá člověk, v souboru nejsou. Soubor s víc sloupci nebo
+  vadným řádkem se odmítne celý. Kódy, které už v seznamu jsou, se přeskočí.
+- **Prodávající** se bere od prodejce, ne od služby: přes Slevomat prodává Helitour i kurzy.
+- **Uplatnění je jen naše evidence.** Do systému prodejce se nic neposílá a kód
+  z přihlášky na webu se proti voucherům zatím neověřuje.
+- Kód je sám o sobě uplatnitelný: soubory od prodejců nepatří do repozitáře a kód se
+  nepíše do auditu.
 
 ## Doména v kódu
 

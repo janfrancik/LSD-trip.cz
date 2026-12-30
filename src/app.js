@@ -45,7 +45,10 @@ export function vytvorApp() {
   // Fotky kurzů jdou rovnou z mobilu a bývají větší než snímek obrazovky.
   // Base64 navíc nafoukne obsah o třetinu, takže 10MB fotka potřebuje 14MB tělo.
   const teloSFotkou = express.json({ limit: '14mb' });
+  // Soubor s kódy voucherů, nejvýš 10 000 řádků (src/vouchery-csv.js).
+  const teloSVouchery = express.json({ limit: '1mb' });
   const VELKE_TELO = new Map([
+    ['/api/admin/vouchery/import', teloSVouchery],
     ['/api/admin/akceptace/prilohy', teloSObrazkem],
     ['/api/admin/soubory', teloSFotkou],
   ]);
