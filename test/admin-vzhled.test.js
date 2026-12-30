@@ -59,3 +59,19 @@ test('seznam, který se na počítači schovává, má vedle sebe tabulku', () =
     assert.equal(pocet('seznam'), pocet('tabulka'), `${jmeno}: použij .seznam-karty`);
   }
 });
+
+test('každá akce a entita z auditu má český název', () => {
+  const src = path.join(verejne, '..', 'src');
+  const nazvy = nacti('admin', 'assets', 'js', 'popis-akce.js');
+  const zdroje = readdirSync(src, { recursive: true }).filter((jmeno) => jmeno.endsWith('.js'))
+    .map((jmeno) => readFileSync(path.join(src, jmeno), 'utf8')).join('\n');
+  const maNazev = (klic) => new RegExp(`^  '?${klic}'?: '`, 'm').test(nazvy);
+
+  for (const [, klic] of zdroje.matchAll(/\bakce: '(\w+)'/g)) {
+    assert.ok(maNazev(klic), `akce ${klic} nemá název v popis-akce.js`);
+  }
+  // Entita je vidět jen u obecných akcí ("úprava termínu"), ostatní mají celý název.
+  for (const [, klic] of zdroje.matchAll(/akce: '(?:vytvoreni|zmena|smazani|obnoveni)', entita: '(\w+)'/g)) {
+    assert.ok(maNazev(klic), `entita ${klic} nemá název v popis-akce.js`);
+  }
+});
