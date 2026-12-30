@@ -369,7 +369,7 @@ function souhlas(nazev, kdy, text) {
         <span class="stitek stitek--hotovo">ano</span> ${esc(nazev)}
         <span class="text-faint">· ${esc(datumCas(kdy))}</span>
       </div>
-      ${text ? `<div class="sekce__napoveda">„${esc(text)}"</div>` : ''}
+      ${text ? `<div class="sekce__napoveda">„${esc(text)}“</div>` : ''}
     </div>`;
 }
 
@@ -467,7 +467,7 @@ async function zmenStav(koren, p, novyStav) {
   const posle = novyStav === 'potvrzena' || novyStav === 'zaplacena';
 
   const vysledek = await formularModal({
-    nadpis: `Přepnout na „${popis}"`,
+    nadpis: `Přepnout na „${popis}“`,
     text: posle
       ? 'Zákazníkovi můžeme dát vědět e-mailem. Text se dá upravit v Nastavení → E-maily.'
       : 'Stav se změní. E-mail k tomuhle stavu posílat nemusíme.',
@@ -487,9 +487,9 @@ async function zmenStav(koren, p, novyStav) {
     hlaska(
       odpoved.email_odeslan
         ? odpoved.email_do_schranky
-          ? `Stav je „${popis}". E-mail je v testovací schránce.`
-          : `Stav je „${popis}" a e-mail odešel.`
-        : `Stav je „${popis}".`
+          ? `Stav je „${popis}“. E-mail je v testovací schránce.`
+          : `Stav je „${popis}“ a e-mail odešel.`
+        : `Stav je „${popis}“.`
     );
     karta(koren, p.id);
   } catch (chyba) {

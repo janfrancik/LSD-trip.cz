@@ -4,6 +4,7 @@
 
 import { api } from '../api.js';
 import { esc, pred, prazdno, sklon } from '../ui.js';
+import { popisAkce } from '../popis-akce.js';
 import { jdiNa, stav } from '../admin.js';
 import { novaPrihlaska } from './prihlasky.js';
 import { novyProdej } from './poukazy.js';
@@ -171,43 +172,4 @@ function radekPoptavky(p) {
       <div class="radek__meta">${esc(p.email)} · ${esc(pred(p.created_at))}</div>
       ${p.ukazka ? `<div class="radek__ukazka">${esc(p.ukazka)}</div>` : ''}
     </button>`;
-}
-
-// Popis akce je záměrně podstatné jméno, ne sloveso: "změna poptávky", ne
-// "změnil poptávku". Čeština by u sloves vyžadovala rod, a jména v týmu jsou
-// ženská i mužská - tohle funguje pro kohokoli.
-const AKCE = {
-  prihlaseni: 'přihlášení',
-  odhlaseni: 'odhlášení',
-  prihlaseni_selhalo: 'neúspěšné přihlášení',
-  vytvoreni: 'vytvoření',
-  zmena: 'úprava',
-  smazani: 'smazání',
-  obnoveni: 'obnovení',
-  odpoved: 'odpověď na poptávku',
-  zmena_hesla: 'změna hesla',
-  heslo_nastaveno: 'nastavení hesla',
-  pozvanka_odeslana: 'odeslání pozvánky',
-  reset_hesla_odeslan: 'odeslání odkazu na heslo',
-  '2fa_zapnuto': 'zapnutí dvoufázového ověření',
-  '2fa_vypnuto': 'vypnutí dvoufázového ověření',
-};
-
-// 2. pád, protože se skládá do "úprava uživatele Jan Novák".
-const ENTITY = {
-  uzivatel: 'uživatele',
-  poptavka: 'poptávky',
-  nastaveni: 'nastavení',
-  poukaz: 'poukazu',
-  rezervace: 'přihlášky',
-  termin: 'termínu',
-  produkt: 'nabídky',
-};
-
-function popisAkce(a) {
-  const akce = AKCE[a.akce] ?? a.akce;
-  const potrebaEntita = ['vytvoreni', 'zmena', 'smazani', 'obnoveni'].includes(a.akce);
-  if (!potrebaEntita) return a.popis ? `${akce} (${a.popis})` : akce;
-  const entita = ENTITY[a.entita] ?? a.entita;
-  return `${akce} ${entita}${a.popis ? ` ${a.popis}` : ''}`;
 }

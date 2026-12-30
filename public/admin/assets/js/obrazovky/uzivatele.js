@@ -142,7 +142,7 @@ function radekTabulky(u, muzeMenit) {
       <td class="tesne">${esc(POPIS_ROLE[u.role] ?? u.role)}</td>
       <td class="tesne">${stavUzivatele(u)}</td>
       <td class="tesne text-faint">${u.posledni_prihlaseni_at ? esc(pred(u.posledni_prihlaseni_at)) : 'nikdy'}</td>
-      <td class="tesne" style="display:flex;gap:6px;flex-wrap:wrap">${akce(u, muzeMenit)}</td>
+      <td class="tesne"><div class="polozka__akce">${akce(u, muzeMenit)}</div></td>
     </tr>`;
 }
 
