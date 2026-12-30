@@ -31,6 +31,7 @@ import mista from './mista.js';
 import terminy from './terminy.js';
 import rezervace from './rezervace.js';
 import poukazy from './poukazy.js';
+import vouchery from './vouchery.js';
 import zakaznici from './zakaznici.js';
 import sablony from './sablony.js';
 
@@ -80,6 +81,10 @@ router.use('/sablony', sablony);
 // vůbec nenamontuje - cesty tam tedy neexistují, ne že by jen vracely 403.
 if (config.akceptaceZapnuta) {
   router.use('/akceptace', akceptace);
+}
+
+if (config.voucheryZapnute) {
+  router.use('/vouchery', vouchery);
 }
 
 export default router;

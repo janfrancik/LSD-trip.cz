@@ -139,6 +139,11 @@ const config = {
   // je, jinak by se nedal vyzkoušet před nasazením na test.
   akceptaceZapnuta: env.PROSTREDI !== 'produkce',
 
+  // Vouchery od prodejců se zatím zkoušejí na testu. Větev test se slučuje do
+  // main i kvůli jiným změnám, proto je v produkci drží vypnuté tohle.
+  // Zapnout až na Janův pokyn, spolu s `jenNaTestu` u obrazovky v admin.js.
+  voucheryZapnute: env.PROSTREDI !== 'produkce',
+
   // Absolutní cesta k adresáři s nahranými soubory.
   uploadDir: path.resolve(process.cwd(), env.UPLOAD_DIR),
 

@@ -10,6 +10,8 @@ const ENTITY = [
   { hodnota: 'produkt', popis: 'Kurzy a produkty' },
   { hodnota: 'dph_sazba', popis: 'Sazby DPH' },
   { hodnota: 'nastaveni', popis: 'Nastavení' },
+  { hodnota: 'voucher', popis: 'Vouchery' },
+  { hodnota: 'voucher_import', popis: 'Importy voucherů' },
 ];
 
 const AKCE = {
