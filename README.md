@@ -581,7 +581,7 @@ Fredoka (nadpisy) a Archivo (texty) mají licenci SIL OFL. Fredoka v originále 
 | `uvod-noc.webp` | `uvod.webp` přebarvený na noc |
 | `skokan.webp` | výřez z předlohy |
 | `letadlo.webp` | skutečné OK-AJH z fotky překreslené do stylu předlohy, práva má majitelka (Jan, 30. 12. 2026) |
-| `pinupka.webp` | kresba z `pinup.png`, práva má majitelka (Jan, 30. 12. 2026) |
+| `pinupka.webp` | kresba z `pinup.png`, práva má majitelka (Jan, 30. 12. 2026); znak jelena s padákem na ocasu je vlastní kresba |
 | `*-foto.webp`, `tandem-v-oblacich.webp`, `galerie/*` | skutečné fotky z alba LSD, zmenšené a oříznuté |
 
 ## Návrhy vizuálu
