@@ -10,6 +10,7 @@
 <link rel="icon" href="assets/img/logo.webp" type="image/webp" />
 <link rel="preload" href="assets/fonts/fredoka-cz-600.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+<script src="assets/js/rezim.js"></script>
 <link rel="stylesheet" href="assets/css/style.css" />
 <script src="assets/js/app.js" defer></script>
 </head>
@@ -55,6 +56,17 @@
       <a href="/#/poukaz">Poukazy</a>
       <a href="/#/kontakt">Kontakt</a>
     </nav>
+    <button class="prepinac" type="button" role="switch" aria-checked="false" aria-label="Noční režim">
+      <svg class="prepinac__draha" viewBox="0 0 72 36" width="72" height="36" aria-hidden="true">
+        <rect class="prepinac__obloha" x="1.5" y="1.5" width="69" height="33" rx="16.5" />
+        <path class="prepinac__mrak" d="M43 26c-4 0-4-5 0-5 0-4 5-6 8-3 3-4 10-2 10 3 4 0 4 5 0 5z" />
+        <g class="prepinac__hvezdy"><circle cx="14" cy="12" r="1.5" /><circle cx="25" cy="9" r="1" /><circle cx="21" cy="19" r="1.7" /><circle cx="12" cy="24" r="1" /><circle cx="29" cy="26" r="1.2" /></g>
+      </svg>
+      <svg class="prepinac__kolecko" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+        <circle class="prepinac__svetlo" cx="14" cy="14" r="12" />
+        <g class="prepinac__kratery"><circle cx="10" cy="11" r="3" /><circle cx="17.5" cy="16.5" r="3.4" /><circle cx="17" cy="8" r="1.6" /><circle cx="10" cy="19" r="1.6" /></g>
+      </svg>
+    </button>
   </div>
 </header>
 
@@ -63,11 +75,15 @@
 <section class="uvod" id="nahoru">
   <div class="uvod__nebe">
     <img class="uvod__obraz" src="assets/img/uvod.webp" width="2560" height="755" alt="Tandemová dvojice ve volném pádu nad mraky, instruktor mává a zrzavá pasažérka nadšeně křičí" fetchpriority="high" />
+    <div class="uvod__obraz uvod__noc" aria-hidden="true"></div>
+    <svg class="hvezdy" aria-hidden="true">
+      <circle cx="9%" cy="15%" r="1.7" /><circle cx="24%" cy="7%" r="1.4" /><circle cx="45%" cy="5%" r="1.8" /><circle cx="51%" cy="22%" r="1.4" /><circle cx="76%" cy="6%" r="1.9" /><circle cx="88%" cy="5%" r="1.5" /><circle cx="95%" cy="9%" r="1.7" />
+    </svg>
     <div class="scena" aria-hidden="true">
       <svg class="mrak mrak--u1" data-hloubka="-.10"><use href="#mrak" /></svg>
       <svg class="mrak mrak--u2" data-hloubka="-.16"><use href="#mrak" /></svg>
-      <img class="letadlo" src="assets/img/letadlo.webp" width="1000" height="339" alt="" />
-      <img class="skokan" src="assets/img/skokan.webp" width="246" height="222" alt="" />
+      <div class="letadlo"><img src="assets/img/letadlo.webp" width="1000" height="339" alt="" /></div>
+      <div class="skokan"><img src="assets/img/skokan.webp" width="246" height="222" alt="" /></div>
     </div>
   </div>
 
@@ -89,11 +105,11 @@
 
 <section class="obal nabidka" aria-label="Co u nás zažiješ">
   <a class="karta" href="/#/tandem">
-    <img src="assets/img/tandem.webp" width="914" height="514" alt="Pasažérka se směje ve volném pádu a ukazuje oba palce, za ní instruktor" />
+    <img src="assets/img/tandem-foto.webp" width="960" height="544" alt="Pasažérka se směje ve volném pádu a ukazuje oba palce, za ní instruktor" />
     <h2>Tandem</h2>
   </a>
   <a class="karta" href="/kurzy">
-    <img src="assets/img/kurzy.webp" width="912" height="470" alt="Čtyři parašutisté s padáky na zádech si na letišti povídají před seskokem" />
+    <img src="assets/img/kurzy-foto.webp" width="960" height="543" alt="Parašutistka v růžovém dresu vyskakuje sama z letadla nad krajinou" />
     <h2>Kurzy</h2>
   </a>
   <svg class="mrak mrak--n1" data-hloubka="-.05" aria-hidden="true"><use href="#mrak" /></svg>
@@ -114,10 +130,10 @@
       <path data-draha d="M991 279C1086 292 1130 420 1064 488 1046 506 1024 514 1010 518" /><path data-sipka d="M1016 508 1006 519 1021 526" />
     </svg>
     <ol class="kroky">
-      <li><img loading="lazy" src="assets/img/priprava.webp" width="386" height="324" alt="Dva instruktoři na letišti kontrolují pasažérce postroj" /><h3>Příprava</h3></li>
-      <li><img loading="lazy" src="assets/img/let.webp" width="579" height="486" alt="Modrožlutý dvouplošník ve vzduchu, vedle něj parašutista pod žlutým padákem" /><h3>Let</h3></li>
-      <li><img loading="lazy" src="assets/img/volny-pad.webp" width="386" height="324" alt="Tandemová dvojice s rozpaženýma rukama ve volném pádu" /><h3>Volný pád</h3></li>
-      <li><img loading="lazy" src="assets/img/pristani.webp" width="386" height="324" alt="Pasažérka po přistání sedí v trávě a jásá, za ní dva instruktoři" /><h3>Přistání</h3></li>
+      <li><img loading="lazy" src="assets/img/priprava-foto.webp" width="560" height="473" alt="Pasažérka v kombinéze a postroji jde s instruktorem po letišti k letadlu" /><h3>Příprava</h3></li>
+      <li><img loading="lazy" src="assets/img/vyskok-foto.webp" width="560" height="473" alt="Tandemová dvojice vyskakuje z modrožlutého dvouplošníku" /><h3>Let</h3></li>
+      <li><img loading="lazy" src="assets/img/volny-pad-foto.webp" width="560" height="473" alt="Tandemová dvojice s rozpaženýma rukama ve volném pádu nad mraky" /><h3>Volný pád</h3></li>
+      <li><img loading="lazy" src="assets/img/pristani-foto.webp" width="560" height="473" alt="Tandemová dvojice pod modrobílým padákem těsně před dosednutím na trávu" /><h3>Přistání</h3></li>
     </ol>
   </div>
 </section>
@@ -171,10 +187,14 @@
 <section class="obal galerie" aria-labelledby="n-galerie">
   <h2 id="n-galerie">Fotogalerie</h2>
   <div class="galerie__fotky">
-    <a href="assets/img/galerie-1.webp"><img loading="lazy" src="assets/img/galerie-1.webp" width="460" height="460" alt="Instruktor a zrzavá pasažérka ve volném pádu" /></a>
-    <a href="assets/img/galerie-2.webp"><img loading="lazy" src="assets/img/galerie-2.webp" width="460" height="460" alt="Parašutista pod oranžovobílým padákem nad krajinou" /></a>
-    <a href="assets/img/galerie-3.webp"><img loading="lazy" src="assets/img/galerie-3.webp" width="600" height="600" alt="Modrožlutý dvouplošník OK-AJH na letišti" /></a>
-    <a href="assets/img/galerie-4.webp"><img loading="lazy" src="assets/img/galerie-4.webp" width="460" height="460" alt="Společná fotka instruktora a pasažérky na letišti" /></a>
+    <a href="assets/img/galerie-radost.webp"><img loading="lazy" src="assets/img/galerie-radost-nahled.webp" width="520" height="520" alt="Zrzavá pasažérka křičí radostí ve volném pádu, instruktor za ní mává" /></a>
+    <a href="assets/img/galerie-padak-slunce.webp"><img loading="lazy" src="assets/img/galerie-padak-slunce-nahled.webp" width="520" height="520" alt="Tandem pod červeným padákem proti slunci" /></a>
+    <a href="assets/img/galerie-pred-letadlem.webp"><img loading="lazy" src="assets/img/galerie-pred-letadlem-nahled.webp" width="520" height="520" alt="Osm parašutistů před modrožlutým letadlem OK-AJH" /></a>
+    <a href="assets/img/galerie-pod-padakem.webp"><img loading="lazy" src="assets/img/galerie-pod-padakem-nahled.webp" width="520" height="520" alt="Pasažérka a instruktor se usmívají pod otevřeným padákem" /></a>
+    <a href="assets/img/galerie-nad-mraky.webp"><img loading="lazy" src="assets/img/galerie-nad-mraky-nahled.webp" width="520" height="520" alt="Parašutista letí nad souvislou vrstvou mraků vedle tandemové dvojice" /></a>
+    <a href="assets/img/galerie-parta.webp"><img loading="lazy" src="assets/img/galerie-parta-nahled.webp" width="520" height="520" alt="Skupina kamarádek s instruktory se směje na letišti" /></a>
+    <a href="assets/img/galerie-podana-ruka.webp"><img loading="lazy" src="assets/img/galerie-podana-ruka-nahled.webp" width="520" height="520" alt="Pasažér se ve volném pádu drží za ruku s kameramanem" /></a>
+    <a href="assets/img/galerie-po-pristani.webp"><img loading="lazy" src="assets/img/galerie-po-pristani-nahled.webp" width="520" height="520" alt="Instruktor a pasažér po přistání na louce, za nimi složený padák" /></a>
   </div>
 </section>
 

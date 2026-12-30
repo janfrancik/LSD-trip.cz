@@ -9,13 +9,49 @@
 @font-face { font-family: Archivo; font-weight: 400 700; font-display: swap; src: url(../fonts/archivo-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
 
 :root {
-  --bila: #fff;
+  --plocha: #fff;
   --nebe-1: #eaf6ff;
   --nebe-2: #bfe3fa;
-  --nebe-3: #7cc4f2;
   --text: #0b2a4a;
   --akcent: #ff8a3d;
+  --text-na-akcentu: #0b2a4a;
+  --text-akcent: #c94f0c;
+  --tlacitko-obrys: rgb(255 255 255 / .55);
+  --karta: #ffeddf;
+  --draha: #3c5877;
+  --snury: #0b2a4a;
+  --obrys-kroku: #0b2a4a;
+  --stupnice: #7fa3bf;
+  --paticka: #bfe3fa;
+  --mrak-nahore: #fff;
+  --mrak-dole: #cfe8fa;
+  --kupa-dole: #bfe3fa;
+  --mrak-obrys: #8fb6d3;
+  --mrak-zahyb: #bcd9ec;
   --obsah: 990px;
+}
+
+/* Noc je druhá sada stejných barev. Úpravy, na které barvy nestačí, jsou na
+   konci souboru. */
+:root[data-rezim="noc"] {
+  color-scheme: dark;
+  --plocha: #132a4f;
+  --nebe-1: #0a1833;
+  --nebe-2: #1c3a66;
+  --text: #eaf4ff;
+  --text-akcent: #ffb27a;
+  --tlacitko-obrys: rgb(10 24 51 / .55);
+  --karta: #132a4f;
+  --draha: #8fb6dc;
+  --snury: #8fb6dc;
+  --obrys-kroku: #8fb6dc;
+  --stupnice: #5f86ad;
+  --paticka: #060e20;
+  --mrak-nahore: #7391be;
+  --mrak-dole: #223f6e;
+  --kupa-dole: #2b4a7c;
+  --mrak-obrys: #b4cbe8;
+  --mrak-zahyb: #9db8da;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -24,7 +60,7 @@ body {
   margin: 0;
   color: var(--text);
   font: 400 18px/1.5 Archivo, system-ui, sans-serif;
-  background: linear-gradient(var(--nebe-1) 0, var(--nebe-1) 45%, var(--bila) 100%);
+  background: linear-gradient(var(--nebe-1) 0, var(--nebe-1) 45%, var(--plocha) 100%);
 }
 h1, h2, h3, p, ol { margin: 0; padding: 0; }
 h1, h2, h3 { font-family: Fredoka, 'Trebuchet MS', sans-serif; font-weight: 600; line-height: 1.15; }
@@ -36,7 +72,7 @@ img { max-width: 100%; height: auto; }
 .poukaz__padak { overflow: visible; }
 .sprite { position: absolute; width: 0; height: 0; }
 .obal { position: relative; width: min(var(--obsah), 100% - 48px); margin-inline: auto; }
-.skok { position: absolute; left: 12px; top: -80px; z-index: 20; padding: 10px 16px; background: var(--text); color: var(--bila); border-radius: 10px; }
+.skok { position: absolute; left: 12px; top: -80px; z-index: 20; padding: 10px 16px; background: var(--text); color: var(--plocha); border-radius: 10px; }
 .skok:focus { top: 12px; }
 main { overflow-x: clip; }
 
@@ -49,7 +85,7 @@ main { overflow-x: clip; }
 .menu { display: flex; gap: 41px; font-size: 21px; font-weight: 600; }
 .menu a { text-decoration: none; padding: 10px 0; background: linear-gradient(var(--akcent), var(--akcent)) 0 calc(100% - 6px) / 0 3px no-repeat; transition: background-size .25s; }
 .menu a:hover, .menu a:focus-visible { background-size: 100% 3px; }
-.paticka { position: relative; z-index: 3; background: var(--nebe-2); margin-top: 70px; }
+.paticka { position: relative; z-index: 3; background: var(--paticka); margin-top: 70px; }
 
 /* ----------------------------------------------------------------- tlačítka */
 
@@ -60,17 +96,23 @@ main { overflow-x: clip; }
   font-size: 21px; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--text);
   transition: transform .2s, box-shadow .2s, background-color .2s;
 }
-.tl--plne { background: var(--akcent); }
-.tl--obrys { background: rgb(255 255 255 / .55); color: #c94f0c; }
+.tl--plne { background: var(--akcent); color: var(--text-na-akcentu); }
+.tl--obrys { background: var(--tlacitko-obrys); color: var(--text-akcent); }
 .tl:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(11 42 74 / .16); }
-.tl--obrys:hover { background: var(--bila); }
+.tl--obrys:hover { background: var(--plocha); }
 
 /* ------------------------------------------------------------- mraky, dráha */
+
+#g-mrak stop:first-child, #g-kupa stop:first-child { stop-color: var(--mrak-nahore); }
+#g-mrak stop:last-child { stop-color: var(--mrak-dole); }
+#g-kupa stop:last-child { stop-color: var(--kupa-dole); }
+#mrak path:first-child, .poukaz__kupa { stroke: var(--mrak-obrys); }
+#mrak path:last-child { stroke: var(--mrak-zahyb); }
 
 .mrak { position: absolute; aspect-ratio: 220 / 84; pointer-events: none; z-index: 2; }
 [data-hloubka] { will-change: translate; }
 .draha { position: absolute; overflow: visible; pointer-events: none; }
-.draha path, .spojka path { fill: none; stroke: #3c5877; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.draha path, .spojka path { fill: none; stroke: var(--draha); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-draha] { stroke-dasharray: 9 9; }
 [data-sipka] { transition: opacity .3s; }
 .spojka { display: none; }
@@ -84,6 +126,7 @@ main { overflow-x: clip; }
 .scena { position: absolute; top: 0; left: 50%; width: 1449px; height: 100%; margin-left: -724.5px; }
 .uvod .mrak { display: none; }
 .letadlo { position: absolute; width: 334px; max-width: none; left: 381px; top: 26px; }
+.letadlo img, .skokan img { width: 100%; }
 .skokan { position: absolute; width: 78px; left: 585px; top: 141px; animation: houpani 5s ease-in-out infinite; }
 @keyframes houpani { 50% { transform: translateY(-9px); } }
 .draha--uvod { width: 1449px; height: 790px; left: 50%; margin-left: -724.5px; top: 0; }
@@ -96,7 +139,7 @@ main { overflow-x: clip; }
 .nabidka { display: grid; grid-template-columns: 1fr 1fr; gap: 33px; padding-top: 63px; z-index: 2; }
 .karta {
   position: relative; display: block; padding: 20px 20px 24px; text-align: center; text-decoration: none;
-  background: #ffeddf; border: 2.5px solid var(--akcent); border-radius: 30px; transition: transform .25s, box-shadow .25s;
+  background: var(--karta); border: 2.5px solid var(--akcent); border-radius: 30px; transition: transform .25s, box-shadow .25s;
 }
 .karta::after { content: ''; position: absolute; inset: 7px; border: 2.5px dashed var(--akcent); border-radius: 22px; opacity: .85; pointer-events: none; }
 .karta img { width: 100%; aspect-ratio: 438 / 248; object-fit: cover; border-radius: 20px; }
@@ -114,7 +157,7 @@ main { overflow-x: clip; }
 .prubeh__plocha { position: relative; margin-top: 42px; }
 .draha--kroky { inset: 0; width: 100%; height: 333px; }
 .kroky { list-style: none; display: grid; grid-template-columns: repeat(4, 217px); justify-content: space-between; height: 333px; }
-.kroky li { position: relative; height: 239px; padding: 13px; text-align: center; background: var(--bila); border: 2.5px solid var(--text); border-radius: 28px; }
+.kroky li { position: relative; height: 239px; padding: 13px; text-align: center; background: var(--plocha); border: 2.5px solid var(--obrys-kroku); border-radius: 28px; }
 .kroky li:nth-child(even) { top: 95px; }
 .kroky img { width: 100%; aspect-ratio: 187 / 158; object-fit: cover; border-radius: 18px; }
 .kroky h3 { font-size: 27px; font-weight: 500; margin-top: 16px; }
@@ -152,10 +195,10 @@ main { overflow-x: clip; }
 .galerie__fotky a:hover, .galerie__fotky a:focus-visible { rotate: 0deg; scale: 1.05; }
 .galerie__fotky img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 24px; }
 
-.nahled { padding: 0; border: 0; border-radius: 24px; background: var(--bila); max-width: min(92vw, 520px); }
+.nahled { padding: 0; border: 0; border-radius: 24px; background: var(--plocha); max-width: 92vw; }
 .nahled::backdrop { background: rgb(11 42 74 / .72); }
-.nahled img { width: min(92vw, 520px); max-height: 86vh; object-fit: cover; }
-.nahled button { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--bila); color: var(--text); font: 600 28px/1 Archivo, sans-serif; cursor: pointer; }
+.nahled img { max-width: min(92vw, 1100px); max-height: 86vh; }
+.nahled button { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--plocha); color: var(--text); font: 600 28px/1 Archivo, sans-serif; cursor: pointer; }
 
 /* ---------------------------------------------------------------- výškoměr */
 
@@ -163,11 +206,11 @@ main { overflow-x: clip; }
 @media (min-width: 1240px) {
   .vyskomer { display: block; position: fixed; z-index: 2; left: max(20px, 50% - 688px); top: 164px; bottom: 60px; width: 26px; pointer-events: none; }
   .vyskomer__stupnice {
-    position: absolute; inset: 0; border-left: 2.5px solid #7fa3bf; opacity: .85;
+    position: absolute; inset: 0; border-left: 2.5px solid var(--stupnice); opacity: .85;
     background:
-      repeating-linear-gradient(#7fa3bf 0 2.5px, transparent 2.5px 20%) 0 0 / 24px 100% no-repeat,
-      repeating-linear-gradient(#7fa3bf 0 2.5px, transparent 2.5px 4%) 0 0 / 13px 100% no-repeat;
-    border-bottom: 2.5px solid #7fa3bf;
+      repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 20%) 0 0 / 24px 100% no-repeat,
+      repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 4%) 0 0 / 13px 100% no-repeat;
+    border-bottom: 2.5px solid var(--stupnice);
   }
   .vyskomer__ukazatel { position: absolute; left: 6px; top: calc(var(--klesani, 0) * 100%); margin-top: -19px; }
 }
@@ -266,6 +309,94 @@ main { overflow-x: clip; }
   .galerie__fotky a:nth-child(3) { rotate: 5deg; }
   .galerie__fotky a:nth-child(4) { rotate: -6deg; }
   .paticka { margin-top: 54px; }
+}
+
+/* --------------------------------------------------------------- den a noc */
+
+.prepinac { display: none; position: relative; flex: none; width: 72px; height: 44px; padding: 4px 0; border: 0; background: none; cursor: pointer; view-transition-name: prepinac; }
+[data-rezim] .prepinac { display: block; }
+.hlavicka .menu { margin-left: auto; }
+.prepinac__obloha { fill: #a9daf8; stroke: var(--text); stroke-width: 2.5; }
+.prepinac__mrak { fill: #fff; stroke: var(--mrak-obrys); stroke-width: 1.6; stroke-linejoin: round; }
+.prepinac__hvezdy { fill: #fff6dc; }
+.prepinac__kolecko { position: absolute; left: 4px; top: 8px; view-transition-name: slunce-mesic; }
+.prepinac__svetlo { fill: #ffb24d; stroke: #0b2a4a; stroke-width: 2; }
+.prepinac__kratery { fill: #d9d0b8; }
+:root:not([data-rezim="noc"]) :is(.prepinac__hvezdy, .prepinac__kratery) { display: none; }
+[data-rezim="noc"] .prepinac__obloha { fill: #1c3a66; }
+[data-rezim="noc"] .prepinac__mrak { display: none; }
+[data-rezim="noc"] .prepinac__kolecko { left: 40px; }
+[data-rezim="noc"] .prepinac__svetlo { fill: #fff6dc; stroke: none; }
+.prepinac:focus-visible { border-radius: 22px; }
+
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .65s; }
+
+/* Na široké obrazovce stojí přepínač vedle obsahu, aby neposunul menu. */
+@media (min-width: 1200px) {
+  .prepinac { position: absolute; left: calc(100% + 26px); top: calc(50% - 22px); }
+}
+@media (max-width: 760px) {
+  .prepinac { position: absolute; right: 0; top: 14px; }
+  .hlavicka .menu { margin-left: 0; }
+}
+@media (max-width: 380px) {
+  .hlavicka .znacka { align-self: flex-start; }
+}
+
+.uvod__noc, .hvezdy { display: none; }
+
+[data-rezim="noc"] body {
+  background:
+    linear-gradient(rgb(10 24 51 / 0), rgb(10 24 51 / 0) 26%, rgb(8 19 42 / .7) 50%, #060e20 92%),
+    url(../img/hvezdy.svg) 50% 0 / 900px 700px,
+    linear-gradient(#0a1833 26%, #060e20);
+}
+[data-rezim="noc"] .uvod__nebe { background: linear-gradient(#0a1833, #122a54 50%, #1b3763 78%, #0a1833); }
+[data-rezim="noc"] .uvod__obraz:not(.uvod__noc) { opacity: 0; }
+[data-rezim="noc"] .uvod__noc { display: block; aspect-ratio: 2560 / 755; background: url(../img/uvod-noc.webp) 0 0 / 100% 100% no-repeat; }
+[data-rezim="noc"] .hvezdy { display: block; position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff6e4; }
+.hvezdy circle { animation: mihotani 4.5s ease-in-out infinite; }
+.hvezdy circle:nth-child(2n) { animation-duration: 6s; animation-delay: -2s; }
+.hvezdy circle:nth-child(3n) { animation-duration: 7.5s; animation-delay: -4s; }
+@keyframes mihotani { 50% { opacity: .25; } }
+
+[data-rezim="noc"] :is(.letadlo, .skokan) img { filter: brightness(.74) saturate(.88); }
+[data-rezim="noc"] :is(.letadlo, .skokan)::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; }
+[data-rezim="noc"] .letadlo::after { left: 0; top: 5%; background: #ff5a4a; box-shadow: 0 0 5px 2px rgb(255 70 56 / .75), 0 0 16px 6px rgb(255 70 56 / .35); animation: svetlo 1.8s ease-in-out infinite; }
+[data-rezim="noc"] .skokan::after { left: 48%; top: 52%; width: 4px; height: 4px; background: #fff; box-shadow: 0 0 5px 2px rgb(255 255 255 / .7), 0 0 14px 5px rgb(190 215 255 / .4); }
+@keyframes svetlo { 50% { opacity: .3; } }
+
+/* Logo je jednobarevná kresba, stačí ji obrátit na světlou. */
+[data-rezim="noc"] .znacka img { filter: brightness(0) invert(.94); }
+
+[data-rezim="noc"] .vyskomer__ukazatel path:nth-child(2) { stroke: var(--snury); }
+[data-rezim="noc"] .vyskomer__ukazatel circle { fill: var(--text); }
+[data-rezim="noc"] .poukaz { border-color: var(--obrys-kroku); }
+[data-rezim="noc"] .poukaz__padak > :is(path:first-child, path:last-child) { stroke: var(--snury); }
+[data-rezim="noc"] .poukaz__padak [fill="#fff"] { fill: #dfeaf7; }
+
+[data-rezim="noc"] :is(.karta, .kroky) img, [data-rezim="noc"] .galerie__fotky img { filter: brightness(.86); transition: filter .3s; }
+[data-rezim="noc"] :is(.karta:hover, .karta:focus-visible, .kroky li:hover) img,
+[data-rezim="noc"] .galerie__fotky a:is(:hover, :focus-visible) img { filter: none; }
+[data-rezim="noc"] :is(.tl, .karta):hover { box-shadow: 0 10px 26px rgb(255 138 61 / .22); }
+[data-rezim="noc"] .nahled::backdrop { background: rgb(3 8 20 / .82); }
+
+[data-rezim="noc"] .sen {
+  background:
+    radial-gradient(ellipse 420px 250px at calc(50% - 272px) 48%, rgb(143 176 221 / .5), rgb(143 176 221 / .16) 55%, rgb(143 176 221 / 0)),
+    linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0));
+}
+
+@media (max-width: 1085px) {
+  [data-rezim="noc"] .uvod__nebe {
+    background:
+      url(../img/mesic.svg) calc(12% - 10px) -10px / 200px 200px no-repeat,
+      url(../img/hvezdy.svg) 50% 0 / 700px 544px,
+      linear-gradient(#0a1833, #0d1e40 calc(100% - var(--obraz) * .27));
+  }
+}
+@media (max-width: 760px) {
+  [data-rezim="noc"] .sen { background: radial-gradient(circle 200px at 50% 204px, rgb(143 176 221 / .5), rgb(143 176 221 / .14) 58%, rgb(143 176 221 / 0)), linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

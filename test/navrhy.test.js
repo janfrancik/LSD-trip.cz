@@ -29,6 +29,16 @@ test('adresa bez lomítka přesměruje, aby fungovaly relativní cesty', async (
   }
 });
 
+test('/modra-design/ nastaví den nebo noc před styly a přepínač je přístupný', async () => {
+  const html = await (await fetch(server.url + '/modra-design/')).text();
+  const skript = html.indexOf('<script src="assets/js/rezim.js"></script>');
+
+  assert.ok(skript > 0 && skript < html.indexOf('rel="stylesheet"'));
+  assert.ok(html.indexOf('name="theme-color"') < skript);
+  assert.match(html, /<button class="prepinac" type="button" role="switch" aria-checked="false" aria-label="Noční režim">/);
+  assert.doesNotMatch(html, /<script>/);
+});
+
 for (const navrh of ['/modra-design/', '/modra-design-2/']) {
   test(`${navrh} se zobrazí, má noindex a nic nenačítá odjinud`, async () => {
     const odpoved = await fetch(server.url + navrh);
