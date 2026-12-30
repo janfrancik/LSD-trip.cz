@@ -107,6 +107,11 @@ export function vytvorApp() {
   // Z tohohle návrhu je od 30. 12. 2026 skutečný web, odkaz zůstává funkční.
   app.get(/^\/modra-design(\/.*)?$/, (req, res) => res.redirect('/'));
 
+  // Logo v e-mailu si načítá poštovní klient z cizí adresy, helmet by mu ho zakázal.
+  app.use('/assets/img', (req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  });
   app.use(express.static(publicDir, { index: false }));
 
   // Statické návrhy pro majitelku: složka navrh_2/ se servíruje na /navrh-2/.
