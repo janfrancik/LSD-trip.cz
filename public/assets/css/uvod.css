@@ -14,10 +14,10 @@
 .mrak { position: absolute; aspect-ratio: 220 / 84; pointer-events: none; z-index: 2; }
 [data-hloubka] { will-change: translate; }
 .draha { position: absolute; overflow: visible; pointer-events: none; }
-.draha path, .spojka path { fill: none; stroke: var(--draha); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.draha path, .spojka path, .kroky__draha path { fill: none; stroke: var(--draha); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-draha] { stroke-dasharray: 9 9; }
 [data-sipka] { transition: opacity .3s; }
-.spojka { display: none; }
+.spojka, .kroky__draha, .draha--skok, .draha--start { display: none; }
 
 /* -------------------------------------------------------------------- úvod */
 
@@ -90,17 +90,22 @@
 
 /* ---------------------------------------------------------------- výškoměr */
 
-.vyskomer { display: none; }
-@media (min-width: 1240px) {
-  .vyskomer { display: block; position: fixed; z-index: 2; left: max(20px, 50% - 688px); top: 164px; bottom: 60px; width: 26px; pointer-events: none; }
-  .vyskomer__stupnice {
-    position: absolute; inset: 0; border-left: 2.5px solid var(--stupnice); opacity: .85;
-    background:
-      repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 20%) 0 0 / 24px 100% no-repeat,
-      repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 4%) 0 0 / 13px 100% no-repeat;
-    border-bottom: 2.5px solid var(--stupnice);
-  }
-  .vyskomer__ukazatel { position: absolute; left: 6px; top: calc(var(--klesani, 0) * 100%); margin-top: -19px; }
+.vyskomer { display: block; position: fixed; z-index: 2; left: max(20px, 50% - 688px); top: 164px; bottom: 60px; width: 26px; pointer-events: none; }
+.vyskomer__stupnice {
+  position: absolute; inset: 0; border-left: 2.5px solid var(--stupnice); opacity: .85;
+  background:
+    repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 20%) 0 0 / 24px 100% no-repeat,
+    repeating-linear-gradient(var(--stupnice) 0 2.5px, transparent 2.5px 4%) 0 0 / 13px 100% no-repeat;
+  border-bottom: 2.5px solid var(--stupnice);
+}
+.vyskomer__ukazatel { position: absolute; left: 6px; top: calc(var(--klesani, 0) * 100%); margin-top: -19px; }
+/* Na užší obrazovce se stupnice vejde jen do okraje vedle obsahu. */
+@media (max-width: 1239px) {
+  .vyskomer { left: 5px; top: 136px; bottom: 96px; width: 16px; }
+  .vyskomer__stupnice { background-size: 15px 100%, 8px 100%; }
+  .vyskomer__ukazatel { left: 0; margin-top: -12px; }
+  .vyskomer__ukazatel svg { width: 24px; height: 24px; }
+  main .obal { width: min(var(--obsah), 100% - 60px); }
 }
 
 /* Na užším okně by okraj uřízl pasažérce ruku, dvojice se proto posune doleva. */
@@ -120,6 +125,9 @@
   .sen p { font-size: 25px; }
   .draha--uvod, .draha--kroky, .draha--poukaz { display: none; }
   .spojka { display: block; width: 112px; margin: 26px auto 0; overflow: visible; }
+  .spojka--poukaz { display: none; }
+  .draha--skok { display: block; width: 84px; left: calc(50% + 84px); top: 158px; }
+  .draha--start { display: block; width: 104px; left: max(34px, 50% - 330px); bottom: -42px; }
 
   .uvod { --obraz: min(392vw, 2100px); height: auto; padding-bottom: 0; }
   .uvod__text { padding-top: 226px; padding-bottom: calc(var(--obraz) * .295 - 14px); text-align: center; }
@@ -139,10 +147,15 @@
   .mrak--n2 { left: -22px; width: 170px; }
   .prubeh { padding-top: 22px; }
   .mrak--p1 { display: none; }
-  .kroky { height: auto; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; gap: 24px; }
+  /* Kroky jdou střídavě vlevo a vpravo, každý o půl karty níž. Do volného
+     místa nad další kartou vede dráha z té předchozí. */
+  .prubeh__plocha { --mezera: 84px; }
+  .kroky { height: auto; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; gap: var(--mezera) 24px; }
   .kroky li { height: auto; padding-bottom: 16px; }
-  .kroky li:nth-child(even) { top: 34px; }
-  .prubeh__plocha { padding-bottom: 34px; }
+  .kroky li:nth-child(even) { top: calc(50% + var(--mezera) / 2); }
+  .kroky__draha { display: block; position: absolute; left: calc(100% + 4px); top: calc(50% + var(--mezera) / 2 - 78px); width: 95px; overflow: visible; pointer-events: none; }
+  .kroky li:nth-child(even) .kroky__draha { left: auto; right: calc(100% + 4px); scale: -1 1; }
+  .prubeh__plocha { padding-bottom: calc(min(25vw, 140px) + var(--mezera) / 2); }
   .kroky h3 { margin-top: 12px; }
   .poukaz { margin-top: 50px; }
   .poukaz__padak { left: 22px; width: 170px; top: -18px; }
@@ -159,7 +172,9 @@
   .mrak--s3 { width: 170px; left: -40px; top: 318px; bottom: auto; }
 
   .uvod__text { padding-top: 186px; }
-  .uvod h1 { font-size: clamp(38px, 11.6vw, 56px); }
+  .uvod h1 { font-size: clamp(28px, min(11vw, 21vw - 39px), 56px); }
+  .draha--skok { width: 72px; left: calc(50% + 66px); top: 122px; }
+  .draha--start { width: 88px; left: 40px; }
   .uvod p { font-size: 22px; margin-bottom: 20px; }
   .letadlo { width: 230px; margin-left: -130px; top: 18px; }
   .skokan { width: 50px; left: calc(50% + 14px); top: 106px; }
@@ -173,7 +188,7 @@
   .mrak--n2 { width: 130px; bottom: -22px; }
   .prubeh > h2, .galerie > h2, .poukaz h2 { font-size: 35px; }
   .prubeh__plocha { margin-top: 26px; }
-  .kroky { gap: 14px; }
+  .kroky { column-gap: 14px; }
   .kroky li { padding: 9px 9px 12px; border-radius: 22px; }
   .kroky img { border-radius: 14px; }
   .kroky h3 { font-size: 22px; margin-top: 9px; }
@@ -232,3 +247,8 @@
   [data-rezim="noc"] .sen { background: radial-gradient(circle 200px at 50% 204px, rgb(143 176 221 / .5), rgb(143 176 221 / .14) 58%, rgb(143 176 221 / 0)), linear-gradient(rgb(28 58 102 / 0), rgb(28 58 102 / .75) 30%, rgb(28 58 102 / .75) 62%, rgb(28 58 102 / 0)); }
 }
 
+@media (max-width: 385px) {
+  .uvod p { font-size: 20px; }
+  .uvod .tlacitka { gap: 10px; }
+  .uvod .tl { font-size: 17px; padding-inline: 16px; }
+}

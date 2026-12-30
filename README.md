@@ -541,6 +541,9 @@ popis, pořadí, výměna a odebrání. Změna je na webu hned. Osm výchozích 
 v `public/assets/img/galerie/` (sloupec `vestavena`), další jsou nahrané soubory.
 Odebraný soubor přestane být dostupný, pokud ho nepoužívá některý kurz.
 
+Zvětšené fotky (`web.js`) jsou pod sebou přes celou obrazovku a posouvají se svisle prstem,
+kolečkem, šipkami na klávesnici nebo tlačítky; posun se zastaví vždy na jedné fotce.
+
 ### Bublina s dotazem
 
 Je na každé stránce kromě Kontaktu a dotaz z ní přijde mezi poptávky. Text výzvy
@@ -565,8 +568,8 @@ Fredoka (nadpisy) a Archivo (texty) mají licenci SIL OFL. Fredoka v originále 
 | `uvod.webp` | předloha vytvořená umělou inteligencí (Gemini), kterou vybrala majitelka; bez textu a letadla |
 | `uvod-noc.webp` | `uvod.webp` přebarvený na noc |
 | `skokan.webp` | výřez z předlohy |
-| `letadlo.webp` | skutečné OK-AJH z fotky překreslené do stylu předlohy, práva má majitelka potvrdit |
-| `pinupka.webp` | kresba z `pinup.png`, autora a práva má majitelka potvrdit |
+| `letadlo.webp` | skutečné OK-AJH z fotky překreslené do stylu předlohy, práva má majitelka (Jan, 30. 12. 2026) |
+| `pinupka.webp` | kresba z `pinup.png`, práva má majitelka (Jan, 30. 12. 2026) |
 | `*-foto.webp`, `tandem-v-oblacich.webp`, `galerie/*` | skutečné fotky z alba LSD, zmenšené a oříznuté |
 
 ## Návrhy vizuálu

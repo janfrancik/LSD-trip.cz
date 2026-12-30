@@ -186,10 +186,26 @@ textarea.field { min-height: 110px; resize: vertical; }
 
 .galerie__vic { margin-top: 44px; text-align: center; }
 
-.nahled { padding: 0; border: 0; border-radius: 24px; background: var(--plocha); max-width: 92vw; }
-.nahled::backdrop { background: rgb(11 42 74 / .72); }
-.nahled img { max-width: min(92vw, 1100px); max-height: 86vh; }
-.nahled button { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--plocha); color: var(--text); font: 600 28px/1 Archivo, sans-serif; cursor: pointer; }
+/* Fotky jsou pod sebou přes celou obrazovku, posun se vždy zastaví na jedné. */
+.nahled { width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: hidden; }
+.nahled::backdrop { background: rgb(6 24 44 / .88); }
+html:has(.nahled[open]) { overflow: hidden; }
+.nahled__pas { height: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; }
+.nahled__pas::-webkit-scrollbar { display: none; }
+.nahled__fotka { display: grid; place-items: center; height: 100%; padding: 68px 14px; scroll-snap-align: start; scroll-snap-stop: always; }
+.nahled__fotka img { max-width: min(100%, 1200px); max-height: calc(100dvh - 136px); border-radius: 20px; }
+.nahled button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--plocha); color: var(--text); cursor: pointer; }
+.nahled button svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.nahled button:disabled { opacity: .35; cursor: default; }
+.nahled form { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; }
+.nahled__sipky { position: absolute; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.nahled__poradi { position: absolute; left: 18px; top: max(22px, env(safe-area-inset-top)); color: #fff; font-weight: 600; font-size: 18px; }
+@media (min-width: 761px) {
+  .nahled__fotka { padding: 32px 96px; }
+  .nahled__fotka img { max-height: calc(100dvh - 64px); }
+  .nahled__sipky { right: 24px; bottom: auto; top: 50%; translate: 0 -50%; }
+  .nahled form { right: 24px; top: 24px; }
+}
 
 @media (max-width: 760px) {
   .obal { width: min(var(--obsah), 100% - 36px); }

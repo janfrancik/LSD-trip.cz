@@ -23,19 +23,98 @@ if (bublina && dotaz) {
 // ------------------------------------------------------------- fotogalerie
 
 const nahled = document.querySelector('.nahled');
-const nahledFotka = nahled.querySelector('img');
+const pas = nahled.querySelector('.nahled__pas');
+const poradi = nahled.querySelector('.nahled__poradi');
+const sipky = [...nahled.querySelectorAll('[data-posun]')];
+const odkazyFotek = [...document.querySelectorAll('.galerie__fotky a')];
+let ukazana = 0;
 
-for (const odkaz of document.querySelectorAll('.galerie__fotky a')) {
-  odkaz.addEventListener('click', (udalost) => {
-    udalost.preventDefault();
-    nahledFotka.src = odkaz.href;
-    nahledFotka.alt = odkaz.querySelector('img').alt;
-    nahled.showModal();
+function pripravPas() {
+  if (pas.childElementCount) return;
+  pas.append(...odkazyFotek.map((odkaz) => {
+    const snimek = document.createElement('div');
+    snimek.className = 'nahled__fotka';
+    const fotka = new Image();
+    fotka.loading = 'lazy';
+    fotka.alt = odkaz.querySelector('img').alt;
+    fotka.src = odkaz.href;
+    snimek.append(fotka);
+    return snimek;
+  }));
+}
+
+function ukazPoradi() {
+  poradi.textContent = `${ukazana + 1} / ${odkazyFotek.length}`;
+  for (const sipka of sipky) {
+    const cil = ukazana + Number(sipka.dataset.posun);
+    sipka.disabled = cil < 0 || cil >= odkazyFotek.length;
+  }
+}
+
+function posunNa(cislo, plynule = true) {
+  if (cislo < 0 || cislo >= odkazyFotek.length) return;
+  ukazana = cislo;
+  ukazPoradi();
+  pas.scrollTo({
+    top: cislo * pas.clientHeight,
+    behavior: plynule && !omezitPohyb.matches ? 'smooth' : 'instant',
   });
 }
 
-nahled.addEventListener('click', (udalost) => {
-  if (udalost.target === nahled || udalost.target === nahledFotka) nahled.close();
+odkazyFotek.forEach((odkaz, cislo) => {
+  odkaz.addEventListener('click', (udalost) => {
+    if (udalost.metaKey || udalost.ctrlKey || udalost.shiftKey) return;
+    udalost.preventDefault();
+    pripravPas();
+    nahled.showModal();
+    posunNa(cislo, false);
+    pas.focus({ preventScroll: true });
+  });
+});
+
+for (const sipka of sipky) {
+  sipka.addEventListener('click', () => posunNa(ukazana + Number(sipka.dataset.posun)));
+}
+
+// Pořadí se řídí skutečným posunem, ať fotkou hýbe prst, kolečko nebo šipka.
+let ustaleni;
+pas.addEventListener('scroll', () => {
+  clearTimeout(ustaleni);
+  ustaleni = setTimeout(() => {
+    ukazana = Math.round(pas.scrollTop / pas.clientHeight);
+    ukazPoradi();
+  }, 90);
+}, { passive: true });
+
+const KLAVESY = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
+nahled.addEventListener('keydown', (udalost) => {
+  const posun = KLAVESY[udalost.key];
+  if (!posun) return;
+  udalost.preventDefault();
+  posunNa(ukazana + posun);
+});
+
+// Jeden zub kolečka je kratší než půl fotky a posun by se vrátil zpátky.
+// Kolečko proto listuje po fotkách; dojezd touchpadu se nepočítá.
+const NEJMENSI_ZABER = 20;
+const PRESTAVKA_KOLECKA = 600;
+let posledniZaber = -Infinity;
+pas.addEventListener('wheel', (udalost) => {
+  if (udalost.ctrlKey) return;
+  udalost.preventDefault();
+  const zaber = Math.abs(udalost.deltaY) * (udalost.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
+  if (zaber < NEJMENSI_ZABER || udalost.timeStamp - posledniZaber < PRESTAVKA_KOLECKA) return;
+  posledniZaber = udalost.timeStamp;
+  posunNa(ukazana + Math.sign(udalost.deltaY));
+}, { passive: false });
+
+// Po otočení telefonu má každá fotka jinou výšku.
+window.addEventListener('resize', () => {
+  if (nahled.open) posunNa(ukazana, false);
+});
+
+pas.addEventListener('click', (udalost) => {
+  if (udalost.target.tagName !== 'IMG') nahled.close();
 });
 
 // ------------------------------------------------------------ den a noc

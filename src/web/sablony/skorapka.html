@@ -62,9 +62,14 @@
 </footer>
 
 {{bublina}}
-<dialog class="nahled" aria-label="Zvětšená fotografie">
-  <img alt="" />
-  <form method="dialog"><button aria-label="Zavřít fotografii">×</button></form>
+<dialog class="nahled" aria-label="Prohlížení fotografií">
+  <div class="nahled__pas" tabindex="0" aria-label="Fotografie, posouvají se nahoru a dolů"></div>
+  <p class="nahled__poradi" aria-live="polite"></p>
+  <div class="nahled__sipky">
+    <button type="button" data-posun="-1" aria-label="Předchozí fotografie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
+    <button type="button" data-posun="1" aria-label="Další fotografie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
+  </div>
+  <form method="dialog"><button aria-label="Zavřít fotografie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></form>
 </dialog>
 
 </body>

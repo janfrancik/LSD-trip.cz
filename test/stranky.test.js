@@ -168,3 +168,20 @@ test('kontakt bere e-mail z nastavení a prázdný neukáže', async () => {
   await klient.patch('/api/admin/nastaveni', { 'web.email': 'verejny@example.invalid' });
   assert.match((await nacti('/kontakt')).html, /href="mailto:verejny@example\.invalid"/);
 });
+
+test('prohlížení fotek má na každé stránce šipky vpřed a vzad i zavření', async () => {
+  for (const cesta of ['/', '/galerie']) {
+    const html = await (await fetch(server.url + cesta)).text();
+    const okno = html.match(/<dialog class="nahled"[\s\S]*?<\/dialog>/)[0];
+    assert.match(okno, /data-posun="-1" aria-label="Předchozí fotografie"/);
+    assert.match(okno, /data-posun="1" aria-label="Další fotografie"/);
+    assert.match(okno, /aria-label="Zavřít fotografie"/);
+  }
+});
+
+test('výškoměr a dráhy příběhu nejsou na mobilu vypnuté', async () => {
+  const html = await (await fetch(`${server.url}/`)).text();
+  assert.equal(html.match(/class="kroky__draha"/g).length, 4);
+  const css = await readFile(new URL('../public/assets/css/uvod.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.vyskomer\s*\{[^}]*display:\s*none/);
+});
