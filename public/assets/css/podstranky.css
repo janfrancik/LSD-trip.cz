@@ -81,7 +81,7 @@ button { font: inherit; color: inherit; }
 /* ---------------------------------------------------------- panely a kroky */
 
 .panel, .box { padding: 28px; border: 2px solid var(--linka); border-radius: 26px; background: var(--panel); }
-.panel--sticky { position: sticky; top: 24px; }
+.panel--sticky { position: sticky; top: 118px; }
 .box + .subhead, .steps + .subhead, .termlist + .subhead, .prose + .subhead { margin-top: 34px; }
 .panel__label { margin-bottom: 14px; font-size: 16px; font-weight: 600; color: var(--text-3); }
 .step { display: grid; grid-template-columns: 50px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1.5px solid var(--linka); }

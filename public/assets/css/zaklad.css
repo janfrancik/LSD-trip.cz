@@ -74,7 +74,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 104px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   color: var(--text);
@@ -96,7 +96,8 @@ main { overflow-x: clip; }
 
 /* ------------------------------------------------------ hlavička a patička */
 
-.hlavicka { background: var(--nebe-1); position: relative; z-index: 5; }
+/* Menu zůstává nahoře i při posouvání. */
+.hlavicka { background: var(--nebe-1); position: sticky; top: -8px; z-index: 5; box-shadow: 0 6px 18px rgb(11 42 74 / .1); }
 .hlavicka__obsah { display: flex; align-items: center; justify-content: space-between; min-height: 103px; gap: 24px; }
 .znacka { display: flex; align-items: center; gap: 12px; text-decoration: none; text-transform: uppercase; font-size: 17px; line-height: 1.18; }
 .znacka img { width: 78px; }
@@ -210,6 +211,9 @@ html:has(.nahled[open]) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .obal { width: min(var(--obsah), 100% - 36px); }
+  /* Logo odjede nahoru, přichycený zůstane jen řádek s menu. */
+  html { scroll-padding-top: 56px; }
+  .hlavicka { top: -66px; }
   .hlavicka__obsah { flex-direction: column; justify-content: center; gap: 4px; padding: 12px 0 8px; min-height: 0; }
   .znacka { font-size: 14px; }
   .znacka img { width: 62px; }
@@ -291,4 +295,4 @@ html:has(.nahled[open]) { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@media print { .bublina, .prepinac { display: none; } }
+@media print { .bublina, .prepinac { display: none; } .hlavicka { position: static; box-shadow: none; } }

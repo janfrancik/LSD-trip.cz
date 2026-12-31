@@ -201,3 +201,13 @@ test('z úvodu se jde rovnou koupit, rezervovat i na kurz, z tandemu na termín 
   const nahore = tandem.indexOf('rychly-nakup');
   assert.ok(nahore > 0 && nahore < tandem.indexOf('Jak to proběhne'));
 });
+
+test('menu nahoře má kalendář a zůstává vidět, kontakt je v patičce', async () => {
+  const { html } = await nacti('/');
+  const horni = html.match(/<nav class="menu"[\s\S]*?<\/nav>/)[0];
+  assert.match(horni, /href="\/kalendar">Kalendář/);
+  assert.doesNotMatch(horni, /kontakt/);
+  assert.match(html.match(/<nav class="paticka__menu"[\s\S]*?<\/nav>/)[0], /href="\/kontakt">Kontakt/);
+  const css = await readFile(new URL('../public/assets/css/zaklad.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hlavicka \{[^}]*position: sticky/);
+});
