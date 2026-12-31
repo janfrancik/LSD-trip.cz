@@ -555,8 +555,10 @@ Je na každé stránce kromě Kontaktu a dotaz z ní přijde mezi poptávky. Tex
 
 ### Den a noc
 
-Přepínač v hlavičce nastaví na `<html>` atribut `data-rezim` a volbu uloží do
-`localStorage` pod klíčem `lsd-rezim`. První návštěva i stránka bez JavaScriptu jsou
+Od 7:00 do 20:00 podle hodin návštěvníka je web denní, jinak noční (`DEN_OD` a `DEN_DO`
+v `rezim.js`, atribut `data-rezim` na `<html>`). Přepínač v hlavičce má přednost, ale jen
+do nejbližší změny v 7:00 nebo 20:00; volba je v `localStorage` pod klíčem `lsd-rezim`.
+Otevřená stránka se sama nepřepne, vzhled se vybírá při načtení. Bez JavaScriptu je web
 denní. Barvy jsou v proměnných na začátku `zaklad.css`. `rezim.js` je zvlášť, protože
 musí běžet před vykreslením a vložený skript zakazuje bezpečnostní politika webu.
 
