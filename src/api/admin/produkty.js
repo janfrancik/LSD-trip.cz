@@ -13,6 +13,7 @@ import pool from '../../db.js';
 import { asyncHandler, chybaNenalezeno, chybaKonflikt } from '../../chyby.js';
 import { zvaliduj, schemaSeznam, schemaProUpravu } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
+import { nactiPlatneAkce, sAkci } from '../../promo-akce.js';
 import { zapisAudit } from '../../audit.js';
 import { prosit as prositSoubor } from './soubory.js';
 import { PRODAVAJICI_WEBU } from '../../prodavajici.js';
@@ -155,7 +156,10 @@ router.get(
       [...params, na_strane, (strana - 1) * na_strane]
     );
 
-    res.json({ data, celkem, strana, na_strane });
+    const platne = await nactiPlatneAkce();
+    res.json({
+      data: data.map((p) => ({ ...p, cena_ted_hal: sAkci(p, platne).cena_hal })), celkem, strana, na_strane,
+    });
   })
 );
 

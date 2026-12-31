@@ -153,7 +153,9 @@ a.table__row .cell__cta { color: var(--odkaz); }
 .voucher-opt input + span { flex: 1; min-width: 0; }
 .voucher-opt__title { display: block; font: 600 19px/1.25 Fredoka, sans-serif; }
 .voucher-opt__note { display: block; margin-top: 3px; font-size: 15px; color: var(--text-3); }
-.voucher-opt__price { font-weight: 600; white-space: nowrap; }
+.voucher-opt__price { font-weight: 600; white-space: nowrap; text-align: right; }
+.voucher-opt__price .cena-bezna, .card__price .cena-bezna, .termrow__cta .cena-bezna, .cell__price .cena-bezna { display: block; }
+.cena-akce { display: block; margin-top: 5px; font-size: 15px; color: var(--text-akcent); }
 
 .done { padding: 20px 0 0; text-align: center; }
 .done__check { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 20px; border: 3px solid var(--akcent); border-radius: 50%; font-size: 36px; color: var(--text-akcent); }

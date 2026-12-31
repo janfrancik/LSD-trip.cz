@@ -23,13 +23,14 @@ import config from '../config.js';
 import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
 import { stranka, escHtml, odstavce } from './layout.js';
+import { cenaHtml, poznamkaAkce } from './cena.js';
 import { vetaOProdavajicim, nactiProdavajiciho, prodavajiciZaznamu } from '../prodavajici.js';
 import { nactiTextySouhlasu, formularPrihlasky, radekTerminu, blokPlatby } from './formular.js';
 
 const router = express.Router();
 
 function cenaPopis(kurz) {
-  return kurz.cena_na_dotaz || kurz.cena_hal == null ? 'Cena na dotaz' : koruny(kurz.cena_hal);
+  return cenaHtml(kurz, 'Cena na dotaz');
 }
 
 // --------------------------------------------------------------- přehled
@@ -52,7 +53,7 @@ function kartaKurzu(kurz) {
         ${kurz.perex ? `<p class="card__text">${escHtml(kurz.perex)}</p>` : ''}
         ${meta.length ? `<div class="card__meta">${meta.map((m) => `<span>${escHtml(m)}</span>`).join('')}</div>` : ''}
         <div class="card__foot card__foot--plain">
-          <span class="card__price card__price--lg">${escHtml(cenaPopis(kurz))}</span>
+          <span class="card__price card__price--lg">${cenaPopis(kurz)}</span>
           <span class="card__cta">Detail →</span>
         </div>
         <div class="card__termin">${
@@ -290,7 +291,7 @@ router.get(
           <div class="variant">
             <div class="variant__row">
               <span class="variant__title">${escHtml(kurz.nazev)}</span>
-              <span class="variant__price">${escHtml(cenaPopis(kurz))}</span>
+              <span class="variant__price">${cenaPopis(kurz)}</span>
             </div>
             ${meta.length ? `<div class="variant__note">${escHtml(meta.join(' · '))}</div>` : ''}
           </div>
@@ -384,6 +385,7 @@ router.get(
                   '@type': 'Offer',
                   price: (kurz.cena_hal / 100).toFixed(0),
                   priceCurrency: 'CZK',
+                  ...(kurz.akce ? { priceValidUntil: kurz.akce.plati_do } : {}),
                   availability: volne.length
                     ? 'https://schema.org/InStock'
                     : 'https://schema.org/PreOrder',

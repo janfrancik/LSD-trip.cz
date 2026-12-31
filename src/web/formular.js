@@ -8,6 +8,7 @@ import { koruny } from '../castka.js';
 import { nactiNastaveni } from '../nastaveni.js';
 import { vetaOPriplatku } from '../priplatky.js';
 import { escHtml } from './layout.js';
+import { cenaHtml, poznamkaAkce } from './cena.js';
 
 const DNY = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
 
@@ -40,7 +41,7 @@ export function radekTerminu(t) {
       </span>
       <span class="termrow__spots">${escHtml(volno)}</span>
       <span class="termrow__cta${plno ? ' termrow__cta--off' : ''}">${
-        plno ? 'Obsazeno' : `${escHtml(t.cena_na_dotaz ? 'na dotaz' : koruny(t.cena_hal ?? 0))}`
+        plno ? 'Obsazeno' : `${cenaHtml(t)}`
       }</span>
     </div>`;
 }
@@ -110,7 +111,7 @@ function vyberVarianty(varianty, vybrana) {
       <div class="voucher-opts">
         ${varianty.map((v, i) => volba({
           jmeno: 'varianta', hodnota: v.slug, nazev: v.nazev, poznamka: v.perex,
-          cena: v.cena_na_dotaz || v.cena_hal == null ? null : v.cena_hal,
+          cena: v.cena_na_dotaz || v.cena_hal == null ? null : v.cena_hal, akce: v.akce,
           vybrano: vybrana ? v.slug === vybrana : i === 0,
         })).join('')}
       </div>
@@ -118,15 +119,16 @@ function vyberVarianty(varianty, vybrana) {
 }
 
 /** Velká klikací volba s cenou: varianta tandemu, zážitek na poukaz. */
-export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, vybrano, dodatek = '' }) {
+export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, akce = null, vybrano, dodatek = '' }) {
   return `<label class="voucher-opt">
       <input type="radio" name="${jmeno}" value="${escHtml(klic)}" data-cena="${cena ?? ''}"
              data-nazev="${escHtml(nazev)}" data-dodatek="${escHtml(dodatek)}"${vybrano ? ' checked' : ''} />
       <span>
         <span class="voucher-opt__title">${escHtml(nazev)}</span>
         ${poznamka ? `<span class="voucher-opt__note">${escHtml(poznamka)}</span>` : ''}
+        ${poznamkaAkce(akce)}
       </span>
-      <span class="voucher-opt__price">${cena == null ? 'na dotaz' : escHtml(koruny(cena))}</span>
+      <span class="voucher-opt__price">${cenaHtml({ cena_hal: cena, akce })}</span>
     </label>`;
 }
 

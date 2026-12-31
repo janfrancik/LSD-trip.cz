@@ -279,6 +279,7 @@ async function karta(koren, id) {
           <p class="sekce__udaj">Cena <strong>${esc(kc(p.cena_hal))}</strong>${
             Number(p.priplatek_hal) ? ` (z toho příplatek za hmotnost ${esc(kc(p.priplatek_hal))})` : ''}</p>
           ${p.prodavajici ? `<p class="sekce__udaj">Prodává <strong>${esc(PRODAVAJICI[p.prodavajici])}</strong></p>` : ''}
+          ${p.promo_akce_text ? `<p class="sekce__udaj">Akce: <strong>${esc(p.promo_akce_text)}</strong></p>` : ''}
           ${p.sleva_hal ? `<p class="sekce__udaj">Dárkový poukaz <strong>−${esc(kc(p.sleva_hal))}</strong><br />
             Zbývá k úhradě <strong>${esc(kc(p.k_uhrade_hal))}</strong></p>` : ''}
           ${pole({ klic: 'uhrazeno_kc', popisek: 'Zaplaceno (Kč)', typ: 'cislo', min: 0,
@@ -609,7 +610,7 @@ export async function novaPrihlaska({ terminId = null, poHotovu = null } = {}) {
           <label class="pole-skupina__popisek" for="pole-varianta">Varianta tandemu</label>
           <select class="pole" id="pole-varianta" name="varianta">
             ${tandemy.map((t) => `<option value="${esc(t.slug)}">${esc(t.nazev)} — ${
-              t.cena_na_dotaz ? 'na dotaz' : esc(kc(t.cena_hal))}</option>`).join('')}
+              t.cena_na_dotaz ? 'na dotaz' : esc(kc(t.cena_ted_hal))}</option>`).join('')}
           </select>
           <div class="pole-skupina__chyba" hidden></div>
         </div>

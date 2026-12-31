@@ -16,6 +16,7 @@
 import pool from './db.js';
 import { isoDatum } from './cas.js';
 import { prodavajiciZaznamu } from './prodavajici.js';
+import { nactiPlatneAkce, sAkci, akceProWeb } from './promo-akce.js';
 
 // Sloupce, které smí ven. Výčet je ruční schválně: `SELECT *` by na web
 // pustil i sloupec, který se teprve přidá.
@@ -25,7 +26,8 @@ const SLOUPCE_KURZU = `
   p.min_vek, p.max_vek, p.max_vaha_kg, p.souhlas_zastupce_do_let,
   p.vyzaduje_lekarskou_prohlidku, p.vyzaduje_zdravotni_prohlaseni`;
 
-function prositKurz(radek) {
+async function prositKurz(radek, platne) {
+  const { cena_hal, akce } = sAkci(radek, platne);
   return {
     slug: radek.slug,
     nazev: radek.nazev,
@@ -33,7 +35,8 @@ function prositKurz(radek) {
     podtitul: radek.podtitul,
     stitek: radek.stitek,
     perex: radek.perex,
-    cena_hal: radek.cena_na_dotaz ? null : radek.cena_hal,
+    cena_hal: radek.cena_na_dotaz ? null : cena_hal,
+    akce: await akceProWeb(akce),
     cena_na_dotaz: Boolean(radek.cena_na_dotaz),
     delka_text: radek.delka_text,
     uroven_text: radek.uroven_text,
@@ -57,7 +60,11 @@ function prositFotku(radek) {
  * Termín pro web. `volno === null` znamená "bez omezení kapacity" - takový
  * termín se nabízí vždycky, jen u něj nesvítí počet míst.
  */
-function prositTermin(radek) {
+async function prositTermin(radek, platne) {
+  // Termín s vlastní cenou akce nemění: někdo mu ji dal schválně.
+  const { cena_hal, akce } = radek.cena_hal_prepis == null
+    ? sAkci({ ...radek, id: radek.produkt_id }, platne)
+    : { cena_hal: radek.cena_hal_prepis, akce: null };
   const volno = radek.kapacita_mist > 0
     ? Math.max(0, radek.kapacita_mist - radek.obsazeno_mist)
     : null;
@@ -73,7 +80,8 @@ function prositTermin(radek) {
     kapacita: radek.kapacita_mist || null,
     volno,
     plno: volno === 0,
-    cena_hal: radek.cena_hal_prepis ?? (radek.cena_na_dotaz ? null : radek.cena_hal),
+    cena_hal: radek.cena_na_dotaz && radek.cena_hal_prepis == null ? null : cena_hal,
+    akce: await akceProWeb(akce),
     cena_na_dotaz: Boolean(radek.cena_na_dotaz) && radek.cena_hal_prepis == null,
     popis: radek.popis,
   };
@@ -91,9 +99,9 @@ const VYBER_TERMINU = `
   t.id, t.datum, t.cas_od, t.cas_do, t.popis_casu, t.nazev_prepis,
   t.kapacita_mist, t.obsazeno_mist, t.cena_hal_prepis, t.popis,
   m.nazev AS misto_nazev,
-  p.slug, p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz`;
+  t.produkt_id, p.slug, p.nazev AS produkt_nazev, p.cena_hal, p.cena_na_dotaz`;
 
-async function terminyProKurzy(idKurzu) {
+async function terminyProKurzy(idKurzu, platne) {
   if (!idKurzu.length) return new Map();
   const [rows] = await pool.query(
     `SELECT ${VYBER_TERMINU}
@@ -108,7 +116,7 @@ async function terminyProKurzy(idKurzu) {
   const podleKurzu = new Map();
   for (const radek of rows) {
     const seznam = podleKurzu.get(radek.slug) ?? [];
-    seznam.push(prositTermin(radek));
+    seznam.push(await prositTermin(radek, platne));
     podleKurzu.set(radek.slug, seznam);
   }
   return podleKurzu;
@@ -137,18 +145,19 @@ export async function nactiVerejneKurzy(typ = 'kurz') {
     [idKurzu]
   );
   const titulni = new Map(fotky.map((f) => [f.produkt_id, prositFotku(f)]));
-  const terminy = await terminyProKurzy(idKurzu);
+  const platne = await nactiPlatneAkce();
+  const terminy = await terminyProKurzy(idKurzu, platne);
 
-  return kurzy.map((k) => {
+  return Promise.all(kurzy.map(async (k) => {
     const vlastni = terminy.get(k.slug) ?? [];
     return {
-      ...prositKurz(k),
+      ...(await prositKurz(k, platne)),
       foto: titulni.get(k.id) ?? null,
       nejblizsi_termin: vlastni.find((t) => !t.plno) ?? vlastni[0] ?? null,
       pocet_terminu: vlastni.length,
       volnych_mist: vlastni.reduce((a, t) => a + (t.volno ?? 0), 0),
     };
-  });
+  }));
 }
 
 /**
@@ -182,10 +191,11 @@ export async function nactiVerejnyKurz(slug, typ = 'kurz') {
       ORDER BY f.titulni DESC, f.poradi, f.soubor_id`,
     [kurz.id]
   );
-  const terminy = (await terminyProKurzy([kurz.id])).get(kurz.slug) ?? [];
+  const platne = await nactiPlatneAkce();
+  const terminy = (await terminyProKurzy([kurz.id], platne)).get(kurz.slug) ?? [];
 
   return {
-    ...prositKurz(kurz),
+    ...(await prositKurz(kurz, platne)),
     popis: kurz.popis,
     co_je_v_cene: kurz.co_je_v_cene,
     seo_title: kurz.seo_title,
@@ -212,5 +222,6 @@ export async function nactiVerejneTerminy(typ = 'kurz') {
       ORDER BY t.datum, t.cas_od, t.id`,
     [typ, isoDatum(new Date())]
   );
-  return rows.map(prositTermin);
+  const platne = await nactiPlatneAkce();
+  return Promise.all(rows.map((radek) => prositTermin(radek, platne)));
 }

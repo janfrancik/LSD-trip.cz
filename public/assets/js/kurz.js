@@ -208,6 +208,7 @@
         pro_koho: hodnota(poukaz, 'pro_koho'),
         vzkaz: hodnota(poukaz, 'vzkaz'),
         souhlas: true,
+        videna_cena_hal: Number(vybranaVolba(poukaz, 'slug').getAttribute('data-cena')),
         web: hodnota(poukaz, 'web')
       })
         .then(function (data) {
@@ -279,13 +280,16 @@
     }, 0);
   }
 
-  function prekresliSouhrn() {
+  function cenaZaOsobu() {
     var termin = prihlaska.querySelector('[name="termin_id"]').selectedOptions[0];
     var varianta = vybranaVolba(prihlaska, 'varianta');
-    var cena = varianta && varianta.value !== termin.getAttribute('data-produkt')
+    return varianta && varianta.value !== termin.getAttribute('data-produkt')
       ? varianta.getAttribute('data-cena')
       : termin.getAttribute('data-cena');
-    ukazSouhrn(prihlaska, cena, obalUcastniku.querySelectorAll('[data-ucastnik]').length, priplatekCelkem());
+  }
+
+  function prekresliSouhrn() {
+    ukazSouhrn(prihlaska, cenaZaOsobu(), obalUcastniku.querySelectorAll('[data-ucastnik]').length, priplatekCelkem());
   }
   prihlaska.addEventListener('change', prekresliSouhrn);
 
@@ -372,6 +376,7 @@
       zprava: hodnota(prihlaska, 'zprava'),
       varianta: vybranaVolba(prihlaska, 'varianta') ? vybranaVolba(prihlaska, 'varianta').value : null,
       poukaz_kod: hodnota(prihlaska, 'poukaz_kod'),
+      videna_cena_hal: cenaZaOsobu() === '' ? null : Number(cenaZaOsobu()),
       souhlas_vop: zaskrtnuto('vop'),
       souhlas_gdpr: zaskrtnuto('gdpr'),
       souhlas_zdravi: zaskrtnuto('zdravi'),
