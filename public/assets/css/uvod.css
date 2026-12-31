@@ -57,6 +57,40 @@
 .karta .tl { margin-top: 16px; }
 .karta:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgb(11 42 74 / .14); }
 .karta:focus-visible { border-radius: 30px; }
+
+/* Karta kurzů se po najetí myší otočí a ukáže cestu k prvnímu seskoku.
+   Na dotykové obrazovce ji otáčí tlačítko. */
+.otocna { position: relative; display: grid; perspective: 1400px; }
+.otocna .karta { grid-area: 1 / 1; backface-visibility: hidden; transition: transform .6s, box-shadow .25s, visibility .6s; }
+.karta--rub { display: flex; flex-direction: column; align-items: center; justify-content: space-between; transform: rotateY(-180deg); visibility: hidden; }
+.karta--rub h2 { font-size: 30px; margin-top: 10px; }
+.karta--rub .tl { margin-top: 10px; }
+.cesta { list-style: none; display: grid; gap: 12px; text-align: left; font: 500 21px/1.2 Fredoka, 'Trebuchet MS', sans-serif; }
+.cesta li { position: relative; display: flex; align-items: center; gap: 16px; }
+.cesta li:not(:last-child)::after { content: ''; position: absolute; left: 24px; top: 100%; height: 12px; border-left: 2.8px dashed var(--draha); }
+.cesta svg { width: 50px; height: 50px; padding: 10px; background: var(--plocha); border: 2.5px solid var(--akcent); border-radius: 50%; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.otocna__tlacitko { display: none; }
+@media (hover: none) {
+  .otocna__tlacitko {
+    display: block; position: absolute; z-index: 3; right: 26px; top: 26px; min-height: 44px; padding: 8px 16px; cursor: pointer;
+    font: 600 16px/1.2 Archivo, system-ui, sans-serif; color: var(--text); background: var(--plocha); border: 2.5px solid var(--akcent); border-radius: 22px;
+  }
+  /* Nadpis uhne tlačítku a fotka vyplní výšku, kterou dává delší zadní strana. */
+  .otocna .karta--rub h2 { align-self: stretch; margin: 6px 104px 14px 10px; text-align: left; font-size: 25px; }
+  .otocna .karta:first-child { display: flex; flex-direction: column; align-items: center; }
+  .otocna .karta:first-child img { flex: 1 0 auto; height: 0; min-height: 170px; }
+}
+.otocna--rub .karta:first-child { transform: rotateY(180deg); visibility: hidden; }
+.otocna--rub .karta--rub { transform: none; visibility: visible; }
+@media (hover: hover) {
+  .otocna:hover .karta:first-child { transform: rotateY(180deg); visibility: hidden; }
+  .otocna:hover .karta--rub { transform: none; visibility: visible; }
+}
+/* Mrak by na zadní straně zakryl nadpis. */
+.mrak--n1 { transition: opacity .3s; }
+.nabidka:has(.otocna--rub) .mrak--n1 { opacity: 0; }
+@media (hover: hover) { .nabidka:has(.otocna:hover) .mrak--n1 { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .otocna .karta { transition: none; } }
 .mrak--n1 { width: 200px; right: -58px; top: 22px; }
 .mrak--n2 { width: 216px; left: -96px; bottom: -30px; }
 

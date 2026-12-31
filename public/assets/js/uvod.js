@@ -123,3 +123,11 @@ const lista = document.querySelector('.lista-nakupu');
 new IntersectionObserver(([zaznam]) => {
   lista.hidden = zaznam.isIntersecting || zaznam.boundingClientRect.top > 0;
 }).observe(document.querySelector('.uvod .tlacitka'));
+
+// Kartu kurzů otáčí myš v CSS. Na dotykové obrazovce je na to tlačítko.
+const otocna = document.querySelector('.otocna');
+const otocit = otocna.querySelector('.otocna__tlacitko');
+otocit.addEventListener('click', () => {
+  const rub = otocna.classList.toggle('otocna--rub');
+  otocit.textContent = rub ? 'Zpět' : 'Jak to probíhá';
+});
