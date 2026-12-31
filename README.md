@@ -528,9 +528,9 @@ doplňuje je `src/web/layout.js`.
 
 | Adresa | Obsah |
 | --- | --- |
-| `/` | Úvod: tandem a kurzy, jak to probíhá, poukaz, prvních 8 fotek z galerie |
+| `/` | Úvod: „Kup seskok“ (nákup poukazu), „Rezervuj si termín“ (držitel voucheru), „Skoč si sám“ (kurzy), tři nejbližší volné dny, prvních 8 fotek z galerie |
 | `/tandemovy-seskok` | Průběh tandemu a ceny variant z databáze |
-| `/tandem?termin=&varianta=` | Rezervace tandemu; bez vypsaného termínu nabídne poptávku |
+| `/tandem?termin=&varianta=&poukaz=1` | Rezervace tandemu; bez vypsaného termínu nabídne poptávku. S `poukaz=1` se na kód voucheru ptá jako první |
 | `/kurzy`, `/kurz/:slug` | Kurzy z databáze, detail s termíny a přihláškou |
 | `/kalendar?volne=1` | Vypsané tandemové termíny, volitelně jen volné |
 | `/darkovy-poukaz?na=slug` | Nákup dárkového poukazu na jedné stránce |

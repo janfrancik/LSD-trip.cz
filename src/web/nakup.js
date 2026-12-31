@@ -27,12 +27,13 @@ const router = express.Router();
 
 // ------------------------------------------------------------------ tandem
 
-function poptavkaTandemu() {
+function poptavkaTandemu(maVoucher) {
   return `<section class="box" id="poptavka">
       <h2 class="subhead" style="margin-bottom:10px">Termíny právě chystáme</h2>
       <p class="prose" style="margin-bottom:24px">
-        Nech nám kontakt a ozveme se, jakmile budou vypsané. Nebo rovnou
-        <a href="/darkovy-poukaz">kup poukaz</a> a termín si vybereš později.
+        Nech nám kontakt a ozveme se, jakmile budou vypsané.${maVoucher
+          ? ' Do zprávy napiš i kód svého voucheru.'
+          : ' Nebo rovnou <a href="/darkovy-poukaz">kup poukaz</a> a termín si vybereš později.'}
       </p>
       <form class="poptavka" data-poptavka data-predmet="Tandemový seskok" novalidate>
         <div class="field-grid">
@@ -44,7 +45,7 @@ function poptavkaTandemu() {
                  placeholder="Telefon" aria-label="Telefon" />
         </div>
         <textarea class="field" name="zprava" style="margin-top:14px;min-height:90px"
-                  placeholder="Kdy by se ti to hodilo a kolik vás bude?" aria-label="Zpráva"></textarea>
+                  placeholder="${maVoucher ? 'Kód voucheru a kdy by se ti to hodilo' : 'Kdy by se ti to hodilo a kolik vás bude?'}" aria-label="Zpráva"></textarea>
         <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <div style="margin-top:18px">
           <button class="btn btn--primary" type="submit" data-odeslat>Dejte mi vědět</button>
@@ -54,7 +55,8 @@ function poptavkaTandemu() {
     </section>`;
 }
 
-// GET /tandem?termin=ID&varianta=slug
+// GET /tandem?termin=ID&varianta=slug&poukaz=1
+// S poukaz=1 přichází z úvodu člověk, který už zaplaceno má: kód zadává jako první.
 router.get(
   '/tandem',
   asyncHandler(async (req, res) => {
@@ -64,13 +66,14 @@ router.get(
       hodnota('web.tandem_uvod'),
     ]);
     const volne = terminy.filter((t) => !t.plno);
+    const maVoucher = req.query.poukaz === '1';
     const lzeRezervovat = varianty.length > 0 && volne.length > 0;
     const produkt = lzeRezervovat ? await nactiVerejnyKurz(volne[0].kurz_slug, 'tandem') : null;
 
     const obsah = `
       <div class="container container--narrow section--first">
         <p class="eyebrow">Tandemový seskok</p>
-        <h1 class="display" style="margin-bottom:18px">Vyber si termín</h1>
+        <h1 class="display" style="margin-bottom:18px">${maVoucher ? 'Rezervuj si termín' : 'Vyber si termín'}</h1>
         ${lzeRezervovat && uvod ? `<p class="lead" style="margin-bottom:30px">${escHtml(uvod)}</p>` : ''}
         ${produkt
           ? formularPrihlasky(produkt, volne, await nactiTextySouhlasu({ tandem: true }), {
@@ -80,8 +83,9 @@ router.get(
               terminId: Number(req.query.termin) || null,
               varianta: varianty.find((v) => v.slug === req.query.varianta)?.slug ?? null,
               nadpis: 'Rezervace tandemu',
+              maVoucher,
             })
-          : poptavkaTandemu()}
+          : poptavkaTandemu(maVoucher)}
         <p class="prose" style="margin-top:26px">
           Nevíš, co čekat? <a href="/tandemovy-seskok">Jak tandem probíhá</a>.
           Chceš ho věnovat? <a href="/darkovy-poukaz">Kup dárkový poukaz</a>.
@@ -192,11 +196,11 @@ router.get(
       await stranka({
         stranka: 'poukaz',
         cesta: '/darkovy-poukaz',
-        titulek: 'Dárkový poukaz — LSD',
+        titulek: 'Kup seskok pro sebe nebo jako dárek — LSD',
         popis: uvod || 'Dárkový poukaz na tandemový seskok nebo kurz.',
         obsah: `
           <div class="container section--first">
-            <h1 class="display" style="margin-bottom:18px">Dárkový poukaz</h1>
+            <h1 class="display" style="margin-bottom:18px">Kup seskok pro sebe nebo jako dárek</h1>
             ${uvod ? `<p class="lead" style="margin-bottom:34px">${escHtml(uvod)}</p>` : ''}
             ${formular ?? `<div class="box"><p class="prose" style="margin-bottom:22px">
                 Poukazy teď přes web neprodáváme. Napiš nám a domluvíme se.

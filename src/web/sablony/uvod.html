@@ -52,9 +52,10 @@
     <h1>Vzhůru do oblak</h1>
     <p>Tandemové seskoky a kurzy</p>
     <div class="tlacitka">
-      <a class="tl tl--plne" href="/tandem">Chci skočit</a>
-      <a class="tl tl--obrys" href="/darkovy-poukaz">Koupit poukaz</a>
+      <a class="tl tl--plne tl--dvojradek" href="/darkovy-poukaz">Kup seskok <small>pro sebe i jako dárek</small></a>
+      <a class="tl tl--obrys tl--dvojradek" href="/tandem?poukaz=1">Rezervuj si termín <small>už mám voucher</small></a>
     </div>
+    <p class="uvod__sam"><a href="/kurzy">Nebo si skoč sám, naučíme tě vše</a></p>
   </div>
 </section>
 
@@ -64,12 +65,16 @@
   <a class="karta" href="/tandemovy-seskok">
     <img src="/assets/img/tandem-foto.webp" width="960" height="544" alt="Pasažérka se směje ve volném pádu a ukazuje oba palce, za ní instruktor" />
     <h2>Tandem</h2>
+    <p class="karta__popis">Skočíš s instruktorem, nic umět nemusíš.</p>
     {{cena_tandemu}}
+    <span class="tl tl--plne">Chci tandem</span>
   </a>
   <a class="karta" href="/kurzy">
     <img src="/assets/img/kurzy-foto.webp" width="960" height="543" alt="Parašutistka v růžovém dresu vyskakuje sama z letadla nad krajinou" />
-    <h2>Kurzy</h2>
+    <h2>Skoč si sám</h2>
+    <p class="karta__popis">Kurz s vlastním padákem, naučíme tě vše.</p>
     {{cena_kurzu}}
+    <span class="tl tl--obrys">Vybrat kurz</span>
   </a>
   <svg class="mrak mrak--n1" data-hloubka="-.05" aria-hidden="true"><use href="#mrak" /></svg>
   <svg class="mrak mrak--n2" data-hloubka="-.03" aria-hidden="true"><use href="#mrak" /></svg>
@@ -97,7 +102,9 @@
   </div>
 </section>
 
-<p class="obal prubeh__vyzva"><a class="tl tl--plne" href="/tandem">Vybrat termín</a></p>
+<p class="obal prubeh__vyzva"><a class="tl tl--plne" href="/darkovy-poukaz">Kup seskok</a></p>
+
+{{terminy}}
 
 <svg class="spojka spojka--poukaz" viewBox="0 0 120 96" aria-hidden="true"><path data-draha d="M100 6C50 4 16 22 28 44 38 62 66 54 60 38 52 20 20 42 58 84" /><path data-sipka d="M46 82 60 87 58 72" /></svg>
 
@@ -123,8 +130,8 @@
       <path d="m172 112 8-18M184 122l16-10M188 136h12" stroke-width="2.4" />
     </svg>
     <div class="poukaz__text">
-      <h2>Darujte zážitek</h2>
-      <a class="tl tl--plne" href="/darkovy-poukaz">Koupit poukaz</a>
+      <h2>Daruj zážitek</h2>
+      <a class="tl tl--plne" href="/darkovy-poukaz">Kup jako dárek</a>
     </div>
     <svg class="draha draha--poukaz" viewBox="0 0 280 120" aria-hidden="true">
       <path data-draha d="M6 100C70 120 150 104 178 56 188 30 172 6 152 7 128 8 122 34 136 54 160 84 220 90 264 42" />
@@ -146,3 +153,8 @@
 </section>
 
 {{galerie}}
+
+<nav class="lista-nakupu" aria-label="Rychlý nákup" hidden>
+  <a class="tl tl--plne" href="/darkovy-poukaz">Kup seskok</a>
+  <a class="tl tl--obrys" href="/tandem?poukaz=1">Mám voucher</a>
+</nav>

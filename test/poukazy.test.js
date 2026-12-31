@@ -588,3 +588,22 @@ test('anonymizace smaže i jméno a vzkaz z poukazu', async () => {
   const [[v]] = await pool.query('SELECT pro_koho, vzkaz, cena_hal FROM poukazy WHERE id = ?', [p.id]);
   assert.deepEqual({ ...v }, { pro_koho: null, vzkaz: null, cena_hal: 470000 });
 });
+
+test('úvod ukáže tři nejbližší volné dny a držiteli voucheru se kód ptá jako první', async () => {
+  const uvod = async () => (await (await fetch(`${server.url}/`)).text());
+  assert.doesNotMatch(await uvod(), /Nejbližší volné dny/);
+  const bezTerminu = await (await fetch(`${server.url}/tandem?poukaz=1`)).text();
+  assert.match(bezTerminu, /napiš i kód svého voucheru/);
+  assert.doesNotMatch(bezTerminu, /kup poukaz/);
+
+  for (let i = 0; i < 4; i += 1) await vypisTermin(tandem.id, 6, { datum: zaDni(40 + i) });
+  const html = await uvod();
+  assert.match(html, /Nejbližší volné dny/);
+  assert.equal(html.match(/href="\/tandem\?termin=\d+"/g).length, 3);
+
+  const svoucherem = await (await fetch(`${server.url}/tandem?poukaz=1`)).text();
+  assert.equal(svoucherem.match(/name="poukaz_kod"/g).length, 1);
+  assert.ok(svoucherem.indexOf('name="poukaz_kod"') < svoucherem.indexOf('name="termin_id"'));
+  const bezVoucheru = await (await fetch(`${server.url}/tandem`)).text();
+  assert.ok(bezVoucheru.indexOf('name="poukaz_kod"') > bezVoucheru.indexOf('name="termin_id"'));
+});

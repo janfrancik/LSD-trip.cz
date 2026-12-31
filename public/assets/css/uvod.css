@@ -36,6 +36,11 @@
 .uvod h1 { font-size: 65px; letter-spacing: .005em; }
 .uvod p { font-size: 28.5px; margin: 8px 0 26px; line-height: 1.3; }
 
+.uvod p.uvod__sam { margin: 18px 0 0; font-size: 20px; font-weight: 600; }
+.uvod__sam a { color: var(--text); text-decoration-color: var(--akcent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.tl--dvojradek { flex-direction: column; padding-block: 9px; }
+.tl small { font-size: 14.5px; font-weight: 500; }
+
 /* ----------------------------------------------------------------- nabídka */
 
 .nabidka { display: grid; grid-template-columns: 1fr 1fr; gap: 33px; padding-top: 63px; z-index: 2; }
@@ -48,6 +53,8 @@
 .karta h2 { font-size: 36px; margin-top: 17px; }
 .galerie__vic--mobil { display: none; }
 .karta__cena { margin-top: 2px; font-size: 20px; color: var(--text-2); }
+.karta__popis { margin-top: 4px; font-size: 18px; }
+.karta .tl { margin-top: 16px; }
 .karta:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgb(11 42 74 / .14); }
 .karta:focus-visible { border-radius: 30px; }
 .mrak--n1 { width: 200px; right: -58px; top: 22px; }
@@ -79,6 +86,18 @@
 .kroky li:nth-child(even) { top: 95px; }
 .kroky img { width: 100%; aspect-ratio: 187 / 158; object-fit: cover; border-radius: 18px; }
 .kroky h3 { font-size: 27px; font-weight: 500; margin-top: 16px; }
+
+/* ----------------------------------------------------------------- termíny */
+
+.terminy { padding-top: 73px; text-align: center; }
+.terminy h2 { font-size: 43px; }
+.terminy__dny { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 22px; margin: 28px 0 18px; }
+.terminy__dny a { display: grid; gap: 3px; padding: 17px 12px; text-decoration: none; color: var(--text-2); background: var(--plocha); border: 2.5px solid var(--obrys-kroku); border-radius: 22px; transition: transform .2s, border-color .2s; }
+.terminy__dny a:hover { transform: translateY(-3px); border-color: var(--akcent); }
+.terminy__dny a:focus-visible { border-radius: 22px; }
+.terminy__dny strong { font: 600 25px/1.2 Fredoka, 'Trebuchet MS', sans-serif; color: var(--text); }
+.terminy__vic { font-size: 19px; font-weight: 600; }
+.lista-nakupu { display: none; }
 
 /* ------------------------------------------------------------------ poukaz */
 
@@ -197,6 +216,18 @@
   .mrak--u1 { width: 104px; left: -14px; top: 96px; }
   .mrak--u2 { width: 112px; right: -18px; top: 40px; }
 
+  .uvod .tl { padding-inline: 16px; min-width: 226px; }
+  .uvod p.uvod__sam { font-size: 18px; }
+  .terminy { padding-top: 48px; }
+  .terminy h2 { font-size: 35px; }
+  .terminy__dny { grid-template-columns: 1fr; gap: 12px; margin-top: 22px; }
+  .lista-nakupu:not([hidden]) {
+    position: fixed; z-index: 9; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 10px 14px max(10px, env(safe-area-inset-bottom)); background: var(--panel); box-shadow: 0 -6px 20px rgb(11 42 74 / .18);
+  }
+  .lista-nakupu .tl { min-height: 48px; padding: 6px 10px; font-size: 18px; }
+  body:has(.lista-nakupu:not([hidden])) .bublina { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body:has(.lista-nakupu) .paticka { padding-bottom: 160px; }
   .nabidka { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
   .pruh-akce { flex-direction: column; align-items: stretch; margin-top: 28px; padding: 20px; text-align: center; }
   .karta { padding: 16px 16px 20px; }

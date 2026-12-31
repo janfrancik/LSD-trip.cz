@@ -132,6 +132,12 @@ export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, akce = null
     </label>`;
 }
 
+function poleKodu(popis) {
+  return `<input class="field" type="text" name="poukaz_kod" maxlength="20" ${popis}
+                 autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="Kód, třeba ABCD-2345" />`;
+}
+
 /**
  * Přihláška na termín, společná pro kurz i tandem.
  *
@@ -143,12 +149,13 @@ export function volba({ jmeno, hodnota: klic, nazev, poznamka, cena, akce = null
  * @param {number} [volby.terminId]   předvybraný termín
  * @param {string} [volby.varianta]   předvybraná varianta
  * @param {string} [volby.prodavajici] věta o tom, kdo prodává
+ * @param {boolean} [volby.maVoucher]  člověk přišel s voucherem, kód se ptá jako první
  * @param {object} [volby.priplatky]   sazby příplatku podle hmotnosti, jen u tandemu
  */
 export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
   const {
     varianty = [], terminId = null, varianta = null, nadpis = 'Přihláška na kurz',
-    prodavajici = '', priplatky = null,
+    prodavajici = '', priplatky = null, maVoucher = false,
   } = volby;
   const vetaPriplatku = priplatky ? vetaOPriplatku(priplatky) : '';
   return `<section class="box" id="prihlaska">
@@ -159,6 +166,12 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
 
       <form class="poptavka" data-prihlaska data-kurz="${escHtml(kurz.nazev)}"${
         priplatky ? ` data-priplatky="${escHtml(JSON.stringify(priplatky))}"` : ''} novalidate>
+        ${maVoucher ? `<div class="voucher-kod">
+          <label class="pole-popisek" for="prihlaska-kod">Kód voucheru</label>
+          ${poleKodu('id="prihlaska-kod"')}
+          <p class="ucastnik__napoveda">Platí pro vouchery koupené u nás, jejich hodnotu odečteme po odeslání. Máš voucher odjinud, třeba ze Slevomatu?
+            <a href="/kontakt">Napiš nám jeho kód</a> a den, kdy chceš skočit.</p>
+        </div>` : ''}
         <label class="pole-popisek" for="prihlaska-termin">Termín</label>
         <select class="field" id="prihlaska-termin" name="termin_id" aria-label="Termín">
           ${volne
@@ -191,12 +204,10 @@ export function formularPrihlasky(kurz, volne, souhlasy, volby = {}) {
                  placeholder="Telefon" aria-label="Váš telefon" />
         </div>
 
-        <details class="nepovinne">
+        ${maVoucher ? '' : `<details class="nepovinne">
           <summary>Mám dárkový poukaz</summary>
-          <input class="field" type="text" name="poukaz_kod" maxlength="20"
-                 autocomplete="off" autocapitalize="characters" spellcheck="false"
-                 placeholder="Kód, třeba ABCD-2345" aria-label="Kód z dárkového poukazu" />
-        </details>
+          ${poleKodu('aria-label="Kód z dárkového poukazu"')}
+        </details>`}
         <details class="nepovinne">
           <summary>Chci něco dodat</summary>
           <input class="field" type="text" name="mesto" autocomplete="address-level2"
