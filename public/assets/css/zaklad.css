@@ -122,6 +122,7 @@ main { overflow-x: clip; }
   font-size: 21px; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--text);
   transition: transform .2s, box-shadow .2s, background-color .2s;
 }
+.cena-bezna { font-weight: 400; color: var(--text-3); }
 .tl--plne { background: var(--akcent); color: var(--text-na-akcentu); }
 .tl--obrys { background: var(--tlacitko-obrys); color: var(--text-akcent); }
 .tl:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(11 42 74 / .16); }

@@ -53,6 +53,20 @@
 .mrak--n1 { width: 200px; right: -58px; top: 22px; }
 .mrak--n2 { width: 216px; left: -96px; bottom: -30px; }
 
+/* ------------------------------------------------------------------- akce */
+
+.pruh-akce {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px 30px; margin-top: 48px; padding: 24px 30px;
+  background: var(--panel); border: 2.5px solid var(--akcent); border-radius: 30px; z-index: 2;
+}
+.pruh-akce + .nabidka { padding-top: 33px; }
+.pruh-akce h2 { font-size: 31px; }
+.pruh-akce p { margin: 6px 0 0; }
+.pruh-akce__cena { font-size: 19px; }
+.pruh-akce__cena strong { color: var(--text-akcent); white-space: nowrap; }
+.pruh-akce small, .pruh-akce__podminky { font-size: 15px; color: var(--text-3); }
+.pruh-akce .tl { flex: none; }
+
 /* ----------------------------------------------------------------- průběh */
 
 .prubeh { padding-top: 78px; }
@@ -184,6 +198,7 @@
   .mrak--u2 { width: 112px; right: -18px; top: 40px; }
 
   .nabidka { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
+  .pruh-akce { flex-direction: column; align-items: stretch; margin-top: 28px; padding: 20px; text-align: center; }
   .karta { padding: 16px 16px 20px; }
   .karta h2 { font-size: 31px; margin-top: 12px; }
   .galerie__fotky a:nth-child(n + 5) { display: none; }

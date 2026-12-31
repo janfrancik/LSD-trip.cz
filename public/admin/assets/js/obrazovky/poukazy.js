@@ -316,6 +316,7 @@ async function karta(koren, id) {
             ${p.zakaznik_telefon ? `<a href="tel:${esc(p.zakaznik_telefon)}">${esc(p.zakaznik_telefon)}</a><br />` : ''}
             <span class="text-faint">${p.zdroj === 'web' ? 'objednáno na webu' : 'prodáno v administraci'}</span>
           </p>
+          ${p.promo_akce_text ? `<p class="sekce__udaj">Akce: <strong>${esc(p.promo_akce_text)}</strong></p>` : ''}
           ${p.pro_koho ? `<p class="sekce__udaj">Pro: <strong>${esc(p.pro_koho)}</strong></p>` : ''}
           ${p.vzkaz ? `<p class="sekce__udaj">„${esc(p.vzkaz)}“</p>` : ''}
           ${p.rezervace_kod ? `<p class="sekce__udaj">Uplatněno na přihlášce

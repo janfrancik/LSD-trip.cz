@@ -10,10 +10,12 @@ import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
 import { nactiGalerii, FOTEK_NA_UVODU } from '../galerie.js';
 import { nactiVerejneKurzy, nactiVerejneTerminy } from '../kurzy.js';
+import { nactiAkceNaUvod } from '../promo-akce.js';
 import { nactiNastaveni, lhutaOdpovedi } from '../nastaveni.js';
 import { casTerminu, denVTydnu } from './formular.js';
 import { stranka, escHtml, formularDotazu, odkazTelefonu } from './layout.js';
 import { sablona } from './sablony.js';
+import { cenaHtml, poznamkaAkce, vetaNejnizsi } from './cena.js';
 
 const router = express.Router();
 
@@ -27,10 +29,6 @@ const FOTEK_NA_MOBILU = 4;
 
 async function posli(res, udaje) {
   res.type('html').send(await stranka(udaje));
-}
-
-function cena(polozka) {
-  return polozka.cena_na_dotaz || polozka.cena_hal == null ? 'na dotaz' : koruny(polozka.cena_hal);
 }
 
 function nejnizsiCena(polozky) {
@@ -52,9 +50,24 @@ function mrizkaFotek(fotky) {
 
 // ------------------------------------------------------------------- úvod
 
+/** Pruh s běžící akcí. Vede rovnou na nákup toho, co je v akci. */
+function pruhAkce(akce) {
+  return `<section class="obal pruh-akce" aria-label="Akce">
+  <div class="pruh-akce__text">
+    <h2>${escHtml(akce.nazev)}</h2>
+    ${akce.text_web ? `<p>${escHtml(akce.text_web)}</p>` : ''}
+    ${akce.polozky.map((p) => `<p class="pruh-akce__cena">${escHtml(p.nazev)} <strong>${cenaHtml(p)}</strong>${
+      vetaNejnizsi(p.akce) && ` <small>${escHtml(vetaNejnizsi(p.akce))}</small>`}</p>`).join('')}
+    <p class="pruh-akce__podminky">Platí do ${escHtml(formatujDatum(akce.polozky[0].akce.plati_do))}.${
+      akce.polozky[0].akce.darek ? ` K nákupu navíc ${escHtml(akce.polozky[0].akce.darek)}.` : ''}</p>
+  </div>
+  <a class="tl tl--plne" href="${escHtml(akce.odkaz)}">Koupit</a>
+</section>`;
+}
+
 router.get('/', asyncHandler(async (req, res) => {
-  const [fotky, tandemy, kurzy] = await Promise.all([
-    nactiGalerii(), nactiVerejneKurzy('tandem'), nactiVerejneKurzy('kurz'),
+  const [fotky, tandemy, kurzy, akce] = await Promise.all([
+    nactiGalerii(), nactiVerejneKurzy('tandem'), nactiVerejneKurzy('kurz'), nactiAkceNaUvod(),
   ]);
   const galerie = fotky.length
     ? `<section class="obal galerie" aria-labelledby="n-galerie">
@@ -71,7 +84,7 @@ router.get('/', asyncHandler(async (req, res) => {
     titulek: 'LSD — Letecká společnost dobrodruhů | Tandemové seskoky Jihlava',
     popis: 'Tandemové seskoky z 4 000 metrů, parašutistické kurzy pro vlastní licenci a dárkové poukazy. Letiště Jihlava — Henčov.',
     obsah: await sablona('uvod', {
-      galerie, cena_tandemu: cenaNaKarte(tandemy), cena_kurzu: cenaNaKarte(kurzy),
+      akce: akce.map(pruhAkce).join('\n'), galerie, cena_tandemu: cenaNaKarte(tandemy), cena_kurzu: cenaNaKarte(kurzy),
     }),
   });
 }));
@@ -83,8 +96,9 @@ router.get('/index.html', (req, res) => res.redirect(301, '/'));
 router.get('/tandemovy-seskok', asyncHandler(async (req, res) => {
   const tandemy = await nactiVerejneKurzy('tandem');
   const varianty = tandemy.map((t) => `<div class="variant">
-      <div class="variant__row"><span class="variant__title">${escHtml(t.nazev)}</span><span class="variant__price">${escHtml(cena(t))}</span></div>
+      <div class="variant__row"><span class="variant__title">${escHtml(t.nazev)}</span><span class="variant__price">${cenaHtml(t)}</span></div>
       ${t.perex ? `<div class="variant__note">${escHtml(t.perex)}</div>` : ''}
+      ${poznamkaAkce(t.akce)}
     </div>`).join('');
   await posli(res, {
     stranka: 'tandem-info',
@@ -106,7 +120,7 @@ function radekKalendare(t) {
       <span><span class="cell__date">${escHtml(formatujDatum(t.datum))}</span><span class="cell__day">${escHtml(denVTydnu(t.datum))}</span></span>
       <span><span class="cell__type">${escHtml(t.nazev)}</span><span class="cell__sub">${escHtml(misto)}</span></span>
       <span class="cell__spots">${escHtml(volno)}</span>
-      <span class="cell__price">${escHtml(cena(t))}</span>
+      <span class="cell__price">${cenaHtml(t)}</span>
       <span class="cell__cta${t.plno ? ' cell__cta--off' : ''}">${t.plno ? 'Obsazeno' : 'Rezervovat →'}</span>
     </${znacka}>`;
 }

@@ -26,6 +26,7 @@ import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
 import { prodavajiciZaznamu, souhlasKUlozeni } from './prodavajici.js';
 import { nactiSazbyPriplatku, polozkyPriplatku } from './priplatky.js';
+import { nactiPlatneAkce, sAkci, zaznamAkce, overOcekavanouCenu } from './promo-akce.js';
 import {
   zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
 } from './poukazy.js';
@@ -102,6 +103,7 @@ export function varovaniKUcastnikovi(ucastnik, kurz, denTerminu = null) {
  * @param {string} [p.varianta]   slug tandemu, když si zájemce na tandemový den
  *                                vybral jinou variantu (třeba s kamerou)
  * @param {string} [p.poukazKod]  kód dárkového poukazu
+ * @param {number} [p.ocekavanaCena] cena za osobu, kterou měl zájemce na obrazovce
  */
 export async function zapisPrihlasku({
   terminId,
@@ -113,6 +115,7 @@ export async function zapisPrihlasku({
   uzivatelId = null,
   varianta = null,
   poukazKod = null,
+  ocekavanaCena = null,
 }) {
   if (!ucastnici.length) throw chybaSpatnyVstup('Přihláška musí mít aspoň jednoho účastníka.');
 
@@ -185,6 +188,9 @@ export async function zapisPrihlasku({
     const textZdravi = nastaveni[jeTandem ? 'souhlasy.zdravi_tandem_text' : 'souhlasy.zdravi_text'];
 
     const cenaZaOsobu = produkt.cena_za_osobu;
+    overOcekavanouCenu(ocekavanaCena, cenaZaOsobu);
+    // S poukazem se nic nekupuje, do prodeje z akce se počítá už poukaz.
+    const promo = zaznamAkce(poukazKod ? null : produkt.akce);
     const priplatky = jeTandem ? polozkyPriplatku(ucastnici, sazby) : [];
     const zaklad = cenaZaOsobu * ucastnici.length;
     const celkem = zaklad + priplatky.reduce((s, p) => s + p.mnozstvi * p.cenaHal, 0);
@@ -201,15 +207,15 @@ export async function zapisPrihlasku({
           souhlas_vop_at, souhlas_vop_text,
           souhlas_gdpr_at, souhlas_gdpr_text,
           souhlas_zdravi_at, souhlas_zdravi_text,
-          zprava, vytvoril_id, upravil_id)
-       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          zprava, vytvoril_id, upravil_id, promo_akce_id, promo_akce_text)
+       VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         novyToken(), zakaznikId, terminId, produkt.id, ucastnici.length, zdroj,
         celkem, sleva, celkem - sleva, prodavajici,
         souhlasy.vop ? ted : null, souhlasy.vop ? textVop : null,
         souhlasy.gdpr ? ted : null, souhlasy.gdpr ? textGdpr : null,
         souhlasy.zdravi ? ted : null, souhlasy.zdravi ? textZdravi : null,
-        zprava, uzivatelId, uzivatelId,
+        zprava, uzivatelId, uzivatelId, promo.id, promo.text,
       ]
     );
     const id = vysledek.insertId;
@@ -290,12 +296,17 @@ export async function zapisPrihlasku({
  * vždy produkt termínu.
  */
 async function vybranyProdukt(spojeni, termin, varianta) {
+  const platne = await nactiPlatneAkce(spojeni);
   if (!varianta || varianta === termin.slug) {
+    const { cena_hal, akce } = termin.cena_hal_prepis == null
+      ? sAkci({ ...termin, id: termin.produkt_id }, platne)
+      : { cena_hal: termin.cena_hal_prepis, akce: null };
     return {
       ...termin,
       id: termin.produkt_id,
       nazev: termin.produkt_nazev,
-      cena_za_osobu: termin.cena_hal_prepis ?? (termin.cena_na_dotaz ? 0 : termin.cena_hal ?? 0),
+      cena_za_osobu: termin.cena_na_dotaz && termin.cena_hal_prepis == null ? 0 : cena_hal ?? 0,
+      akce,
     };
   }
 
@@ -311,7 +322,8 @@ async function vybranyProdukt(spojeni, termin, varianta) {
   if (!produkt || termin.typ !== 'tandem') {
     throw chybaKonflikt('Tahle varianta už není v nabídce. Vyber prosím jinou.');
   }
-  return { ...produkt, cena_za_osobu: produkt.cena_na_dotaz ? 0 : produkt.cena_hal ?? 0 };
+  const { cena_hal, akce } = sAkci(produkt, platne);
+  return { ...produkt, cena_za_osobu: produkt.cena_na_dotaz ? 0 : cena_hal ?? 0, akce };
 }
 
 /**
@@ -354,7 +366,7 @@ const VYBER_PRIHLASKY = `
   r.souhlas_zdravi_at, r.souhlas_zdravi_text,
   r.zprava, r.interni_poznamka, r.storno_duvod, r.storno_at,
   r.smazano_at, r.created_at, r.updated_at,
-  r.zakaznik_id, r.termin_id, r.produkt_id, r.prodavajici,
+  r.zakaznik_id, r.termin_id, r.produkt_id, r.prodavajici, r.promo_akce_text,
   (SELECT COALESCE(SUM(x.celkem_hal), 0) FROM rezervace_polozky x
     WHERE x.rezervace_id = r.id AND x.typ = 'priplatek') AS priplatek_hal,
   z.jmeno AS zakaznik_jmeno, z.email AS zakaznik_email, z.telefon AS zakaznik_telefon,

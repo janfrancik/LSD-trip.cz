@@ -17,6 +17,9 @@ import { koruny } from './castka.js';
 import { najdiNeboZalozZakaznika } from './zakaznici.js';
 import { platebniUdaje, vetaOPlatbe } from './platba-prevodem.js';
 import { prodavajiciZaznamu, souhlasKUlozeni } from './prodavajici.js';
+import {
+  nactiPlatneAkce, sAkci, akceProWeb, zaznamAkce, overOcekavanouCenu,
+} from './promo-akce.js';
 import { posliZeSablony, jeInterni } from './email/sablony.js';
 
 export const STAVY_POUKAZU = ['objednany', 'zaplaceny', 'uplatneny', 'storno'];
@@ -99,7 +102,11 @@ export async function nactiNabidkuPoukazu() {
       WHERE ${KDE_NABIDKA}
       ORDER BY FIELD(p.typ, 'tandem', 'poukaz', 'kurz'), p.poradi, p.nazev`
   );
-  return rows.map((p) => ({ ...p, prodavajici: prodavajiciZaznamu(p) }));
+  const platne = await nactiPlatneAkce();
+  return Promise.all(rows.map(async (p) => {
+    const { cena_hal, akce } = sAkci(p, platne);
+    return { ...p, cena_hal, akce: await akceProWeb(akce), prodavajici: prodavajiciZaznamu(p) };
+  }));
 }
 
 // ---------------------------------------------------------------- objednávka
@@ -113,11 +120,12 @@ export async function nactiNabidkuPoukazu() {
  * @param {string} p.slug        produkt, na který poukaz je
  * @param {number} p.pocetOsob
  * @param {object} p.kontakt     { jmeno, email, telefon }
+ * @param {number} [p.ocekavanaCena] cena za osobu, kterou měl zákazník na obrazovce
  * @param {string} [p.zpusobPlatby] vyplněný = rovnou zaplaceno (jen administrace)
  */
 export async function zalozPoukaz({
   klic, slug, pocetOsob, kontakt, proKoho = null, vzkaz = null,
-  souhlas = false, zdroj = 'web', zpusobPlatby = null, uzivatelId = null,
+  souhlas = false, zdroj = 'web', ocekavanaCena = null, zpusobPlatby = null, uzivatelId = null,
 }) {
   const nastaveni = await nactiNastaveni();
   const splatnostDni = nastaveni['rezervace.splatnost_dni'];
@@ -136,6 +144,10 @@ export async function zalozPoukaz({
       );
       if (!produkt) throw chybaKonflikt('Tenhle poukaz už není v nabídce. Vyber prosím jiný.');
 
+      const { cena_hal: cenaZaOsobu, akce } = sAkci(produkt, await nactiPlatneAkce(spojeni));
+      overOcekavanouCenu(ocekavanaCena, cenaZaOsobu);
+      const promo = zaznamAkce(akce);
+
       const prodavajici = prodavajiciZaznamu(produkt);
       const textSouhlasu = souhlasKUlozeni(
         nastaveni['souhlasy.gdpr_poukaz_text'], nastaveni['souhlasy.vop_odkaz']
@@ -146,18 +158,18 @@ export async function zalozPoukaz({
         `INSERT INTO poukazy
            (verejny_token, klic_odeslani, zakaznik_id, produkt_id, nazev_snapshot,
             pocet_osob, cena_hal, dph_procento, prodavajici, pro_koho, vzkaz, zdroj, splatnost,
-            souhlas_vop_at, souhlas_vop_text, souhlas_gdpr_at, souhlas_gdpr_text, vytvoril_id)
-         SELECT ?, ?, ?, p.id, p.nazev, ?, p.cena_hal * ?, ?, ?, ?, ?, ?,
-                DATE_ADD(?, INTERVAL ? DAY), ?, ?, ?, ?, ?
-           FROM produkty p WHERE p.id = ?`,
+            souhlas_vop_at, souhlas_vop_text, souhlas_gdpr_at, souhlas_gdpr_text, vytvoril_id,
+            promo_akce_id, promo_akce_text)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                 DATE_ADD(?, INTERVAL ? DAY), ?, ?, ?, ?, ?, ?, ?)`,
         [
-          crypto.randomBytes(16).toString('hex'), klic, zakaznikId,
-          pocetOsob, pocetOsob, produkt.dph_procento, prodavajici, proKoho, vzkaz, zdroj,
+          crypto.randomBytes(16).toString('hex'), klic, zakaznikId, produkt.id, produkt.nazev,
+          pocetOsob, cenaZaOsobu * pocetOsob, produkt.dph_procento, prodavajici, proKoho, vzkaz, zdroj,
           isoDatum(ted), splatnostDni,
           // Kupující odklikává jednu větu, která kryje podmínky i osobní údaje.
           souhlas ? ted : null, souhlas ? textSouhlasu : null,
           souhlas ? ted : null, souhlas ? textSouhlasu : null,
-          uzivatelId, produkt.id,
+          uzivatelId, promo.id, promo.text,
         ]
       );
       const id = vlozeno.insertId;

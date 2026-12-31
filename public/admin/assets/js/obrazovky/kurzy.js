@@ -134,8 +134,10 @@ async function seznam(koren) {
   );
 }
 
+const vAkci = (kurz) => (kurz.cena_ted_hal !== kurz.cena_hal ? `, teď v akci ${kc(kurz.cena_ted_hal)}` : '');
+
 function radek(kurz, index, celkem) {
-  const cena = kurz.cena_na_dotaz ? 'cena na dotaz' : kc(kurz.cena_hal);
+  const cena = kurz.cena_na_dotaz ? 'cena na dotaz' : kc(kurz.cena_hal) + vAkci(kurz);
   const meta = [
     kurz.delka_text,
     kurz.uroven_text,
@@ -189,7 +191,7 @@ function radekTabulky(kurz, index, celkem) {
           ${kurz.stitek ? `<br /><span class="text-faint">${esc(kurz.stitek)}</span>` : ''}
         </button>
       </td>
-      <td class="tesne">${kurz.cena_na_dotaz ? '<span class="text-faint">na dotaz</span>' : esc(kc(kurz.cena_hal))}</td>
+      <td class="tesne">${kurz.cena_na_dotaz ? '<span class="text-faint">na dotaz</span>' : esc(kc(kurz.cena_hal) + vAkci(kurz))}</td>
       <td class="tesne text-faint">${esc([kurz.delka_text, kurz.uroven_text].filter(Boolean).join(' · '))}</td>
       <td class="tesne text-faint">${kurz.dph_procento != null ? esc(Number(kurz.dph_procento)) + ' %' : '—'}</td>
       <td class="tesne">

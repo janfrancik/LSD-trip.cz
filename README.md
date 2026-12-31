@@ -255,6 +255,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Uživatelé | `GET|POST /uzivatele`, `GET|PATCH|DELETE /uzivatele/:id`, `POST /uzivatele/:id/obnovit`, `POST /uzivatele/:id/reset-hesla` |
 | Poptávky | `GET /poptavky`, `GET|PATCH|DELETE /poptavky/:id`, `POST /poptavky/:id/odpovedet`, `POST /poptavky/:id/obnovit` |
 | Produkty (kurzy) | `GET|POST /produkty`, `GET|PATCH|DELETE /produkty/:id`, `POST /produkty/:id/obnovit`, `POST /produkty/poradi`, `PUT /produkty/:id/pozadavky`, `PUT /produkty/:id/kroky`, `GET /produkty/:id/cenik-historie` |
+| Cenové akce | `GET|POST /promo-akce`, `PATCH|DELETE /promo-akce/:id`, `POST /promo-akce/:id/ukoncit` |
 | Sazby DPH | `GET /dph-sazby`, `PATCH /dph-sazby/:id` |
 | Soubory | `GET|POST /soubory`, `PATCH|DELETE /soubory/:id`, `PUT /produkty/:id/fotky` |
 | Fotogalerie | `GET|POST /galerie`, `PUT /galerie/poradi`, `PUT /galerie/:id/fotka`, `PATCH|DELETE /galerie/:id` |
@@ -803,6 +804,23 @@ Prošlý poukaz není stav, pozná se podle `platnost_do`.
 
 Administrace: Přehled → „Prodat poukaz“, obrazovka Poukazy (`/api/admin/poukazy`, oblast
 práv `poukazy`). Ceny a zveřejnění se mění v Nabídce.
+
+## Cenové akce
+
+Spolek na určité dny zlevní vybrané položky nabídky, nebo k nim přidá něco navíc
+(tabulky `promo_akce` a `promo_akce_produkty`, služba `src/promo-akce.js`, obrazovka
+Akce, práva `produkty`). Základní cena v Nabídce se nemění a po konci akce se vrátí sama.
+
+- **O ceně rozhoduje jen `sAkci()`.** Ptá se jí web, přihláška, poukaz i administrace.
+- **Dny jsou pražské a oba včetně**, rozhoduje den nákupu. Termín s vlastní cenou akce nemění.
+- **Rozběhlá akce** má pevnou cenu i položky, mění se jen texty, dárek a konec. Dvě akce
+  na stejnou položku se ve dnech nesmějí překrývat.
+- **Nákup si pamatuje akci i její text** (`promo_akce_id`, `promo_akce_text`), takže slíbený
+  dárek je u objednávky vidět i po konci akce.
+- **Přeškrtnutá je běžná cena z Nabídky.** Když se 30 dní před akcí prodávalo levněji
+  (`cenik_historie` nebo jiná akce), web k ní napíše i tu nejnižší cenu.
+- **Cena na obrazovce se hlídá.** Formulář posílá, kolik zákazník viděl. Když akce mezitím
+  skončila, server objednávku nepřijme a řekne novou cenu.
 
 ## Doména v kódu
 

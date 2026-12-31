@@ -139,7 +139,7 @@ router.get(
           <div class="voucher-opts">
             ${nabidka.map((p) => volba({
               jmeno: 'slug', hodnota: p.slug, nazev: p.nazev, poznamka: p.perex,
-              cena: p.cena_hal, vybrano: p === vybrany, dodatek: vetaPriplatku(p),
+              cena: p.cena_hal, akce: p.akce, vybrano: p === vybrany, dodatek: vetaPriplatku(p),
             })).join('')}
           </div>
 
@@ -214,7 +214,8 @@ function telo(poukaz, { platba, pravidla, prodavajici }) {
 
   if (poukaz.stav === 'objednany') {
     return `${nadpis('Objednávka', 'Poukaz máš objednaný')}
-      <p class="lead">${escHtml(popisPoukazu(poukaz))} za ${escHtml(koruny(poukaz.cena_hal))}.</p>
+      <p class="lead">${escHtml(popisPoukazu(poukaz))} za ${escHtml(koruny(poukaz.cena_hal))}.${
+        poukaz.promo_akce_text ? ` ${escHtml(poukaz.promo_akce_text)}.` : ''}</p>
       ${blokPlatby(platba, poukaz.splatnost) || `<div class="box"><p class="prose" style="margin:0">
           Platební údaje ti pošleme osobně, ozveme se ti co nejdřív.
         </p></div>`}

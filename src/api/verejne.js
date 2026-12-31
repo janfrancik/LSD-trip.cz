@@ -178,6 +178,9 @@ const schemaUcastnik = z.object({
     .transform((v) => (v ? v : null)),
 });
 
+// Cena za osobu, kterou měl zákazník na obrazovce. Starší stránka v záložce ji nepošle.
+const schemaVidenaCena = z.number().int().nullish();
+
 const schemaPrihlaska = z.object({
   termin_id: z.coerce.number({ error: 'Vyber termín.' }).int().positive('Vyber termín.'),
   jmeno: schemaJmeno,
@@ -193,6 +196,7 @@ const schemaPrihlaska = z.object({
   varianta: z.string().trim().max(160).nullish().transform((v) => v || null),
   poukaz_kod: z.string().trim().max(20, 'Kód poukazu má 8 znaků.').nullish()
     .transform((v) => v || null),
+  videna_cena_hal: schemaVidenaCena,
   // Souhlasy jsou povinné všechny tři - bez nich přihlášku zpracovat nejde.
   souhlas_vop: z.coerce.boolean(),
   souhlas_gdpr: z.coerce.boolean(),
@@ -304,6 +308,7 @@ router.post(
         zdroj: 'web',
         varianta: vstup.varianta,
         poukazKod: vstup.poukaz_kod,
+        ocekavanaCena: vstup.videna_cena_hal,
       });
     } catch (chyba) {
       // Plný termín: místo slepé uličky nabídneme další termíny toho kurzu.
@@ -390,12 +395,14 @@ const schemaPoukaz = z.object({
   vzkaz: z.string().trim().max(300, 'Vzkaz může mít nejvýš 300 znaků.').nullish()
     .transform((v) => v || null),
   souhlas: z.literal(true, { error: 'Bez souhlasu s podmínkami to nejde.' }),
+  videna_cena_hal: schemaVidenaCena,
   web: z.string().max(200).optional(),
 });
 
 // POST /api/poukazy - objednávka dárkového poukazu
 //
-// Cenu určuje server z ceníku, z formuláře se nepřebírá.
+// Cenu určuje server z ceníku. Z formuláře přijde jen to, jakou cenu měl člověk
+// na obrazovce, aby po konci akce nezaplatil víc, než čekal.
 router.post(
   '/poukazy',
   limitPoukazu,
@@ -412,6 +419,7 @@ router.post(
       proKoho: vstup.pro_koho,
       vzkaz: vstup.vzkaz,
       souhlas: vstup.souhlas,
+      ocekavanaCena: vstup.videna_cena_hal,
       zdroj: 'web',
     });
     const poukaz = await nactiPoukaz(id);

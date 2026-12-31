@@ -90,6 +90,8 @@ export async function vycistiData(pool) {
     'sessions',
     'nastaveni',
     'poptavky',
+    'promo_akce_produkty',
+    'promo_akce',
     'cenik_historie',
     'poukaz_pohyby',
     'poukazy',
