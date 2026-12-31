@@ -127,6 +127,8 @@ a.table__row .cell__cta { color: var(--odkaz); }
 .pole-popisek + .field, .pole-popisek + .field-grid { margin-bottom: 22px; }
 .ucastnik { margin: 0 0 14px; padding: 16px; border: 1.5px solid var(--linka); border-radius: 18px; background: var(--panel-2); }
 .ucastnik__legenda { padding: 0 8px; font-weight: 600; color: var(--text-akcent); }
+.voucher-kod { margin-bottom: 24px; }
+.voucher-kod .ucastnik__napoveda { margin: 8px 0 0; }
 .ucastnik__napoveda { margin-top: 10px; font-size: 15px; color: var(--text-2); }
 .ucastnik__akce { margin-top: 12px; }
 .souhlasy { display: grid; gap: 12px; margin-top: 22px; }

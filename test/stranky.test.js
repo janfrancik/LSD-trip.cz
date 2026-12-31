@@ -186,12 +186,14 @@ test('výškoměr a dráhy příběhu nejsou na mobilu vypnuté', async () => {
   assert.doesNotMatch(css, /\.vyskomer\s*\{[^}]*display:\s*none/);
 });
 
-test('z úvodu i ze stránky tandemu se jde rovnou na termín a karty ukazují cenu z nabídky', async () => {
+test('z úvodu se jde rovnou koupit, rezervovat i na kurz, z tandemu na termín a karty ukazují cenu z nabídky', async () => {
   const klient = await prihlas();
   await klient.post('/api/admin/produkty', { typ: 'tandem', nazev: 'Levnější', cena_hal: 490000, aktivni: true });
   await klient.post('/api/admin/produkty', { typ: 'tandem', nazev: 'Dražší', cena_hal: 780000, aktivni: true });
   const { html: uvod } = await nacti('/');
-  assert.match(uvod, /href="\/tandem">Chci skočit/);
+  assert.match(uvod, /href="\/darkovy-poukaz">Kup seskok/);
+  assert.match(uvod, /href="\/tandem\?poukaz=1">Rezervuj si termín/);
+  assert.match(uvod, /href="\/kurzy">Nebo si skoč sám, naučíme tě vše/);
   assert.match(uvod, /karta__cena">od 4\s900\s/);
   const { html: tandem } = await nacti('/tandemovy-seskok');
   const nahore = tandem.indexOf('rychly-nakup');

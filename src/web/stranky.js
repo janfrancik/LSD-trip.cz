@@ -26,6 +26,7 @@ const STRANKY_V_MAPE = [
 
 // Zbytek z úvodní osmice schová na úzké obrazovce uvod.css.
 const FOTEK_NA_MOBILU = 4;
+const TERMINU_NA_UVODU = 3;
 
 async function posli(res, udaje) {
   res.type('html').send(await stranka(udaje));
@@ -38,7 +39,11 @@ function nejnizsiCena(polozky) {
 
 function cenaNaKarte(polozky) {
   const text = nejnizsiCena(polozky);
-  return text && `<p class="karta__cena">${escHtml(text)}</p>`;
+  if (!text) return '';
+  // Limity se liší podle varianty, na kartě platí ten nejmírnější.
+  const veky = polozky.map((p) => p.pozadavky.min_vek);
+  const vek = veky.length && veky.every(Boolean) ? ` · od ${Math.min(...veky)} let` : '';
+  return `<p class="karta__cena">${escHtml(text + vek)}</p>`;
 }
 
 function mrizkaFotek(fotky) {
@@ -49,6 +54,23 @@ function mrizkaFotek(fotky) {
 }
 
 // ------------------------------------------------------------------- úvod
+
+/** Nejbližší dny s volným místem. Když žádné nejsou, blok se neukáže. */
+function nejblizsiTerminy(terminy) {
+  const volne = terminy.filter((t) => !t.plno).slice(0, TERMINU_NA_UVODU);
+  if (!volne.length) return '';
+  return `<section class="obal terminy" aria-labelledby="n-terminy">
+  <h2 id="n-terminy">Nejbližší volné dny</h2>
+  <div class="terminy__dny">${volne.map((t) => `
+    <a href="/tandem?termin=${t.id}">
+      <span>${escHtml(denVTydnu(t.datum))}</span>
+      <strong>${escHtml(formatujDatum(t.datum))}</strong>
+      <span>${escHtml([casTerminu(t), t.volno === null ? 'volno' : `volno ${t.volno}`].filter(Boolean).join(' · '))}</span>
+    </a>`).join('')}
+  </div>
+  <p><a class="terminy__vic" href="/kalendar">Všechny termíny</a></p>
+</section>`;
+}
 
 /** Pruh s běžící akcí. Vede rovnou na nákup toho, co je v akci. */
 function pruhAkce(akce) {
@@ -66,8 +88,9 @@ function pruhAkce(akce) {
 }
 
 router.get('/', asyncHandler(async (req, res) => {
-  const [fotky, tandemy, kurzy, akce] = await Promise.all([
+  const [fotky, tandemy, kurzy, akce, terminy] = await Promise.all([
     nactiGalerii(), nactiVerejneKurzy('tandem'), nactiVerejneKurzy('kurz'), nactiAkceNaUvod(),
+    nactiVerejneTerminy('tandem'),
   ]);
   const galerie = fotky.length
     ? `<section class="obal galerie" aria-labelledby="n-galerie">
@@ -85,6 +108,7 @@ router.get('/', asyncHandler(async (req, res) => {
     popis: 'Tandemové seskoky z 4 000 metrů, parašutistické kurzy pro vlastní licenci a dárkové poukazy. Letiště Jihlava — Henčov.',
     obsah: await sablona('uvod', {
       akce: akce.map(pruhAkce).join('\n'), galerie, cena_tandemu: cenaNaKarte(tandemy), cena_kurzu: cenaNaKarte(kurzy),
+      terminy: nejblizsiTerminy(terminy),
     }),
   });
 }));

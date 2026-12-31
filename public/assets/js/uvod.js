@@ -117,3 +117,9 @@ window.addEventListener('resize', () => {
 window.addEventListener('scroll', naplanuj, { passive: true });
 omezitPohyb.addEventListener('change', nastavPohyb);
 nastavPohyb();
+
+// Na mobilu se tlačítka drží dole, jakmile ta úvodní odjedou z obrazovky.
+const lista = document.querySelector('.lista-nakupu');
+new IntersectionObserver(([zaznam]) => {
+  lista.hidden = zaznam.isIntersecting || zaznam.boundingClientRect.top > 0;
+}).observe(document.querySelector('.uvod .tlacitka'));

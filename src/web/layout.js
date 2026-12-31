@@ -13,7 +13,7 @@ const OBRAZEK_SDILENI = '/assets/img/nahled-sdileni.jpg';
 const MENU = [
   ['/tandemovy-seskok', 'Tandem'],
   ['/kurzy', 'Kurzy'],
-  ['/darkovy-poukaz', 'Poukazy'],
+  ['/darkovy-poukaz', 'Dárek'],
   ['/kontakt', 'Kontakt'],
 ];
 const MENU_PATICKY = [
