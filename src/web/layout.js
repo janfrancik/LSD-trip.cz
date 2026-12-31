@@ -14,11 +14,10 @@ const MENU = [
   ['/tandemovy-seskok', 'Tandem'],
   ['/kurzy', 'Kurzy'],
   ['/darkovy-poukaz', 'Dárek'],
-  ['/kontakt', 'Kontakt'],
+  ['/kalendar', 'Kalendář'],
 ];
 const MENU_PATICKY = [
-  ...MENU.slice(0, 3),
-  ['/kalendar', 'Kalendář'],
+  ...MENU,
   ['/galerie', 'Fotogalerie'],
   ['/o-nas', 'O nás'],
   ['/caste-dotazy', 'Časté dotazy'],
