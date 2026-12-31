@@ -1,9 +1,8 @@
-// Vouchery od jiných prodejců: import kódů, uplatnění a vypnutí v produkci.
+// Vouchery od jiných prodejců: import kódů, uplatnění a práva.
 // Kódy jsou tady vymyšlené, skutečné do repozitáře nepatří.
 
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import {
   pripravDatabazi, vycistiData, spustServer, vytvorKlienta, vytvorUzivatele, testovaciHeslo,
 } from './pomocnik.js';
@@ -232,24 +231,4 @@ test('instruktor vouchery nevidí a nepřihlášený také ne', async () => {
     assert.equal((await klient.patch(`${CESTA}/${id}`)).status, stav);
     assert.equal((await klient.patch(`${CESTA}/importy/1`)).status, stav);
   }
-});
-
-test('v produkci API voucherů neexistuje', () => {
-  const kod = `
-    const { vytvorApp } = await import('./src/app.js');
-    const s = vytvorApp().listen(0, '127.0.0.1', async () => {
-      const u = 'http://127.0.0.1:' + s.address().port + '/api/admin/';
-      const stavy = [];
-      for (const c of ['poukazy', 'vouchery']) stavy.push((await fetch(u + c)).status);
-      console.log('STAVY ' + stavy.join(' '));
-      process.exit(0);
-    });`;
-  const { stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', kod], {
-    encoding: 'utf8',
-    env: {
-      ...process.env, PROSTREDI: 'produkce', APP_URL: 'https://example.invalid',
-      EMAIL_REZIM: 'vypnuto', EMAIL_ODESILATEL: 'LSD <lsd@example.com>',
-    },
-  });
-  assert.match(stdout, /STAVY 401 404/, stderr);
 });

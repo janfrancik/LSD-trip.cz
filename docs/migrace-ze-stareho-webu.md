@@ -32,7 +32,7 @@ nebo výcvik), zapíše do `vynechane.csv` k ruční kontrole.
    Počty se musí shodovat s výpisem z kroku 4.
 7. Zápis: totéž s `--zapis`.
 8. Projít kontroly níže. Když některá nevyjde, vrátit se podle části Návrat zpět.
-9. Zapnout vouchery v produkci (`voucheryZapnute`, `jenNaTestu`) a přepnout doménu.
+9. Přepnout doménu.
 10. Soubory `prevod.json` a `vynechane.csv` smazat, zálohu starého webu uložit do archivu.
 
 Do produkce skript pustí jen čerstvá skutečná data a jen s `--produkce`. Na test pustí jen

@@ -76,6 +76,7 @@ router.use('/mista', mista);
 router.use('/terminy', terminy);
 router.use('/rezervace', rezervace);
 router.use('/poukazy', poukazy);
+router.use('/vouchery', vouchery);
 router.use('/zakaznici', zakaznici);
 router.use('/sablony', sablony);
 
@@ -83,10 +84,6 @@ router.use('/sablony', sablony);
 // vůbec nenamontuje - cesty tam tedy neexistují, ne že by jen vracely 403.
 if (config.akceptaceZapnuta) {
   router.use('/akceptace', akceptace);
-}
-
-if (config.voucheryZapnute) {
-  router.use('/vouchery', vouchery);
 }
 
 export default router;

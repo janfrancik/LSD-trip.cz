@@ -834,8 +834,6 @@ Vouchery, které na naše služby prodává někdo jiný, třeba Slevomat (tabul
 `voucher_prodejci`, `voucher_importy`, `voucher_pohyby`, služba `src/vouchery.js`).
 Od poukazů z webu jsou oddělené: kód vydal prodejce a cenu ani kupujícího z něj neznáme.
 
-- **V produkci jsou vypnuté** (`config.voucheryZapnute` a `jenNaTestu` v `admin.js`), dokud
-  se import zkouší na testu. Tabulky tam migrace založí, API ani obrazovka se neukážou.
 - **Import** (`src/vouchery-csv.js`): jeden kód na řádek, bez hlavičky, jak ho posílá
   Slevomat. Službu a prodejce vybírá člověk, v souboru nejsou. Soubor s víc sloupci nebo
   vadným řádkem se odmítne celý. Kódy, které už v seznamu jsou, se přeskočí.
