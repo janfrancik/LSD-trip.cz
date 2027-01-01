@@ -77,7 +77,6 @@ async function prositTermin(radek, platne) {
     cas_do: radek.cas_do,
     popis_casu: radek.popis_casu,
     misto: radek.misto_nazev,
-    kapacita: radek.kapacita_mist || null,
     volno,
     plno: volno === 0,
     cena_hal: radek.cena_na_dotaz && radek.cena_hal_prepis == null ? null : cena_hal,

@@ -127,7 +127,7 @@ test('u termínu jde ven počet volných míst, ne lidé', async () => {
 
   const t = detail.terminy[0];
   assert.equal(t.volno, 4);
-  assert.equal(t.kapacita, 6);
+  assert.equal(t.kapacita, undefined, 'celková kapacita na web nepatří');
   assert.equal(t.misto, 'Letiště Jihlava');
   assert.equal(t.obsazeno_mist, undefined, 'interní sloupce ven nepatří');
   assert.equal(t.instruktori, undefined, 'jména instruktorů na web nepatří');
