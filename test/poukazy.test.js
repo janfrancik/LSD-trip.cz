@@ -575,6 +575,19 @@ test('stránky nákupu ukazují nabídku a bez termínu nabídnou poptávku', as
   assert.ok(html.includes(kamera.slug));
 });
 
+test('detail kurzu vede nejdřív ke koupi, až potom k dotazu nebo k přihlášce', async () => {
+  const tlacitka = async () => {
+    const html = await (await fetch(`${server.url}/kurz/${kurz.slug}`)).text();
+    return [...html.match(/<aside class="panel panel--sticky">[\s\S]*?<\/aside>/)[0]
+      .matchAll(/href="([^"]+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
+  };
+  const koupe = [`/darkovy-poukaz?na=${kurz.slug}`, 'Koupit kurz'];
+  assert.deepEqual(await tlacitka(), [koupe, ['#poptavka', 'Nejdřív se zeptat']]);
+
+  await vypisTermin(kurz.id);
+  assert.deepEqual(await tlacitka(), [koupe, ['#prihlaska', 'Přihlásit se']]);
+});
+
 test('tandemy a jejich termíny jsou ve veřejné nabídce', async () => {
   await vypisTermin(tandem.id);
   assert.equal((await web.get('/api/produkty?typ=tandem')).data.celkem, 2);

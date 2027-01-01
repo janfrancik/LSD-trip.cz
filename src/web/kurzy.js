@@ -200,7 +200,12 @@ router.get(
     // pak uloží v tom znění, jaké měl člověk před očima.
     const souhlasy = volne.length ? await nactiTextySouhlasu() : null;
     const meta = [kurz.delka_text, kurz.uroven_text].filter(Boolean);
-    const jakoDarek = (await nactiNabidkuPoukazu()).some((n) => n.slug === kurz.slug);
+    const lzeKoupit = (await nactiNabidkuPoukazu()).some((n) => n.slug === kurz.slug);
+    const prihlaska = { href: '#prihlaska', text: 'Přihlásit se' };
+    const koupe = { href: `/darkovy-poukaz?na=${escHtml(kurz.slug)}`, text: 'Koupit kurz' };
+    const [hlavni, vedlejsi] = lzeKoupit
+      ? [koupe, volne.length ? prihlaska : { href: '#poptavka', text: 'Nejdřív se zeptat' }]
+      : [volne.length ? prihlaska : { href: '#poptavka', text: 'Mám zájem' }, { href: '/kurzy', text: 'Všechny kurzy' }];
 
     const obsah = `
       <section class="hero hero--sub">
@@ -309,15 +314,12 @@ router.get(
             }</div>
           </div>
           <div style="margin-top:22px">
-            <a class="btn btn--primary btn--block" href="${volne.length ? '#prihlaska' : '#poptavka'}">${
-              volne.length ? 'Přihlásit se' : 'Mám zájem'
-            }</a>
+            <a class="btn btn--primary btn--block" href="${hlavni.href}">${hlavni.text}</a>
           </div>
           <div style="margin-top:10px">
-            <a class="btn btn--outline btn--block" href="${
-              jakoDarek ? `/darkovy-poukaz?na=${escHtml(kurz.slug)}` : '/kurzy'
-            }">${jakoDarek ? 'Koupit jako dárek' : 'Všechny kurzy'}</a>
+            <a class="btn btn--outline btn--block" href="${vedlejsi.href}">${vedlejsi.text}</a>
           </div>
+          ${lzeKoupit ? '<p class="fineprint">Kurz koupíš pro sebe i jako dárek. Dostaneš poukaz a termín si vybereš později.</p>' : ''}
         </aside>
       </div>
 
