@@ -102,6 +102,15 @@ export function vyzadujePrihlaseni(req, res, next) {
   return next();
 }
 
+// Heslo zadané správcem zná i někdo jiný než majitel účtu. Dokud si ho člověk
+// nezmění, smí jen zjistit, kdo je, změnit heslo a odhlásit se.
+const CESTY_PRED_ZMENOU_HESLA = /^\/(ja|prihlaseni|odhlaseni|zmena-hesla|reset-hesla(\/[^/]+)?)\/?$/i;
+
+export function vyzadujeVlastniHeslo(req, res, next) {
+  if (!req.uzivatel?.zmenitHeslo || CESTY_PRED_ZMENOU_HESLA.test(req.path)) return next();
+  return next(chybaBezOpravneni('Nejdřív si změň heslo, které ti zadal správce. Načti stránku znovu.'));
+}
+
 export function vyzaduje(oblast, uroven = 'cist') {
   return (req, res, next) => {
     if (!req.uzivatel) return next(chybaNeprihlasen());

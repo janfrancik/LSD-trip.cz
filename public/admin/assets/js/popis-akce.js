@@ -16,6 +16,7 @@ const AKCE = {
   anonymizace: 'smazání osobních údajů zákazníka',
   zmena_hesla: 'změna hesla',
   heslo_nastaveno: 'nastavení hesla',
+  heslo_zadano: 'zadání hesla správcem',
   pozvanka_odeslana: 'odeslání pozvánky',
   reset_hesla_odeslan: 'odeslání odkazu na heslo',
   '2fa_zapnuto': 'zapnutí dvoufázového ověření',

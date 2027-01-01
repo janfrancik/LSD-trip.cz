@@ -37,6 +37,7 @@ function ja(uzivatel, csrf) {
       role: uzivatel.role,
       maTotp: Boolean(uzivatel.maTotp ?? uzivatel.totp_potvrzeno_at),
     },
+    zmenit_heslo: Boolean(uzivatel.zmenitHeslo),
     prava: pravaProKlienta(uzivatel.role),
     prostredi: config.PROSTREDI,
     // Aby administrace mohla u odpovědi na poptávku varovat PŘEDEM, že
@@ -75,7 +76,7 @@ router.post(
 
     const [rows] = await pool.query(
       `SELECT id, email, jmeno, role, heslo_hash, aktivni, zamceno_do,
-              totp_secret, totp_potvrzeno_at
+              totp_secret, totp_potvrzeno_at, zmenit_heslo
          FROM uzivatele WHERE email = ? AND smazano_at IS NULL`,
       [email]
     );
@@ -141,7 +142,9 @@ router.post(
     req.uzivatel = { id: u.id, email: u.email, jmeno: u.jmeno, role: u.role };
     await zapisAudit({ req, akce: 'prihlaseni', entita: 'uzivatel', entitaId: u.id });
 
-    res.json(ja({ ...u, maTotp: Boolean(u.totp_potvrzeno_at) }, csrf));
+    res.json(
+      ja({ ...u, maTotp: Boolean(u.totp_potvrzeno_at), zmenitHeslo: Boolean(u.zmenit_heslo) }, csrf)
+    );
   })
 );
 
@@ -175,8 +178,13 @@ router.post(
     if (!rows[0] || !(await overHeslo(rows[0].heslo_hash, stare))) {
       throw chybaSpatnyVstup('Stávající heslo nesouhlasí.', { stare: 'Heslo nesouhlasí.' });
     }
+    if (stare === nove) {
+      throw chybaSpatnyVstup('Nové heslo musí být jiné než stávající.', {
+        nove: 'Zvol jiné heslo, než je to stávající.',
+      });
+    }
 
-    await pool.query('UPDATE uzivatele SET heslo_hash = ?, upravil_id = ? WHERE id = ?', [
+    await pool.query('UPDATE uzivatele SET heslo_hash = ?, zmenit_heslo = 0, upravil_id = ? WHERE id = ?', [
       await zahashujHeslo(nove),
       req.uzivatel.id,
       req.uzivatel.id,
@@ -311,7 +319,7 @@ router.post(
       throw chybaSpatnyVstup('Odkaz už neplatí. Požádej o nový.');
     }
 
-    await pool.query('UPDATE uzivatele SET heslo_hash = ? WHERE id = ?', [
+    await pool.query('UPDATE uzivatele SET heslo_hash = ?, zmenit_heslo = 0 WHERE id = ?', [
       await zahashujHeslo(heslo),
       zaznam.uzivatel_id,
     ]);

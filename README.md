@@ -252,7 +252,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | --- | --- |
 | Přihlášení | `GET /ja`, `POST /prihlaseni`, `POST /odhlaseni`, `POST /zmena-hesla`, `POST /reset-hesla`, `GET|POST /reset-hesla/:token`, `POST /2fa/zapnout|potvrdit|vypnout` |
 | Přehled | `GET /dashboard` |
-| Uživatelé | `GET|POST /uzivatele`, `GET|PATCH|DELETE /uzivatele/:id`, `POST /uzivatele/:id/obnovit`, `POST /uzivatele/:id/reset-hesla` |
+| Uživatelé | `GET|POST /uzivatele`, `GET|PATCH|DELETE /uzivatele/:id`, `POST /uzivatele/:id/obnovit`, `POST /uzivatele/:id/reset-hesla`, `POST /uzivatele/:id/heslo` |
 | Poptávky | `GET /poptavky`, `GET|PATCH|DELETE /poptavky/:id`, `POST /poptavky/:id/odpovedet`, `POST /poptavky/:id/obnovit` |
 | Produkty (kurzy) | `GET|POST /produkty`, `GET|PATCH|DELETE /produkty/:id`, `POST /produkty/:id/obnovit`, `POST /produkty/poradi`, `PUT /produkty/:id/pozadavky`, `PUT /produkty/:id/kroky`, `GET /produkty/:id/cenik-historie` |
 | Cenové akce | `GET|POST /promo-akce`, `PATCH|DELETE /promo-akce/:id`, `POST /promo-akce/:id/ukoncit` |
@@ -291,6 +291,8 @@ Role `ucetni` je připravená, ale zatím se pro ni nezakládá účet.
 Role `tester` slouží k akceptačnímu testování na testu — víc nevidí a v produkci
 pro ni není co dělat, protože tam modul Ke schválení neexistuje.
 Hesla se nikdy neposílají e-mailem — nový člověk dostane jednorázový odkaz platný 3 dny.
+Správce může heslo zadat i ručně, při zakládání účtu i později (`uzivatele.zmenit_heslo`).
+Dokud si ho člověk nezmění, API mu dovolí jen změnu hesla a odhlášení.
 
 ## Čas: v databázi UTC, na obrazovce Praha
 

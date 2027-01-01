@@ -3,7 +3,8 @@
 // Sestavení administrátorského API. Pořadí je důležité:
 //   1) načtení session (kdo jsem),
 //   2) CSRF u všeho, co mění data,
-//   3) jednotlivé routery, které si samy kontrolují oprávnění.
+//   3) povinná změna hesla, které zadal správce,
+//   4) jednotlivé routery, které si samy kontrolují oprávnění.
 //
 // Přihlášení se NEvyžaduje globálně - /prihlaseni a /reset-hesla musí jít
 // zavolat i bez něj. Ostatní routery mají vyzaduje(...) u každé cesty.
@@ -12,6 +13,7 @@ import express from 'express';
 import config from '../../config.js';
 import { nactiSession, prodluzSession } from '../../auth/session.js';
 import { overCsrf } from '../../auth/csrf.js';
+import { vyzadujeVlastniHeslo } from '../../auth/opravneni.js';
 import { asyncHandler } from '../../chyby.js';
 import { verzeKlienta } from '../../verze.js';
 
@@ -59,6 +61,7 @@ router.use(
 );
 
 router.use(overCsrf);
+router.use(vyzadujeVlastniHeslo);
 
 router.use('/', auth);
 router.use('/dashboard', dashboard);
