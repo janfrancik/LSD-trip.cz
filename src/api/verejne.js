@@ -272,26 +272,6 @@ router.post(
       throw chybaSpatnyVstup(chybejici[0][1], Object.fromEntries(chybejici));
     }
 
-    // Dvojí odeslání: táž adresa na týž termín do deseti minut. Kdyby se
-    // uložilo podruhé, zabralo by to druhé místo na termínu a provoz by
-    // volal kvůli přihlášce, která vznikla dvojklikem. Vrací se původní
-    // přihláška i s jejím číslem a odkazem, takže se na webu nic nepozná.
-    const [[duplicitni]] = await pool.query(
-      `SELECT r.id FROM rezervace r
-         JOIN zakaznici z ON z.id = r.zakaznik_id
-        WHERE z.email = ? AND r.termin_id = ?
-          AND r.stav <> 'storno'
-          AND r.created_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE)
-        ORDER BY r.id DESC LIMIT 1`,
-      [vstup.email, vstup.termin_id]
-    );
-
-    if (duplicitni) {
-      const puvodni = await nactiPrihlasku(duplicitni.id);
-      console.log(`[prihlasky] zadrženo dvojí odeslání (shoda s ${puvodni.kod})`);
-      return res.status(201).json(await odpovedNaPrihlasku(puvodni));
-    }
-
     let vysledek;
     try {
       vysledek = await zapisPrihlasku({
@@ -320,6 +300,12 @@ router.post(
     }
 
     const prihlaska = await nactiPrihlasku(vysledek.id);
+
+    // Dvojí odeslání: vrací se původní přihláška a další e-maily neodejdou.
+    if (!vysledek.nova) {
+      console.log(`[prihlasky] zadrženo dvojí odeslání (shoda s ${prihlaska.kod})`);
+      return res.status(201).json(await odpovedNaPrihlasku(prihlaska));
+    }
 
     // E-maily nesmí shodit přihlášku: ta je v databázi a provoz ji uvidí
     // i tehdy, když se odeslání nepovede.

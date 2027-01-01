@@ -762,6 +762,10 @@ Hlídá to test, který pustí **dvacet souběžných přihlášek na pět míst
 pět úspěšných. Čekací listina se nevede: plný termín přihlášku odmítne a nabídne
 další termíny téhož kurzu.
 
+**Dvojí odeslání** se pozná pod týmž zámkem: stejný e-mail, termín, varianta, účastníci
+i poukaz do deseti minut vrátí původní přihlášku a nic dalšího neuloží. Liší-li se
+cokoli z toho, je to nová přihláška — rodina si na jeden den vybírá varianty zvlášť.
+
 ### Souhlasy
 
 VOP, zpracování údajů a zdravotní prohlášení jsou tři zaškrtnutí, bez kterých

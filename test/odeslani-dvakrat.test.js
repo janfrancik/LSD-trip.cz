@@ -141,6 +141,56 @@ test('tentýž člověk se může přihlásit na jiný termín', async () => {
   assert.equal(rezervace.length, 2, 'jiný termín není duplicita');
 });
 
+test('souběžná stejná odeslání založí jednu přihlášku a pošlou jedno potvrzení', async () => {
+  const { terminId } = await pripravKurzSTerminem();
+  const telo = prihlaskaTelo(terminId);
+
+  const odpovedi = await Promise.all(
+    Array.from({ length: 5 }, () => klient.post('/api/prihlasky', telo))
+  );
+
+  assert.deepEqual(odpovedi.map((o) => o.status), [201, 201, 201, 201, 201]);
+  assert.equal(new Set(odpovedi.map((o) => o.data.kod)).size, 1, 'všichni dostanou totéž číslo');
+  const [rezervace] = await pool.query('SELECT id FROM rezervace');
+  assert.equal(rezervace.length, 1);
+  const [potvrzeni] = await pool.query(
+    `SELECT id FROM emaily WHERE sablona_klic = 'prihlaska_prijata'`
+  );
+  assert.equal(potvrzeni.length, 1);
+});
+
+test('opakované odeslání na poslední místo vrátí původní přihlášku', async () => {
+  const { terminId } = await pripravKurzSTerminem();
+  await pool.query('UPDATE terminy SET kapacita_mist = 1 WHERE id = ?', [terminId]);
+
+  const prvni = await klient.post('/api/prihlasky', prihlaskaTelo(terminId));
+  const druha = await klient.post('/api/prihlasky', prihlaskaTelo(terminId));
+
+  assert.equal(druha.status, 201);
+  assert.equal(druha.data.kod, prvni.data.kod);
+});
+
+test('přihláška jiných lidí z téhož e-mailu na týž termín se neztratí', async () => {
+  const { terminId } = await pripravKurzSTerminem();
+  const telo = prihlaskaTelo(terminId);
+  const [prvniUcastnik] = telo.ucastnici;
+
+  const kody = [];
+  for (const ucastnici of [
+    telo.ucastnici,
+    [{ ...prvniUcastnik, jmeno: 'Někdo Jiný' }],
+    [prvniUcastnik, { ...prvniUcastnik, jmeno: 'Někdo Jiný' }],
+  ]) {
+    const odpoved = await klient.post('/api/prihlasky', { ...telo, ucastnici });
+    assert.equal(odpoved.status, 201);
+    kody.push(odpoved.data.kod);
+  }
+
+  assert.equal(new Set(kody).size, 3, 'každá přihláška má vlastní číslo');
+  const [[termin]] = await pool.query('SELECT obsazeno_mist FROM terminy WHERE id = ?', [terminId]);
+  assert.equal(termin.obsazeno_mist, 4);
+});
+
 // ------------------------------------------------ podoba upozornění provozu
 
 test('upozornění má Reply-To na zákazníka', async () => {

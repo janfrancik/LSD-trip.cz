@@ -28,7 +28,7 @@ import { prodavajiciZaznamu, souhlasKUlozeni } from './prodavajici.js';
 import { nactiSazbyPriplatku, polozkyPriplatku } from './priplatky.js';
 import { nactiPlatneAkce, sAkci, zaznamAkce, overOcekavanouCenu } from './promo-akce.js';
 import {
-  zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
+  prectiKod, zamkniPoukazKUplatneni, slevaZPoukazu, uplatniNaPrihlasku,
 } from './poukazy.js';
 
 // Stavy, které drží místo na termínu. Storno a přesun ho uvolňují.
@@ -37,6 +37,9 @@ export const STAVY_DRZICI_MISTO = ['nova', 'potvrzena', 'zaplacena', 'probehla']
 export const STAVY = [
   'nova', 'potvrzena', 'zaplacena', 'probehla', 'storno', 'presunuta', 'no_show',
 ];
+
+// Jak dlouho se stejná přihláška bere jako opakované odeslání téhož formuláře.
+const OKNO_DVOJIHO_ODESLANI_MINUT = 10;
 
 function novyToken() {
   return crypto.randomBytes(16).toString('hex');
@@ -151,6 +154,18 @@ export async function zapisPrihlasku({
     }
     if (termin.stav === 'probehlo' || termin.datum < isoDatum(new Date())) {
       throw chybaKonflikt('Tenhle termín už proběhl. Vyber prosím jiný.');
+    }
+
+    // Až pod zámkem termínu, jinak by se dvě souběžná odeslání navzájem neviděla,
+    // a před kontrolou kapacity, protože poslední místo mohlo zabrat to první.
+    if (zdroj === 'web') {
+      const puvodniId = await najdiDvojiOdeslani(spojeni, {
+        terminId, email: kontakt.email, slug: varianta || termin.slug, ucastnici, poukazKod,
+      });
+      if (puvodniId) {
+        await spojeni.commit();
+        return { id: puvodniId, nova: false, varovani: [] };
+      }
     }
 
     // Autoritativní obsazenost: součet z přihlášek, ne cache u termínu.
@@ -275,6 +290,7 @@ export async function zapisPrihlasku({
 
     return {
       id,
+      nova: true,
       kod,
       produkt_id: produkt.id,
       termin_id: terminId,
@@ -288,6 +304,50 @@ export async function zapisPrihlasku({
   } finally {
     spojeni.release();
   }
+}
+
+function otiskUcastniku(ucastnici) {
+  return JSON.stringify(
+    ucastnici
+      .map((u) => [
+        u.jmeno,
+        u.datum_narozeni ? String(u.datum_narozeni).slice(0, 10) : null,
+        u.vaha_kg == null ? null : Number(u.vaha_kg),
+      ].join('|'))
+      .sort()
+  );
+}
+
+/**
+ * Přihláška, kterou tentýž člověk před chvílí odeslal se stejným obsahem.
+ * Jiná varianta, jiní účastníci nebo jiný poukaz znamenají novou přihlášku:
+ * rodina si na jeden den vybírá různé varianty zvlášť.
+ */
+async function najdiDvojiOdeslani(spojeni, { terminId, email, slug, ucastnici, poukazKod }) {
+  const [kandidati] = await spojeni.query(
+    `SELECT r.id, v.kod AS poukaz_kod
+       FROM rezervace r
+       JOIN zakaznici z ON z.id = r.zakaznik_id
+       JOIN produkty p ON p.id = r.produkt_id
+       LEFT JOIN poukazy v ON v.rezervace_id = r.id
+      WHERE r.termin_id = ? AND z.email = ? AND p.slug = ? AND r.pocet_osob = ?
+        AND r.zdroj = 'web' AND r.stav <> 'storno' AND r.smazano_at IS NULL
+        AND r.created_at > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+      ORDER BY r.id DESC`,
+    [terminId, email, slug, ucastnici.length, OKNO_DVOJIHO_ODESLANI_MINUT]
+  );
+  if (!kandidati.length) return null;
+
+  const [zapsani] = await spojeni.query(
+    `SELECT rezervace_id, jmeno, datum_narozeni, vaha_kg
+       FROM rezervace_ucastnici WHERE rezervace_id IN (?)`,
+    [kandidati.map((k) => k.id)]
+  );
+  const otisk = otiskUcastniku(ucastnici);
+  const shoda = kandidati.find((k) =>
+    prectiKod(k.poukaz_kod) === prectiKod(poukazKod) &&
+    otiskUcastniku(zapsani.filter((u) => u.rezervace_id === k.id)) === otisk);
+  return shoda?.id ?? null;
 }
 
 /**

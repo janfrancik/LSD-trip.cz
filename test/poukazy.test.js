@@ -466,6 +466,22 @@ test('varianta tandemu sdílí termín a doplácí se jen rozdíl', async () => 
   assert.equal(t.obsazeno_mist, 1);
 });
 
+test('jiná varianta z téhož e-mailu je nová přihláška, opakovaná s poukazem ne', async () => {
+  const p = await prodej();
+  const termin = await vypisTermin(tandem.id);
+  const sPoukazem = prihlaska(termin.id, { poukaz_kod: p.kod });
+
+  const prvni = await web.post('/api/prihlasky', sPoukazem);
+  const opakovana = await web.post('/api/prihlasky', sPoukazem);
+  const jinaVarianta = await web.post('/api/prihlasky', prihlaska(termin.id, { varianta: kamera.slug }));
+  const bezPoukazu = await web.post('/api/prihlasky', prihlaska(termin.id));
+
+  assert.deepEqual([prvni, opakovana, jinaVarianta, bezPoukazu].map((o) => o.status), [201, 201, 201, 201]);
+  assert.equal(opakovana.data.kod, prvni.data.kod);
+  assert.equal(new Set([prvni, jinaVarianta, bezPoukazu].map((o) => o.data.kod)).size, 3);
+  assert.equal((await pohyby(p.id)).filter((h) => h.typ === 'uplatneni').length, 1);
+});
+
 test('variantu nejde použít u kurzu ani vymyslet', async () => {
   const naKurz = await vypisTermin(kurz.id);
   const naTandem = await vypisTermin(tandem.id);
