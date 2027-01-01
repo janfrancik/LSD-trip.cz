@@ -12,6 +12,7 @@
 //   vyber  jedna z moznosti
 //   seznam opakovaná skupina polí
 //
+// `spolecne: true` znamená, že prázdné pole ukáže text společný všem kurzům.
 // `udaje: true` dovoluje v textu údaje z Nabídky, třeba {nejnižší věk}.
 
 const RADEK = 120;
@@ -22,6 +23,33 @@ const nadpis = (dalsi = {}) => ({ typ: 'radek', popisek: 'Nadpis', max: RADEK, .
 const text = (dalsi = {}) => ({ typ: 'text', popisek: 'Text', max: TEXT, udaje: true, ...dalsi });
 const odrazka = { typ: 'radek', popisek: 'Text', max: 500, povinne: true, udaje: true };
 const tlacitko = (popisek, dalsi = {}) => ({ typ: 'radek', popisek, max: 40, povinne: true, ...dalsi });
+
+/** Texty stejné u všech kurzů. Kurz si kterýkoli z nich může přepsat. */
+const TEXTY_KURZU = {
+  pozadavky: { nadpis: nadpis({ povinne: true }) },
+  terminy: {
+    nadpis: nadpis({ povinne: true }),
+    text: text({ popisek: 'Text pod termíny', max: ODSTAVEC }),
+    bez_nadpis: nadpis({ popisek: 'Nadpis, když žádný termín není', povinne: true }),
+    bez_text: text({ popisek: 'Text, když žádný termín není', max: ODSTAVEC, povinne: true }),
+  },
+  fotky: { nadpis: nadpis({ povinne: true }) },
+  prihlaseni: {
+    nadpis: nadpis({ popisek: 'Nadpis rámečku s cenou', povinne: true }),
+    tlacitko_koupit: tlacitko('Tlačítko na nákup', { napoveda: 'Ukáže se u kurzu, který se prodává i jako poukaz.' }),
+    text_koupit: text({ popisek: 'Vysvětlení pod tlačítkem na nákup', max: 300 }),
+    tlacitko_prihlaska: tlacitko('Tlačítko na přihlášku', { napoveda: 'Ukáže se, když je vypsaný volný termín.' }),
+    tlacitko_zajem: tlacitko('Tlačítko bez volného termínu'),
+    tlacitko_dotaz: tlacitko('Druhé tlačítko, když kurz jde koupit, ale nemá volný termín'),
+    dotaz_nadpis: nadpis({ popisek: 'Nadpis dotazu pod přihláškou', povinne: true }),
+    dotaz_nadpis_bez: nadpis({ popisek: 'Nadpis dotazu, když není volný termín', povinne: true }),
+    dotaz_text: text({ popisek: 'Text nad dotazem', max: ODSTAVEC }),
+  },
+};
+
+const vlastniZneni = (pole) => Object.fromEntries(
+  Object.entries(pole).map(([jmeno, p]) => [jmeno, { ...p, povinne: false, spolecne: true }])
+);
 
 export const SEKCE = {
   uvod: {
@@ -210,7 +238,7 @@ export const SEKCE = {
     jednou: true,
     automaticka: true,
     pole: {
-      nadpis: nadpis({ povinne: true }),
+      ...vlastniZneni(TEXTY_KURZU.pozadavky),
       polozky: {
         typ: 'seznam', popisek: 'Odrážky', jedna: 'Odrážka', pridat: 'Přidat odrážku', max: 30,
         pole: { text: odrazka },
@@ -223,14 +251,11 @@ export const SEKCE = {
     jednou: true,
     automaticka: true,
     pole: {
-      nadpis: nadpis({ povinne: true }),
-      text: text({ popisek: 'Text pod termíny', max: ODSTAVEC }),
+      ...vlastniZneni(TEXTY_KURZU.terminy),
       pocet: {
-        typ: 'vyber', popisek: 'Kolik jich ukázat', vychozi: '8',
+        typ: 'vyber', popisek: 'Kolik termínů ukázat', vychozi: '8',
         moznosti: { 3: 'Tři', 5: 'Pět', 8: 'Osm', 20: 'Dvacet' },
       },
-      bez_nadpis: nadpis({ popisek: 'Nadpis, když žádný termín není', povinne: true }),
-      bez_text: text({ popisek: 'Text, když žádný termín není', max: ODSTAVEC, povinne: true }),
     },
   },
   kurz_fotky: {
@@ -238,7 +263,7 @@ export const SEKCE = {
     popis: 'Fotky z karty kurzu v Nabídce. Ukážou se, když má kurz aspoň dvě.',
     jednou: true,
     automaticka: true,
-    pole: { nadpis: nadpis({ povinne: true }) },
+    pole: vlastniZneni(TEXTY_KURZU.fotky),
   },
   kurz_prihlaseni: {
     nazev: 'Cena, přihláška a dotaz',
@@ -247,20 +272,15 @@ export const SEKCE = {
     na_konci: true,
     jednou: true,
     automaticka: true,
-    pole: {
-      nadpis: nadpis({ popisek: 'Nadpis rámečku s cenou', povinne: true }),
-      tlacitko_koupit: tlacitko('Tlačítko na nákup', { napoveda: 'Ukáže se u kurzu, který se prodává i jako poukaz.' }),
-      text_koupit: text({ popisek: 'Vysvětlení pod tlačítkem na nákup', max: 300 }),
-      tlacitko_prihlaska: tlacitko('Tlačítko na přihlášku', { napoveda: 'Ukáže se, když je vypsaný volný termín.' }),
-      tlacitko_zajem: tlacitko('Tlačítko bez volného termínu'),
-      tlacitko_dotaz: tlacitko('Druhé tlačítko, když kurz jde koupit, ale nemá volný termín'),
-      dotaz_nadpis: nadpis({ popisek: 'Nadpis dotazu pod přihláškou', povinne: true }),
-      dotaz_nadpis_bez: nadpis({ popisek: 'Nadpis dotazu, když není volný termín', povinne: true }),
-      dotaz_text: text({ popisek: 'Text nad dotazem', max: ODSTAVEC }),
-    },
+    pole: vlastniZneni(TEXTY_KURZU.prihlaseni),
   },
 
-  // Texty stránky, jejíž rozvržení je pevné (formulář rezervace).
+  spolecne_pozadavky: { nazev: 'Co potřebuješ', pole: TEXTY_KURZU.pozadavky },
+  spolecne_terminy: { nazev: 'Termíny kurzu', pole: TEXTY_KURZU.terminy },
+  spolecne_fotky: { nazev: 'Fotky z Nabídky', pole: TEXTY_KURZU.fotky },
+  spolecne_prihlaseni: { nazev: 'Cena, přihláška a dotaz', pole: TEXTY_KURZU.prihlaseni },
+
+  // Texty stránek, jejichž rozvržení je pevné (formuláře rezervace a poukazu).
   rezervace_uvod: {
     nazev: 'Nadpis a úvod',
     pole: {
@@ -285,6 +305,29 @@ export const SEKCE = {
     nazev: 'Text pod formulářem',
     pole: { text: text({ max: ODSTAVEC }) },
   },
+  poukaz_uvod: {
+    nazev: 'Nadpis a úvod',
+    pole: {
+      nadpis: nadpis({ povinne: true }),
+      text: text({ popisek: 'Úvodní text', max: 2000, udaje: false }),
+    },
+  },
+  poukaz_bez_nabidky: {
+    nazev: 'Když se poukazy neprodávají',
+    popis: 'Ukáže se místo formuláře, když v Nabídce není nic, co jde koupit jako poukaz.',
+    pole: {
+      text: text({ max: ODSTAVEC, udaje: false, povinne: true }),
+      tlacitko: tlacitko('Nápis na tlačítku do kontaktů'),
+    },
+  },
+};
+
+/** Která sekce se společnými texty patří ke které sekci kurzu. */
+export const SPOLECNE_SEKCE = {
+  kurz_pozadavky: 'spolecne_pozadavky',
+  kurz_terminy: 'spolecne_terminy',
+  kurz_fotky: 'spolecne_fotky',
+  kurz_prihlaseni: 'spolecne_prihlaseni',
 };
 
 export const MAX_SEKCI = 40;
@@ -303,10 +346,13 @@ export const POLE_STRANKY = {
 
 const VOLNE_SEKCE = ['text', 'text_fotka', 'kroky', 'seznam', 'fotky', 'otazky', 'upozorneni', 'vyzva'];
 
+export const SPOLECNE_TEXTY = 'kurzy-spolecne';
+
 /**
  * Upravitelné stránky. `pevna` znamená, že se mění jen texty: sekce se
  * nepřidávají, neskrývají ani nepřesouvají. `limity` říká, čí limity se
- * vkládají do textu jako údaje z Nabídky.
+ * vkládají do textu jako údaje z Nabídky. Bez `adresy` nemá stránka vlastní
+ * místo na webu.
  */
 export const STRANKY = {
   tandem: {
@@ -333,6 +379,23 @@ export const STRANKY = {
     limity: 'kurzy',
     sekce: ['kurzy_uvod', ...VOLNE_SEKCE, 'kurzy_karty'],
     nahledy: { '': 'Běžně', 'bez-kurzu': 'Bez zveřejněných kurzů' },
+  },
+  poukaz: {
+    nazev: 'Dárkový poukaz',
+    adresa: '/darkovy-poukaz',
+    popis: 'Texty kolem objednávky poukazu.',
+    pevna: true,
+    sekce: ['poukaz_uvod', 'poukaz_bez_nabidky'],
+    nahledy: { '': 'Běžně', 'bez-nabidky': 'Když se poukazy neprodávají' },
+  },
+  [SPOLECNE_TEXTY]: {
+    nazev: 'Společné texty kurzů',
+    popis: 'Nadpisy, tlačítka a texty formulářů, které se opakují na stránce každého kurzu.',
+    limity: 'kazdy-kurz',
+    pevna: true,
+    sekce: Object.values(SPOLECNE_SEKCE),
+    nahledy: { '': 'Jak je teď', 'bez-terminu': 'Bez termínů' },
+    pole_stranky: {},
   },
 };
 

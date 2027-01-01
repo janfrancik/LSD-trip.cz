@@ -126,96 +126,99 @@ function nahledPoukazu(nazev, proKoho, { zivy = false } = {}) {
     </div>`;
 }
 
-// GET /darkovy-poukaz?na=slug
-router.get(
-  '/darkovy-poukaz',
-  asyncHandler(async (req, res) => {
-    const [nabidka, uvod, platnost, souhlasy, sazby, prodavajici, prevodem] = await Promise.all([
-      nactiNabidkuPoukazu(),
-      hodnota('web.poukaz_uvod'),
-      hodnota('poukazy.platnost_mesicu'),
-      nactiTextySouhlasu(),
-      nactiSazbyPriplatku(),
-      vetaOProdavajicim(PRODAVAJICI_WEBU),
-      lzePlatitPrevodem(PRODAVAJICI_WEBU),
-    ]);
-    const podleSlugu = (slug) => slug && nabidka.find((p) => p.slug === slug);
-    const na = String(req.query.na ?? '');
-    const vybrany = podleSlugu(na) || podleSlugu(na && await dnesniSlug(na)) || nabidka[0];
-    const vetaPriplatku = (p) => (p.typ === 'tandem' ? vetaOPriplatku(sazby) : '');
+/** Stránka s objednávkou poukazu. Texty se mění v administraci, náhled konceptu jde stejnou cestou. */
+export async function strankaPoukazu(obsah, { na = '', bezNabidky = false } = {}) {
+  const [nabidka, platnost, souhlasy, sazby, prodavajici, prevodem] = await Promise.all([
+    bezNabidky ? [] : nactiNabidkuPoukazu(),
+    hodnota('poukazy.platnost_mesicu'),
+    nactiTextySouhlasu(),
+    nactiSazbyPriplatku(),
+    vetaOProdavajicim(PRODAVAJICI_WEBU),
+    lzePlatitPrevodem(PRODAVAJICI_WEBU),
+  ]);
+  const podleSlugu = (slug) => slug && nabidka.find((p) => p.slug === slug);
+  const texty = (typ) => obsah.sekce.find((s) => s.typ === typ).data;
+  const uvod = texty('poukaz_uvod');
+  const bez = texty('poukaz_bez_nabidky');
+  const vybrany = podleSlugu(na) || podleSlugu(na && await dnesniSlug(na)) || nabidka[0];
+  const vetaPriplatku = (p) => (p.typ === 'tandem' ? vetaOPriplatku(sazby) : '');
 
-    const formular = vybrany && `
-      <form class="split split--tight" data-poukaz novalidate>
-        <div>
-          <h2 class="pole-popisek">1. Vyber zážitek</h2>
-          <div class="voucher-opts">
-            ${nabidka.map((p) => volba({
-              jmeno: 'slug', hodnota: p.slug, nazev: p.nazev, poznamka: p.perex,
-              cena: p.cena_hal, akce: p.akce, vybrano: p === vybrany, dodatek: vetaPriplatku(p),
-            })).join('')}
-          </div>
-
-          <h2 class="pole-popisek">2. Pro koho to je</h2>
-          <div class="field-stack">
-            <label>
-              <span class="pole-popisek">Kolik lidí poletí</span>
-              <select class="field" name="pocet_osob">
-                ${Array.from({ length: MAX_OSOB }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}
-              </select>
-            </label>
-            <input class="field" type="text" name="pro_koho" maxlength="120" autocomplete="off"
-                   placeholder="Jméno na poukazu (nepovinné)" aria-label="Jméno na poukazu" />
-            <textarea class="field" name="vzkaz" maxlength="300" style="min-height:80px"
-                      placeholder="Vzkaz pro obdarovaného (nepovinné)" aria-label="Vzkaz pro obdarovaného"></textarea>
-          </div>
+  const formular = vybrany && `
+    <form class="split split--tight" data-poukaz novalidate>
+      <div>
+        <h2 class="pole-popisek">1. Vyber zážitek</h2>
+        <div class="voucher-opts">
+          ${nabidka.map((p) => volba({
+            jmeno: 'slug', hodnota: p.slug, nazev: p.nazev, poznamka: p.perex,
+            cena: p.cena_hal, akce: p.akce, vybrano: p === vybrany, dodatek: vetaPriplatku(p),
+          })).join('')}
         </div>
 
-        <aside class="panel">
-          ${nahledPoukazu(vybrany.nazev, '', { zivy: true })}
-          <h2 class="pole-popisek" style="margin-top:24px">3. Kontakt na tebe</h2>
-          <div class="field-stack">
-            <input class="field" type="text" name="jmeno" autocomplete="name"
-                   placeholder="Jméno a příjmení" aria-label="Tvoje jméno a příjmení" required />
-            <input class="field" type="email" name="email" autocomplete="email"
-                   placeholder="E-mail" aria-label="Tvůj e-mail" required />
-            <input class="field" type="tel" name="telefon" autocomplete="tel"
-                   placeholder="Telefon (nepovinné)" aria-label="Tvůj telefon" />
-          </div>
-          <div class="souhlasy">
-            ${souhlas('poukaz', souhlasy.poukaz, souhlasy.vopOdkaz)}
-          </div>
-          <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <div class="sumline" style="margin-top:22px">
-            <span data-souhrn-popis></span>
-            <span class="sumline__total" data-souhrn-cena>${escHtml(koruny(vybrany.cena_hal))}</span>
-          </div>
-          <div style="margin-top:18px">
-            <button class="btn btn--primary btn--block" type="submit" data-odeslat>Objednat poukaz</button>
-          </div>
-          <p class="poptavka__stav" data-stav role="alert"></p>
-          <p class="fineprint"><span data-souhrn-dodatek>${escHtml(vetaPriplatku(vybrany))}</span>
-            ${escHtml(prodavajici)} ${prevodem
-              ? 'Zaplatíš v dalším kroku převodem.'
-              : 'Teď nic neplatíš, platební údaje ti pošleme.'} Poukaz platí ${escHtml(platnost)} měsíců od zaplacení.</p>
-        </aside>
-      </form>`;
+        <h2 class="pole-popisek">2. Pro koho to je</h2>
+        <div class="field-stack">
+          <label>
+            <span class="pole-popisek">Kolik lidí poletí</span>
+            <select class="field" name="pocet_osob">
+              ${Array.from({ length: MAX_OSOB }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}
+            </select>
+          </label>
+          <input class="field" type="text" name="pro_koho" maxlength="120" autocomplete="off"
+                 placeholder="Jméno na poukazu (nepovinné)" aria-label="Jméno na poukazu" />
+          <textarea class="field" name="vzkaz" maxlength="300" style="min-height:80px"
+                    placeholder="Vzkaz pro obdarovaného (nepovinné)" aria-label="Vzkaz pro obdarovaného"></textarea>
+        </div>
+      </div>
 
-    res.type('html').send(
-      await stranka({
-        stranka: 'poukaz',
-        cesta: '/darkovy-poukaz',
-        titulek: 'Kup seskok pro sebe nebo jako dárek — LSD',
-        popis: uvod || 'Dárkový poukaz na tandemový seskok nebo kurz.',
-        obsah: `
-          <div class="container section--first">
-            <h1 class="display" style="margin-bottom:18px">Kup seskok pro sebe nebo jako dárek</h1>
-            ${uvod ? `<p class="lead" style="margin-bottom:34px">${escHtml(uvod)}</p>` : ''}
-            ${formular ?? `<div class="box"><p class="prose" style="margin-bottom:22px">
-                Poukazy teď přes web neprodáváme. Napiš nám a domluvíme se.
-              </p><a class="btn btn--primary" href="/kontakt">Napsat nám</a></div>`}
-          </div>`,
-      })
-    );
+      <aside class="panel">
+        ${nahledPoukazu(vybrany.nazev, '', { zivy: true })}
+        <h2 class="pole-popisek" style="margin-top:24px">3. Kontakt na tebe</h2>
+        <div class="field-stack">
+          <input class="field" type="text" name="jmeno" autocomplete="name"
+                 placeholder="Jméno a příjmení" aria-label="Tvoje jméno a příjmení" required />
+          <input class="field" type="email" name="email" autocomplete="email"
+                 placeholder="E-mail" aria-label="Tvůj e-mail" required />
+          <input class="field" type="tel" name="telefon" autocomplete="tel"
+                 placeholder="Telefon (nepovinné)" aria-label="Tvůj telefon" />
+        </div>
+        <div class="souhlasy">
+          ${souhlas('poukaz', souhlasy.poukaz, souhlasy.vopOdkaz)}
+        </div>
+        <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="sumline" style="margin-top:22px">
+          <span data-souhrn-popis></span>
+          <span class="sumline__total" data-souhrn-cena>${escHtml(koruny(vybrany.cena_hal))}</span>
+        </div>
+        <div style="margin-top:18px">
+          <button class="btn btn--primary btn--block" type="submit" data-odeslat>Objednat poukaz</button>
+        </div>
+        <p class="poptavka__stav" data-stav role="alert"></p>
+        <p class="fineprint"><span data-souhrn-dodatek>${escHtml(vetaPriplatku(vybrany))}</span>
+          ${escHtml(prodavajici)} ${prevodem
+            ? 'Zaplatíš v dalším kroku převodem.'
+            : 'Teď nic neplatíš, platební údaje ti pošleme.'} Poukaz platí ${escHtml(platnost)} měsíců od zaplacení.</p>
+      </aside>
+    </form>`;
+
+  return stranka({
+    stranka: 'poukaz',
+    cesta: STRANKY.poukaz.adresa,
+    titulek: obsah.titulek,
+    popis: obsah.popis,
+    obsah: `
+        <div class="container section--first">
+          <h1 class="display" style="margin-bottom:18px">${escHtml(uvod.nadpis)}</h1>
+          ${uvod.text ? `<div style="margin-bottom:34px">${textHtml(uvod.text, 'lead')}</div>` : ''}
+          ${formular ?? `<div class="box"><div style="margin-bottom:22px">${textHtml(bez.text, 'prose')}</div>
+            <a class="btn btn--primary" href="/kontakt">${escHtml(bez.tlacitko)}</a></div>`}
+        </div>`,
+  });
+}
+
+// GET /darkovy-poukaz?na=slug
+router.get(
+  STRANKY.poukaz.adresa,
+  asyncHandler(async (req, res) => {
+    res.type('html').send(await strankaPoukazu(await nactiZverejneny('poukaz'), { na: String(req.query.na ?? '') }));
   })
 );
 

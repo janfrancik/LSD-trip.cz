@@ -114,8 +114,8 @@ async function strankaPrihlaskaNenalezena() {
 // ---------------------------------------------------------------- detail
 
 /** Stránka kurzu složená v administraci. Náhled konceptu jde stejnou cestou. */
-export async function strankaKurzu(obsah, kurz) {
-  const { html, obrazek } = await vykresliKurz(obsah, kurz);
+export async function strankaKurzu(obsah, kurz, spolecne) {
+  const { html, obrazek } = await vykresliKurz(obsah, kurz, spolecne);
   return stranka({
     stranka: 'kurz',
     cesta: `/kurz/${kurz.slug}`,

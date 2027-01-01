@@ -6,6 +6,7 @@
 import { hodnota } from '../nastaveni.js';
 import { nactiKurzProEditor } from '../kurzy.js';
 import { idKurzu } from './katalog.js';
+import { SEKCE, SPOLECNE_TEXTY } from './registr.js';
 
 const sekce = (id, typ, data) => ({ id, typ, skryta: false, data });
 
@@ -110,7 +111,52 @@ const VYCHOZI = {
       ],
     };
   },
+
+  poukaz: async () => {
+    // Úvod se dřív měnil v Nastavení, upravená věta se nesmí ztratit.
+    const uvod = await hodnota('web.poukaz_uvod');
+    return {
+      titulek: 'Kup seskok pro sebe nebo jako dárek — LSD',
+      popis: uvod || 'Dárkový poukaz na tandemový seskok nebo kurz.',
+      sekce: [
+        sekce('uvod', 'poukaz_uvod', { nadpis: 'Kup seskok pro sebe nebo jako dárek', text: uvod }),
+        sekce('bez-nabidky', 'poukaz_bez_nabidky', {
+          text: 'Poukazy teď přes web neprodáváme. Napiš nám a domluvíme se.',
+          tlacitko: 'Napsat nám',
+        }),
+      ],
+    };
+  },
+
+  [SPOLECNE_TEXTY]: async () => ({
+    sekce: [
+      sekce('pozadavky', 'spolecne_pozadavky', { nadpis: 'Co potřebuješ' }),
+      sekce('terminy', 'spolecne_terminy', {
+        nadpis: 'Nejbližší termíny',
+        text: 'Po odeslání přihlášky ti místo hned podržíme.',
+        bez_nadpis: 'Termíny',
+        bez_text: 'Termín zatím vypsaný není. Napiš nám a domluvíme ho podle tebe.',
+      }),
+      sekce('fotky', 'spolecne_fotky', { nadpis: 'Fotky z kurzu' }),
+      sekce('prihlaseni', 'spolecne_prihlaseni', {
+        nadpis: 'Cena a přihlášení',
+        tlacitko_koupit: 'Koupit kurz',
+        text_koupit: 'Kurz koupíš pro sebe i jako dárek. Dostaneš poukaz a termín si vybereš později.',
+        tlacitko_prihlaska: 'Přihlásit se',
+        tlacitko_zajem: 'Mám zájem',
+        tlacitko_dotaz: 'Nejdřív se zeptat',
+        dotaz_nadpis: 'Nebo se jen zeptej',
+        dotaz_nadpis_bez: 'Mám zájem o kurz',
+        dotaz_text: 'Poptávka je nezávazná. Ozveme se ti s volnými místy, potvrzením termínu i cenou.',
+      }),
+    ],
+  }),
 };
+
+/** Prázdné pole na stránce kurzu znamená text ze Společných textů. */
+const prazdneTexty = (typ) => Object.fromEntries(
+  Object.entries(SEKCE[typ].pole).filter(([, pole]) => pole.spolecne).map(([jmeno]) => [jmeno, ''])
+);
 
 /** Texty, které se dřív psaly na kartu kurzu v Nabídce. */
 function vychoziKurz(kurz) {
@@ -128,27 +174,11 @@ function vychoziKurz(kurz) {
         kroky: kurz.kroky.map((k) => ({ nadpis: k.nadpis, text: k.text ?? '' })),
       }),
       sekce('pozadavky', 'kurz_pozadavky', {
-        nadpis: 'Co potřebuješ', polozky: kurz.checklist.map((text) => ({ text })),
+        ...prazdneTexty('kurz_pozadavky'), polozky: kurz.checklist.map((text) => ({ text })),
       }),
-      sekce('terminy', 'kurz_terminy', {
-        nadpis: 'Nejbližší termíny',
-        text: 'Po odeslání přihlášky ti místo hned podržíme.',
-        pocet: '8',
-        bez_nadpis: 'Termíny',
-        bez_text: 'Termín zatím vypsaný není. Napiš nám a domluvíme ho podle tebe.',
-      }),
-      sekce('fotky', 'kurz_fotky', { nadpis: 'Fotky z kurzu' }),
-      sekce('prihlaseni', 'kurz_prihlaseni', {
-        nadpis: 'Cena a přihlášení',
-        tlacitko_koupit: 'Koupit kurz',
-        text_koupit: 'Kurz koupíš pro sebe i jako dárek. Dostaneš poukaz a termín si vybereš později.',
-        tlacitko_prihlaska: 'Přihlásit se',
-        tlacitko_zajem: 'Mám zájem',
-        tlacitko_dotaz: 'Nejdřív se zeptat',
-        dotaz_nadpis: 'Nebo se jen zeptej',
-        dotaz_nadpis_bez: 'Mám zájem o kurz',
-        dotaz_text: 'Poptávka je nezávazná. Ozveme se ti s volnými místy, potvrzením termínu i cenou.',
-      }),
+      sekce('terminy', 'kurz_terminy', { ...prazdneTexty('kurz_terminy'), pocet: '8' }),
+      sekce('fotky', 'kurz_fotky', prazdneTexty('kurz_fotky')),
+      sekce('prihlaseni', 'kurz_prihlaseni', prazdneTexty('kurz_prihlaseni')),
     ].filter(Boolean),
   };
 }

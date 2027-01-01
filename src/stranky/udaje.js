@@ -40,8 +40,11 @@ const PRODUKTY_STRANKY = {
 
 /** Údaje, které se dají na stránce vložit do textu, i s dnešní hodnotou. */
 export async function nabidkaUdaju(stranka) {
+  if (!stranka.limity) return [];
   const tandem = stranka.limity === 'tandem';
-  const hodnoty = await nactiUdaje(await PRODUKTY_STRANKY[stranka.limity](stranka), { tandem });
+  const hodnoty = stranka.limity === 'kazdy-kurz'
+    ? Object.fromEntries(Object.keys(UDAJE).map((jmeno) => [jmeno, 'podle kurzu']))
+    : await nactiUdaje(await PRODUKTY_STRANKY[stranka.limity](stranka), { tandem });
   return Object.entries(UDAJE)
     .filter(([, u]) => tandem || !u.jenTandem)
     .map(([jmeno, u]) => ({ jmeno, popisek: u.popisek, hodnota: hodnoty[jmeno] }));

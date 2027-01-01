@@ -18,7 +18,7 @@ export const SKUPINY = [
   { klic: 'tandem', nazev: 'Příplatky k tandemu', popis: 'Příplatek podle hmotnosti. Platí pro všechny varianty tandemu a dárkový poukaz ho nekryje.' },
   { klic: 'poukazy', nazev: 'Dárkové poukazy', popis: 'Platnost a texty poukazů.' },
   { klic: 'emaily', nazev: 'E-maily', popis: 'Kdy se rozesílají připomínky a jaké jsou výchozí texty.' },
-  { klic: 'web', nazev: 'Texty na webu', popis: 'Nadpisy a úvodní odstavce stránek, které nejsou obsahem kurzu.' },
+  { klic: 'web', nazev: 'Texty na webu', popis: 'Kontakt a bublina s dotazem. Texty jednotlivých stránek se mění v sekci Stránky.' },
   {
     klic: 'souhlasy', nazev: 'Souhlasy v přihlášce',
     popis: 'Texty, které člověk zaškrtává při přihlášení. Ukládají se k přihlášce v tom znění, jaké tam bylo v ten den.',
@@ -209,6 +209,7 @@ export const REGISTR = {
   },
 
   'web.poukaz_uvod': {
+    presunuto: true,
     skupina: 'web', typ: 'textarea', popisek: 'Úvodní odstavec stránky Dárkový poukaz',
     vychozi:
       'Vyber zážitek, napiš, pro koho je, a objednej. Po zaplacení ti pošleme odkaz ' +
