@@ -32,7 +32,7 @@
 .skokan { position: absolute; width: 78px; left: 585px; top: 141px; animation: houpani 5s ease-in-out infinite; }
 @keyframes houpani { 50% { transform: translateY(-9px); } }
 .draha--uvod { width: 1449px; height: 790px; left: 50%; margin-left: -724.5px; top: 0; }
-.uvod__text { padding-top: 247px; }
+.uvod__text { display: grid; justify-content: start; justify-items: center; padding-top: 247px; text-align: center; }
 .uvod h1 { font-size: 65px; letter-spacing: .005em; }
 .uvod p { font-size: 28.5px; margin: 8px 0 26px; line-height: 1.3; }
 
@@ -65,10 +65,10 @@
 .karta--rub { display: flex; flex-direction: column; align-items: center; justify-content: space-between; transform: rotateY(-180deg); visibility: hidden; }
 .karta--rub h2 { font-size: 30px; margin-top: 10px; }
 .karta--rub .tl { margin-top: 10px; }
-.cesta { list-style: none; display: grid; gap: 12px; text-align: left; font: 500 21px/1.2 Fredoka, 'Trebuchet MS', sans-serif; }
+.cesta { list-style: none; display: grid; gap: 10px; text-align: left; font: 500 21px/1.2 Fredoka, 'Trebuchet MS', sans-serif; }
 .cesta li { position: relative; display: flex; align-items: center; gap: 16px; }
-.cesta li:not(:last-child)::after { content: ''; position: absolute; left: 24px; top: 100%; height: 12px; border-left: 2.8px dashed var(--draha); }
-.cesta svg { width: 50px; height: 50px; padding: 10px; background: var(--plocha); border: 2.5px solid var(--akcent); border-radius: 50%; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cesta li:not(:last-child)::after { content: ''; position: absolute; left: 21px; top: 100%; height: 10px; border-left: 2.8px dashed var(--draha); }
+.cesta svg { flex: none; width: 44px; height: 44px; padding: 8px; background: var(--plocha); border: 2.5px solid var(--akcent); border-radius: 50%; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .otocna__tlacitko { display: none; }
 @media (hover: none) {
   .otocna__tlacitko {
@@ -199,7 +199,7 @@
   .draha--start { display: block; width: 104px; left: max(34px, 50% - 330px); bottom: -42px; }
 
   .uvod { --obraz: min(392vw, 2100px); height: auto; padding-bottom: 0; }
-  .uvod__text { padding-top: 226px; padding-bottom: calc(var(--obraz) * .295 - 14px); text-align: center; }
+  .uvod__text { display: block; padding-top: 226px; padding-bottom: calc(var(--obraz) * .295 - 14px); }
   .tlacitka { justify-content: center; }
   .uvod__nebe { background: radial-gradient(circle 260px at 12% 90px, #fffdf0 0 12%, rgb(255 246 214 / .85) 34%, rgb(255 246 214 / 0) 100%), linear-gradient(#cdeafb, #86c7f1 calc(100% - var(--obraz) * .27)); }
   /* Dvojice je v 64,5 % šířky obrazu a má být uprostřed stránky. */
