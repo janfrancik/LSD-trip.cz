@@ -194,7 +194,7 @@ test('z úvodu se jde rovnou koupit, rezervovat i na kurz, z tandemu na termín 
   assert.match(uvod, /href="\/darkovy-poukaz">Kup seskok/);
   assert.match(uvod, /href="\/tandem\?poukaz=1">Rezervuj si termín/);
   assert.deepEqual([...uvod.match(/class="cesta"[\s\S]*?<\/ol>/)[0].matchAll(/<\/svg>([^<]+)/g)].map((m) => m[1]),
-    ['Příprava', 'Lékařská prohlídka', 'Výcvik', 'Let', 'První seskok']);
+    ['Kup si kurz', 'Prohlídka u leteckého lékaře', 'Rezervace termínu', 'Trénink', 'Seskok', 'Přistání']);
   assert.match(uvod, /href="\/kurzy">Nebo si skoč sám, naučíme tě vše/);
   assert.match(uvod, /karta__cena">od 4\s900\s/);
   const { html: tandem } = await nacti('/tandemovy-seskok');
