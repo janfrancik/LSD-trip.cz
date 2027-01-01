@@ -164,6 +164,24 @@ a.table__row .cell__cta { color: var(--odkaz); }
 .done__title { font: 600 clamp(29px, 4.4vw, 42px)/1.1 Fredoka, sans-serif; margin-bottom: 12px; }
 .done__text { max-width: 54ch; margin: 0 auto 28px; color: var(--text-2); }
 
+/* ------------------------------ sekce stránek složených v administraci */
+
+.blok { margin-bottom: 34px; }
+.blok > :last-child { margin-bottom: 0; }
+.blok__pod { margin-top: 16px; }
+.odrazky { margin: 0 0 22px; padding-left: 22px; max-width: 72ch; color: var(--text-2); }
+.odrazky li + li { margin-top: 6px; }
+.step__text + .step__text, .step__text + .odrazky, .odrazky + .step__text { margin-top: 8px; }
+.step .odrazky { margin-bottom: 0; font-size: 16px; }
+.odrazky + .subhead { margin-top: 34px; }
+.text-fotka { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.text-fotka > div > :last-child { margin-bottom: 0; }
+.text-fotka img { width: 100%; height: auto; border-radius: 24px; background: var(--panel-2); }
+.text-fotka--vlevo img { order: -1; }
+.upozorneni { border-color: var(--akcent); background: var(--karta); }
+.faq .odrazky { padding: 0 22px 20px 44px; margin: 0; }
+.blok--fotky .galerie__fotky { grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 0; padding: 8px; }
+
 /* ------------------------------------------------------- platba a poukaz */
 
 .summary__row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1.5px solid var(--linka); }
@@ -235,6 +253,9 @@ main .contact__value a { color: var(--text); text-decoration-color: var(--akcent
 }
 
 @media (max-width: 760px) {
+  .text-fotka { grid-template-columns: 1fr; gap: 18px; }
+  .text-fotka--vlevo img { order: 0; }
+  .blok--fotky .galerie__fotky { grid-template-columns: 1fr 1fr; gap: 16px; }
   .container, .container--narrow { width: calc(100% - 36px); }
   .section--first { padding-top: 32px; }
   .hero { min-height: 330px; }

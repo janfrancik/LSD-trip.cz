@@ -14,6 +14,7 @@ import * as zmenaHesla from './obrazovky/zmena-hesla.js';
 import * as dashboard from './obrazovky/dashboard.js';
 import * as poptavky from './obrazovky/poptavky.js';
 import * as kurzy from './obrazovky/kurzy.js';
+import * as stranky from './obrazovky/stranky.js';
 import * as galerie from './obrazovky/galerie.js';
 import * as terminy from './obrazovky/terminy.js';
 import * as prihlasky from './obrazovky/prihlasky.js';
@@ -42,6 +43,7 @@ const OBRAZOVKY = [
   { cesta: 'terminy', nazev: 'Termíny', ikona: 'terminy', oblast: 'terminy', modul: terminy, vMenu: true },
   { cesta: 'kurzy', nazev: 'Nabídka', ikona: 'nabidka', oblast: 'produkty', modul: kurzy, vMenu: true },
   { cesta: 'akce', nazev: 'Akce', ikona: 'akce', oblast: 'produkty', modul: akce, vMenu: true },
+  { cesta: 'stranky', nazev: 'Stránky', ikona: 'stranky', oblast: 'obsah', modul: stranky, vMenu: true },
   { cesta: 'galerie', nazev: 'Fotogalerie', ikona: 'galerie', oblast: 'galerie', modul: galerie, vMenu: true },
   { cesta: 'emaily', nazev: 'E-maily', ikona: 'emaily', oblast: 'emaily_log', modul: emaily, vMenu: true },
   { cesta: 'uzivatele', nazev: 'Uživatelé', ikona: 'uzivatele', oblast: 'uzivatele', modul: uzivatele, vMenu: true },

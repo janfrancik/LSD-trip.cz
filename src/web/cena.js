@@ -14,6 +14,12 @@ export function cenaHtml(polozka, naDotaz = 'na dotaz') {
     escHtml(koruny(polozka.cena_hal))}`;
 }
 
+/** „od 4 900 Kč“, nebo prázdný text, když cenu nemá nic. */
+export function nejnizsiCena(polozky) {
+  const ceny = polozky.filter((p) => !p.cena_na_dotaz && p.cena_hal != null).map((p) => p.cena_hal);
+  return ceny.length ? `od ${koruny(Math.min(...ceny))}` : '';
+}
+
 /** Jen když se v posledních 30 dnech prodávalo levněji, než kolik je přeškrtnuté. */
 export function vetaNejnizsi(akce) {
   return akce.nejnizsi_hal

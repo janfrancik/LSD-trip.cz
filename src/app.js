@@ -16,6 +16,7 @@ import { zajistiCsrfToken } from './auth/csrf.js';
 import verejneApi from './api/verejne.js';
 import adminApi from './api/admin/index.js';
 import mediaApi from './api/media.js';
+import webNahled from './web/nahled.js';
 import webKurzy from './web/kurzy.js';
 import webNakup from './web/nakup.js';
 import webStranky, { strankaNenalezena } from './web/stranky.js';
@@ -85,6 +86,9 @@ export function vytvorApp() {
   // Administrace je samostatná aplikace na /admin. Routuje se na cestě, takže
   // každá podcesta musí vrátit její shell - a CSRF cookie s ním, aby první
   // požadavek z prohlížeče už měl s čím pracovat.
+  // Náhled rozdělané stránky musí být před shellem, který chytá celé /admin.
+  app.use('/admin/nahled', webNahled);
+
   // no-cache neznamená "necachovat", ale "před použitím se zeptej serveru".
   // Bez toho může prohlížeč po nasazení chvíli používat staré moduly a míchat
   // starý kód s novými daty.

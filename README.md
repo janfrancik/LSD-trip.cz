@@ -18,7 +18,8 @@ a termíny (`/admin/terminy`): místa, kapacita, stav, hromadné zakládání, k
 zrušení s důvodem a instruktoři; přihlášky z webu včetně kapacity, souhlasů, e-mailů,
 soupisky na letiště a exportů.
 Veřejný web vykresluje celý server. Kurzy, tandemy, termíny, poukazy a fotogalerie
-jdou z databáze; texty stránek Tandem, O nás a Časté dotazy jsou zatím v šablonách.
+jdou z databáze, stránku Tandem si skládá správce v administraci; texty stránek O nás
+a Časté dotazy jsou zatím v šablonách.
 
 ## Struktura
 
@@ -38,6 +39,7 @@ src/bezpecnost.js            hlavičky, CSP, robots.txt
 src/cas.js                   formátování data a času (Europe/Prague) — server i administrace
 src/nastaveni.js             registr nastavení (popisy v kódu, hodnoty v databázi)
 src/galerie.js               fotogalerie webu: pořadí, výměna, odebrání
+src/stranky/                 stránky skládané v administraci: sekce, kontrola, verze
 src/soubory.js               nahrané fotky: typ z obsahu, zmenšení pro web, úklid
 src/terminy.js               dny v rozsahu pro hromadné zadání, posun proběhlých termínů
 src/kurzy.js                 kurzy pro veřejnou část (API i stránky ze serveru)
@@ -224,6 +226,7 @@ středník uvnitř těla (trigger, procedura), oddělte příkazy řádkem `-- >
 | `010_soubory_kod.sql` | náhodný kód souboru do veřejné adresy fotky |
 | `011_mista_a_terminy.sql` | místa, termíny kurzů, série a instruktoři |
 | `012_zakaznici_a_prihlasky.sql` | zákazníci, přihlášky, účastníci, položky, šablony e-mailů |
+| `030_stranky.sql` | stránky skládané v administraci: koncept, verze a použité fotky |
 
 ## API
 
@@ -259,6 +262,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Sazby DPH | `GET /dph-sazby`, `PATCH /dph-sazby/:id` |
 | Soubory | `GET|POST /soubory`, `PATCH|DELETE /soubory/:id`, `PUT /produkty/:id/fotky` |
 | Fotogalerie | `GET|POST /galerie`, `PUT /galerie/poradi`, `PUT /galerie/:id/fotka`, `PATCH|DELETE /galerie/:id` |
+| Stránky | `GET /stranky`, `GET /stranky/:klic`, `PUT /stranky/:klic/koncept`, `POST /stranky/:klic/koncept/zahodit`, `POST /stranky/:klic/zverejnit`, `GET /stranky/:klic/verze`, `POST /stranky/:klic/verze/:cislo/obnovit` |
 | Místa | `GET|POST /mista`, `PATCH|DELETE /mista/:id`, `POST /mista/:id/obnovit` |
 | Přihlášky | `GET|POST /rezervace`, `GET|PATCH|DELETE /rezervace/:id`, `POST /rezervace/:id/stav`, `POST /rezervace/:id/storno`, `POST /rezervace/:id/obnovit`, `PUT /rezervace/:id/ucastnici`, `GET /rezervace/export.csv` |
 | Poukazy | `GET|POST /poukazy`, `GET /poukazy/nabidka`, `GET /poukazy/:id`, `POST /poukazy/:id/zaplaceno|poslat|uplatnit|vratit|prodlouzit|storno` |
@@ -282,7 +286,8 @@ Chyby vracejí `{ chyba: "česky", detaily: { pole: "zpráva" } }`.
 | poptávky, zákazníci | ✓ | ✓ | – | čtení | – |
 | termíny, rezervace | ✓ | ✓ | soupiska | čtení | – |
 | platby, doklady | ✓ | čtení | – | ✓ | – |
-| obsah, galerie | ✓ | ✓ | – | – | – |
+| galerie | ✓ | ✓ | – | – | – |
+| stránky webu (obsah) | ✓ | – | – | – | – |
 | uživatelé, audit, nastavení | ✓ | – | – | – | – |
 | e-maily (schránka / log) | ✓ | čtení | – | – | – |
 | ke schválení (jen na testu) | ✓ | ✓ | – | – | ✓ |
@@ -528,7 +533,7 @@ doplňuje je `src/web/layout.js`.
 | Adresa | Obsah |
 | --- | --- |
 | `/` | Úvod: „Kup seskok“ (nákup poukazu), „Rezervuj si termín“ (držitel voucheru), „Skoč si sám“ (kurzy), tři nejbližší volné dny, prvních 8 fotek z galerie |
-| `/tandemovy-seskok` | Průběh tandemu a ceny variant z databáze |
+| `/tandemovy-seskok` | Stránka Tandem složená v administraci, ceny variant z databáze |
 | `/tandem?termin=&varianta=&poukaz=1` | Rezervace tandemu; bez vypsaného termínu nabídne poptávku. S `poukaz=1` se na kód voucheru ptá jako první |
 | `/kurzy`, `/kurz/:slug` | Kurzy z databáze, detail s termíny a přihláškou |
 | `/kalendar?volne=1` | Vypsané tandemové termíny, volitelně jen volné |
@@ -541,12 +546,32 @@ doplňuje je `src/web/layout.js`.
 Dřívější adresy za křížkem (`/#/kontakt`) přesměruje `public/assets/js/stare-odkazy.js`.
 Neznámá adresa vrací stránku se stavem 404.
 
+### Stránky z administrace
+
+Tandem a texty rezervace tandemu mění správce v sekci **Stránky** (`src/stranky/`).
+Stránka je seznam sekcí; typy sekcí a jejich pole popisuje `src/stranky/registr.js`
+a podle něj se kreslí formulář v administraci i kontroluje vstup. HTML z nich skládá
+`src/web/sekce.js`, takže vzhled zůstává v kódu.
+
+- **Koncept a verze.** Úpravy se samy ukládají do konceptu, na web jdou až zveřejněním.
+  Každé zveřejnění je nová verze (`stranky_verze`), starší se vrací přes koncept.
+  Výchozí podoba je v `src/stranky/vychozi.js` a v historii je jako „Původní podoba“.
+- **Souběh.** Každý zápis nese `revize`. Když stránku mezitím uložil někdo jiný, vrátí se 409.
+- **Náhled** je na `/admin/nahled/:klic` jen pro přihlášeného správce a kreslí ho tentýž
+  kód jako web. Jako jediná stránka smí do rámu, a to jen do administrace.
+- **Text** umí tučné písmo (`**takhle**`), odkazy (`[nápis](/kontakt)`) a odrážky (`- `).
+  HTML se nepouští.
+- **Údaje z Nabídky** se do textu vkládají značkou, například `{nejnižší věk}`. Věta
+  s údajem, který v Nabídce chybí, se na webu vynechá.
+- **Fotka**, která je na webu nebo v konceptu, nejde smazat. Když smazaná fotka byla jen
+  ve starší verzi, vrátí se ta verze bez ní.
+
 ### Fotogalerie
 
 Spravuje se v administraci v sekci **Fotogalerie**: přidání i několika fotek najednou,
 popis, pořadí, výměna a odebrání. Změna je na webu hned. Osm výchozích fotek je
 v `public/assets/img/galerie/` (sloupec `vestavena`), další jsou nahrané soubory.
-Odebraný soubor přestane být dostupný, pokud ho nepoužívá některý kurz.
+Odebraný soubor přestane být dostupný, pokud ho nepoužívá některý kurz nebo stránka.
 
 Zvětšené fotky (`web.js`) jsou pod sebou přes celou obrazovku a posouvají se svisle prstem,
 kolečkem, šipkami na klávesnici nebo tlačítky; posun se zastaví vždy na jedné fotce.

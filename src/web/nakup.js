@@ -18,7 +18,11 @@ import {
 import {
   nactiNabidkuPoukazu, nactiPoukazProKupujiciho, platbaPoukazu, popisPoukazu, formatujKod, jeProsly, MAX_OSOB,
 } from '../poukazy.js';
+import { STRANKY } from '../stranky/registr.js';
+import { nactiZverejneny } from '../stranky/uloziste.js';
+import { nactiUdaje, doplnUdaje } from '../stranky/udaje.js';
 import { stranka, escHtml, odstavce } from './layout.js';
+import { textHtml } from './text.js';
 import {
   nactiTextySouhlasu, formularPrihlasky, souhlas, volba, blokPlatby,
 } from './formular.js';
@@ -27,14 +31,10 @@ const router = express.Router();
 
 // ------------------------------------------------------------------ tandem
 
-function poptavkaTandemu(maVoucher) {
+function poptavkaTandemu(texty, maVoucher) {
   return `<section class="box" id="poptavka">
-      <h2 class="subhead" style="margin-bottom:10px">Termíny právě chystáme</h2>
-      <p class="prose" style="margin-bottom:24px">
-        Nech nám kontakt a ozveme se, jakmile budou vypsané.${maVoucher
-          ? ' Do zprávy napiš i kód svého voucheru.'
-          : ' Nebo rovnou <a href="/darkovy-poukaz">kup poukaz</a> a termín si vybereš později.'}
-      </p>
+      <h2 class="subhead" style="margin-bottom:10px">${escHtml(texty.nadpis)}</h2>
+      <div style="margin-bottom:24px">${textHtml(maVoucher ? texty.text_voucher : texty.text, 'prose')}</div>
       <form class="poptavka" data-poptavka data-predmet="Tandemový seskok" novalidate>
         <div class="field-grid">
           <input class="field" type="text" name="jmeno" autocomplete="name"
@@ -48,59 +48,64 @@ function poptavkaTandemu(maVoucher) {
                   placeholder="${maVoucher ? 'Kód voucheru a kdy by se ti to hodilo' : 'Kdy by se ti to hodilo a kolik vás bude?'}" aria-label="Zpráva"></textarea>
         <input class="past" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <div style="margin-top:18px">
-          <button class="btn btn--primary" type="submit" data-odeslat>Dejte mi vědět</button>
+          <button class="btn btn--primary" type="submit" data-odeslat>${escHtml(texty.tlacitko)}</button>
         </div>
         <p class="poptavka__stav" data-stav role="status"></p>
       </form>
     </section>`;
 }
 
-// GET /tandem?termin=ID&varianta=slug&poukaz=1
-// S poukaz=1 přichází z úvodu člověk, který už zaplaceno má: kód zadává jako první.
-router.get(
-  '/tandem',
-  asyncHandler(async (req, res) => {
-    const [varianty, terminy, uvod] = await Promise.all([
-      nactiVerejneKurzy('tandem'),
-      nactiVerejneTerminy('tandem'),
-      hodnota('web.tandem_uvod'),
-    ]);
-    const volne = terminy.filter((t) => !t.plno);
-    const maVoucher = req.query.poukaz === '1';
-    const lzeRezervovat = varianty.length > 0 && volne.length > 0;
-    const produkt = lzeRezervovat ? await nactiVerejnyKurz(volne[0].kurz_slug, 'tandem') : null;
+/**
+ * Stránka rezervace. Rozvržení je pevné, texty se mění v administraci
+ * (sekce Stránky); náhled konceptu jde stejnou cestou.
+ */
+export async function strankaRezervace(obsah, { maVoucher = false, bezTerminu = false, terminId = null, varianta = null } = {}) {
+  const [varianty, terminy] = await Promise.all([nactiVerejneKurzy('tandem'), nactiVerejneTerminy('tandem')]);
+  const udaje = await nactiUdaje(varianty);
+  const texty = (typ) => Object.fromEntries(
+    Object.entries(obsah.sekce.find((s) => s.typ === typ).data).map(([pole, text]) => [pole, doplnUdaje(text, udaje)])
+  );
+  const uvod = texty('rezervace_uvod');
+  const volne = terminy.filter((t) => !t.plno);
+  const lzeRezervovat = !bezTerminu && varianty.length > 0 && volne.length > 0;
+  const produkt = lzeRezervovat ? await nactiVerejnyKurz(volne[0].kurz_slug, 'tandem') : null;
 
-    const obsah = `
+  return stranka({
+    stranka: 'tandem',
+    cesta: STRANKY['tandem-rezervace'].adresa,
+    titulek: obsah.titulek,
+    popis: obsah.popis,
+    obsah: `
       <div class="container container--narrow section--first">
         <p class="eyebrow">Tandemový seskok</p>
-        <h1 class="display" style="margin-bottom:18px">${maVoucher ? 'Rezervuj si termín' : 'Vyber si termín'}</h1>
-        ${lzeRezervovat && uvod ? `<p class="lead" style="margin-bottom:30px">${escHtml(uvod)}</p>` : ''}
+        <h1 class="display" style="margin-bottom:18px">${escHtml(maVoucher ? uvod.nadpis_voucher : uvod.nadpis)}</h1>
+        ${lzeRezervovat && uvod.text ? `<div style="margin-bottom:30px">${textHtml(uvod.text, 'lead')}</div>` : ''}
         ${produkt
           ? formularPrihlasky(produkt, volne, await nactiTextySouhlasu({ tandem: true }), {
               priplatky: await nactiSazbyPriplatku(),
               varianty,
               prodavajici: await vetaOProdavajicim(PRODAVAJICI_WEBU),
-              terminId: Number(req.query.termin) || null,
-              varianta: varianty.find((v) => v.slug === req.query.varianta)?.slug ?? null,
+              terminId,
+              varianta: varianty.find((v) => v.slug === varianta)?.slug ?? null,
               nadpis: 'Rezervace tandemu',
               maVoucher,
             })
-          : poptavkaTandemu(maVoucher)}
-        <p class="prose" style="margin-top:26px">
-          Nevíš, co čekat? <a href="/tandemovy-seskok">Jak tandem probíhá</a>.
-          Chceš ho věnovat? <a href="/darkovy-poukaz">Kup dárkový poukaz</a>.
-        </p>
-      </div>`;
+          : poptavkaTandemu(texty('rezervace_bez_terminu'), maVoucher)}
+        <div style="margin-top:26px">${textHtml(texty('rezervace_dole').text, 'prose')}</div>
+      </div>`,
+  });
+}
 
-    res.type('html').send(
-      await stranka({
-        stranka: 'tandem',
-        cesta: '/tandem',
-        titulek: 'Rezervace tandemového seskoku — LSD',
-        popis: uvod || 'Rezervace tandemového seskoku.',
-        obsah,
-      })
-    );
+// GET /tandem?termin=ID&varianta=slug&poukaz=1
+// S poukaz=1 přichází z úvodu člověk, který už zaplaceno má: kód zadává jako první.
+router.get(
+  STRANKY['tandem-rezervace'].adresa,
+  asyncHandler(async (req, res) => {
+    res.type('html').send(await strankaRezervace(await nactiZverejneny('tandem-rezervace'), {
+      maVoucher: req.query.poukaz === '1',
+      terminId: Number(req.query.termin) || null,
+      varianta: req.query.varianta,
+    }));
   })
 );
 

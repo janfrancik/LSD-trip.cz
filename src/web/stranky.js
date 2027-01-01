@@ -1,7 +1,8 @@
 // src/web/stranky.js
 //
 // Úvodní stránka a informační stránky webu: tandem, kalendář, fotogalerie,
-// o nás, časté dotazy a kontakt. Texty jsou v sablony/, data z databáze.
+// o nás, časté dotazy a kontakt. Tandem se skládá v administraci, ostatní texty
+// jsou v sablony/, data z databáze.
 
 import express from 'express';
 import { asyncHandler } from '../chyby.js';
@@ -12,10 +13,14 @@ import { nactiGalerii, FOTEK_NA_UVODU } from '../galerie.js';
 import { nactiVerejneKurzy, nactiVerejneTerminy } from '../kurzy.js';
 import { nactiAkceNaUvod } from '../promo-akce.js';
 import { nactiNastaveni, lhutaOdpovedi } from '../nastaveni.js';
+import { STRANKY } from '../stranky/registr.js';
+import { nactiZverejneny } from '../stranky/uloziste.js';
 import { casTerminu, denVTydnu } from './formular.js';
 import { stranka, escHtml, formularDotazu, odkazTelefonu } from './layout.js';
 import { sablona } from './sablony.js';
-import { cenaHtml, poznamkaAkce, vetaNejnizsi } from './cena.js';
+import { cenaHtml, nejnizsiCena, vetaNejnizsi } from './cena.js';
+import { mrizkaFotek } from './fotky.js';
+import { vykresliSekce } from './sekce.js';
 
 const router = express.Router();
 
@@ -32,11 +37,6 @@ async function posli(res, udaje) {
   res.type('html').send(await stranka(udaje));
 }
 
-function nejnizsiCena(polozky) {
-  const ceny = polozky.filter((p) => !p.cena_na_dotaz && p.cena_hal != null).map((p) => p.cena_hal);
-  return ceny.length ? `od ${koruny(Math.min(...ceny))}` : '';
-}
-
 function cenaNaKarte(polozky) {
   const text = nejnizsiCena(polozky);
   if (!text) return '';
@@ -44,13 +44,6 @@ function cenaNaKarte(polozky) {
   const veky = polozky.map((p) => p.pozadavky.min_vek);
   const vek = veky.length && veky.every(Boolean) ? ` · od ${Math.min(...veky)} let` : '';
   return `<p class="karta__cena">${escHtml(text + vek)}</p>`;
-}
-
-function mrizkaFotek(fotky) {
-  return `<div class="galerie__fotky">${fotky.map((f, i) => `
-    <a href="${escHtml(f.url)}"><img loading="lazy" src="${escHtml(f.nahled)}" width="520" height="520" alt="${
-      escHtml(f.popis || `Fotografie ${i + 1}`)}" /></a>`).join('')}
-  </div>`;
 }
 
 // ------------------------------------------------------------------- úvod
@@ -117,21 +110,21 @@ router.get('/index.html', (req, res) => res.redirect(301, '/'));
 
 // ---------------------------------------------------------------- tandem
 
-router.get('/tandemovy-seskok', asyncHandler(async (req, res) => {
-  const tandemy = await nactiVerejneKurzy('tandem');
-  const varianty = tandemy.map((t) => `<div class="variant">
-      <div class="variant__row"><span class="variant__title">${escHtml(t.nazev)}</span><span class="variant__price">${cenaHtml(t)}</span></div>
-      ${t.perex ? `<div class="variant__note">${escHtml(t.perex)}</div>` : ''}
-      ${poznamkaAkce(t.akce)}
-    </div>`).join('');
-  await posli(res, {
+/** Stránka složená v administraci. Náhled konceptu jde stejnou cestou. */
+export async function strankaTandemu(obsah) {
+  const { html, obrazek } = await vykresliSekce(obsah);
+  return stranka({
     stranka: 'tandem-info',
-    cesta: '/tandemovy-seskok',
-    titulek: 'Tandemový seskok — LSD',
-    popis: 'Jak probíhá tandemový seskok z 4 000 metrů, kdo může skákat a kolik stojí. Letiště Jihlava — Henčov.',
-    obrazek: config.url('/assets/img/tandem-v-oblacich.webp'),
-    obsah: await sablona('tandem', { varianty, cena_od: escHtml(nejnizsiCena(tandemy)) }),
+    cesta: STRANKY.tandem.adresa,
+    titulek: obsah.titulek,
+    popis: obsah.popis,
+    obrazek: obrazek && config.url(obrazek),
+    obsah: html,
   });
+}
+
+router.get(STRANKY.tandem.adresa, asyncHandler(async (req, res) => {
+  res.type('html').send(await strankaTandemu(await nactiZverejneny('tandem')));
 }));
 
 // -------------------------------------------------------------- kalendář
