@@ -675,7 +675,10 @@ z odpovědi nemá jít poznat, co je skryté. Totéž platí pro `/api/produkty/
 Nadpis a úvodní text stránky `/kurzy` jsou v **nastavení** (skupina „Texty na webu"),
 ne v kódu. Texty kurzů, fotky a termíny spravuje administrace.
 
-Tlačítko „Mám zájem" končí **poptávkou** (`POST /api/poptavky`) s kurzem a vybraným
+Hlavní tlačítko v detailu kurzu je „Koupit kurz" a vede na `/darkovy-poukaz?na=slug`.
+Když kurz v nabídce poukazů není, zůstává na jeho místě přihláška nebo „Mám zájem".
+
+Formulář „Mám zájem o kurz" končí **poptávkou** (`POST /api/poptavky`) s kurzem a vybraným
 termínem v textu zprávy — stejnou cestou jako dotaz z bubliny. Přihlášky se vlastními
 sloupci přijdou v E5.
 
