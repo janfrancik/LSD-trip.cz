@@ -110,6 +110,7 @@ export async function vycistiData(pool) {
     'produkt_fotky',
     'produkt_kroky',
     'produkt_pozadavky',
+    'produkty_adresy',
     'produkty',
     'stranky_fotky',
     'stranky_verze',

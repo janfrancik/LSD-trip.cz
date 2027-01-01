@@ -196,6 +196,7 @@ export const REGISTR = {
     skupina: 'web', typ: 'text', popisek: 'Nadpis stránky Kurzy', vychozi: 'Kurzy a výcvik',
     max: 120, povinne: true,
     napoveda: 'Velký nadpis nad výpisem kurzů na adrese /kurzy.',
+    presunuto: true,
   },
   'web.kurzy_uvod': {
     skupina: 'web', typ: 'textarea', popisek: 'Úvodní odstavec stránky Kurzy',
@@ -204,6 +205,7 @@ export const REGISTR = {
       'Úřadu pro civilní letectví (V-PARA 1 a V-PARA 2) — u nás rozšířenou o praxi, ' +
       'kterou předpis nevyžaduje.',
     napoveda: 'Text pod nadpisem. Ukazuje se i jako popis stránky ve vyhledávačích.',
+    presunuto: true,
   },
 
   'web.poukaz_uvod': {

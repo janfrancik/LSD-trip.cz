@@ -6,18 +6,13 @@ import pool from '../db.js';
 import { datumCas } from '../cas.js';
 import { chybaKonflikt, chybaNenalezeno, chybaSpatnyVstup } from '../chyby.js';
 import { zajistiNahled } from '../soubory.js';
-import { STRANKY } from './registr.js';
+import { najdiStranku, overStranku } from './katalog.js';
 import { vychoziObsah } from './vychozi.js';
 import { zkontrolujObsah, fotkyObsahu, bezSmazanychFotek } from './kontrola.js';
 
 // Původní podoba z kódu nemá řádek v databázi, v historii má číslo 0.
 export const PUVODNI_VERZE = 0;
 const KONCEPT = 0;
-
-export function overKlic(klic) {
-  if (!Object.hasOwn(STRANKY, klic)) throw chybaNenalezeno('Tuhle stránku upravovat nejde.');
-  return klic;
-}
 
 const SQL_STRANKA = `
   SELECT s.*, v.cislo AS verze_cislo, v.obsah AS verze_obsah, v.created_at AS zverejneno_at,
@@ -33,10 +28,10 @@ async function nactiRadek(klic, spojeni = pool) {
   return radek ?? null;
 }
 
-/** To, co má být na webu. */
-export async function nactiZverejneny(klic) {
+/** To, co má být na webu. `kurz` ušetří další načítání, když ho volající už má. */
+export async function nactiZverejneny(klic, kurz) {
   const radek = await nactiRadek(klic);
-  return radek?.verze_obsah ? JSON.parse(radek.verze_obsah) : vychoziObsah(klic);
+  return radek?.verze_obsah ? JSON.parse(radek.verze_obsah) : vychoziObsah(klic, kurz);
 }
 
 /** Koncept, a když žádný není, to, co je na webu. */
@@ -129,7 +124,7 @@ async function smazKoncept(spojeni, strankaId) {
 }
 
 export async function ulozKoncept({ klic, revize, obsah: vstup, uzivatelId }) {
-  const obsah = zkontrolujObsah(klic, vstup);
+  const obsah = zkontrolujObsah(await overStranku(klic), vstup);
   await upravStranku({ klic, revize }, (spojeni, radek) => zapisKoncept(spojeni, radek.id, obsah, uzivatelId));
   for (const id of fotkyObsahu(obsah).keys()) await zajistiNahled(id);
 }
@@ -140,9 +135,10 @@ export async function zahodKoncept({ klic, revize }) {
 
 /** Koncept se stane novou verzí a je hned na webu. Vrací číslo verze. */
 export async function zverejniKoncept({ klic, revize, uzivatelId }) {
+  const stranka = await overStranku(klic);
   return upravStranku({ klic, revize }, async (spojeni, radek) => {
     if (!radek.koncept) throw chybaKonflikt('Není co zveřejnit, na webu je všechno aktuální.');
-    const obsah = zkontrolujObsah(klic, JSON.parse(radek.koncept), { prisne: true });
+    const obsah = zkontrolujObsah(stranka, JSON.parse(radek.koncept), { prisne: true });
 
     const [[{ posledni }]] = await spojeni.query(
       'SELECT COALESCE(MAX(cislo), ?) AS posledni FROM stranky_verze WHERE stranka_id = ?', [PUVODNI_VERZE, radek.id]
@@ -197,7 +193,7 @@ export async function obnovVerzi({ klic, cislo, revize, uzivatelId }) {
   const [existujici] = ids.length
     ? await pool.query('SELECT id FROM soubory WHERE id IN (?) AND smazano_at IS NULL', [ids])
     : [[]];
-  const obsah = zkontrolujObsah(klic, bezSmazanychFotek(verze, new Set(existujici.map((f) => f.id))));
+  const obsah = zkontrolujObsah(await overStranku(klic), bezSmazanychFotek(verze, new Set(existujici.map((f) => f.id))));
   await upravStranku({ klic, revize }, (spojeni, radek) => zapisKoncept(spojeni, radek.id, obsah, uzivatelId));
 }
 
@@ -210,5 +206,5 @@ export async function strankySFotkou(spojeni, souborId) {
       WHERE f.soubor_id = ? AND (f.verze_id = ? OR f.verze_id = s.zverejnena_verze_id)`,
     [souborId, KONCEPT]
   );
-  return rows.map((r) => STRANKY[r.klic]?.nazev ?? r.klic);
+  return Promise.all(rows.map(async (r) => (await najdiStranku(r.klic))?.nazev ?? 'smazaný kurz'));
 }

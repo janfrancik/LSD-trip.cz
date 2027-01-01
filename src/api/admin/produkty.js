@@ -17,6 +17,7 @@ import { nactiPlatneAkce, sAkci } from '../../promo-akce.js';
 import { zapisAudit } from '../../audit.js';
 import { prosit as prositSoubor } from './soubory.js';
 import { PRODAVAJICI_WEBU } from '../../prodavajici.js';
+import { naSlug, jeObsazeny, zapisStarouAdresu } from '../../adresy-kurzu.js';
 
 const router = express.Router();
 
@@ -89,29 +90,13 @@ function zkontrolujSouvislosti(data) {
   }
 }
 
-// Slug se odvozuje z názvu, ale dá se přepsat. Diakritika pryč, mezery na
-// pomlčky - adresa kurzu na webu musí jít přečíst i z papíru.
-export function naSlug(text) {
-  return String(text)
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 160);
-}
-
 // Kdyby slug už existoval, přidá se pořadové číslo. Padat kvůli tomu, že
 // majitelka založí druhý "zakladni-kurz", by bylo zbytečné.
 async function volnySlug(zaklad, krometoho = null) {
   const cisty = naSlug(zaklad) || 'produkt';
   for (let pokus = 0; pokus < 50; pokus++) {
     const kandidat = pokus === 0 ? cisty : `${cisty}-${pokus + 1}`;
-    const [rows] = await pool.query(
-      'SELECT id FROM produkty WHERE slug = ? AND (? IS NULL OR id <> ?)',
-      [kandidat, krometoho, krometoho]
-    );
-    if (!rows.length) return kandidat;
+    if (!(await jeObsazeny(kandidat, krometoho))) return kandidat;
   }
   return `${cisty}-${Date.now()}`;
 }
@@ -322,17 +307,29 @@ router.patch(
     if (zmeny.cena_na_dotaz === 1) zmeny.cena_hal = null;
 
     if (vstup.slug !== undefined && vstup.slug !== pred.slug) {
-      zmeny.slug = await volnySlug(vstup.slug || vstup.nazev || pred.nazev, id);
+      const slug = await volnySlug(vstup.slug || vstup.nazev || pred.nazev, id);
+      if (slug !== pred.slug) zmeny.slug = slug;
     }
 
     if (!Object.keys(zmeny).length) return res.json(pred);
 
     zmeny.upravil_id = req.uzivatel.id;
     const sloupce = Object.keys(zmeny);
-    await pool.query(
-      `UPDATE produkty SET ${sloupce.map((s) => `${s} = ?`).join(', ')} WHERE id = ?`,
-      [...sloupce.map((s) => zmeny[s]), id]
-    );
+    const spojeni = await pool.getConnection();
+    try {
+      await spojeni.beginTransaction();
+      if (zmeny.slug) await zapisStarouAdresu(spojeni, { id, stara: pred.slug, nova: zmeny.slug });
+      await spojeni.query(
+        `UPDATE produkty SET ${sloupce.map((s) => `${s} = ?`).join(', ')} WHERE id = ?`,
+        [...sloupce.map((s) => zmeny[s]), id]
+      );
+      await spojeni.commit();
+    } catch (chyba) {
+      await spojeni.rollback();
+      throw chyba;
+    } finally {
+      spojeni.release();
+    }
 
     if ('cena_hal' in zmeny && Number(zmeny.cena_hal) !== Number(pred.cena_hal)) {
       await zapisCenu({

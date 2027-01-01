@@ -164,12 +164,26 @@ export async function nactiVerejneKurzy(typ = 'kurz') {
  * nebo není zveřejněný - volající z toho udělá 404, ne prázdnou stránku.
  */
 export async function nactiVerejnyKurz(slug, typ = 'kurz') {
+  return (await nactiVerejnyKurzSId(slug, typ))?.kurz ?? null;
+}
+
+/** Totéž i s id, které do veřejné odpovědi nepatří. */
+export async function nactiVerejnyKurzSId(slug, typ = 'kurz') {
+  return nactiDetail('p.slug = ? AND p.typ = ? AND p.aktivni = 1', [slug, typ]);
+}
+
+/** Kurz pro editor stránek, i když zatím není zveřejněný. */
+export async function nactiKurzProEditor(id) {
+  return (await nactiDetail("p.id = ? AND p.typ = 'kurz'", [id]))?.kurz ?? null;
+}
+
+async function nactiDetail(podminka, hodnoty) {
   const [rows] = await pool.query(
     `SELECT ${SLOUPCE_KURZU}, p.popis, p.co_je_v_cene, p.seo_title, p.seo_description
        FROM produkty p
-      WHERE p.slug = ? AND p.typ = ? AND p.aktivni = 1 AND p.smazano_at IS NULL
+      WHERE ${podminka} AND p.smazano_at IS NULL
       LIMIT 1`,
-    [slug, typ]
+    hodnoty
   );
   const kurz = rows[0];
   if (!kurz) return null;
@@ -194,16 +208,19 @@ export async function nactiVerejnyKurz(slug, typ = 'kurz') {
   const terminy = (await terminyProKurzy([kurz.id], platne)).get(kurz.slug) ?? [];
 
   return {
-    ...(await prositKurz(kurz, platne)),
-    popis: kurz.popis,
-    co_je_v_cene: kurz.co_je_v_cene,
-    seo_title: kurz.seo_title,
-    seo_description: kurz.seo_description,
-    checklist: pozadavky.map((p) => p.text),
-    kroky: kroky.map((k) => ({ cislo: k.cislo, nadpis: k.nadpis, text: k.text })),
-    fotky: fotky.map(prositFotku),
-    foto: fotky.length ? prositFotku(fotky[0]) : null,
-    terminy,
+    id: kurz.id,
+    kurz: {
+      ...(await prositKurz(kurz, platne)),
+      popis: kurz.popis,
+      co_je_v_cene: kurz.co_je_v_cene,
+      seo_title: kurz.seo_title,
+      seo_description: kurz.seo_description,
+      checklist: pozadavky.map((p) => p.text),
+      kroky: kroky.map((k) => ({ cislo: k.cislo, nadpis: k.nadpis, text: k.text })),
+      fotky: fotky.map(prositFotku),
+      foto: fotky.length ? prositFotku(fotky[0]) : null,
+      terminy,
+    },
   };
 }
 

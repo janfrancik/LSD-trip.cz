@@ -239,6 +239,16 @@ async function novyKurz(koren) {
 // Tandemy mají jednu společnou stránku, která se skládá v sekci Stránky.
 // Popis, kroky ani fotky jednotlivé varianty web nikde neukazuje.
 const maVlastniStranku = (kurz) => kurz.typ !== 'tandem';
+// Texty stránky kurzu, kroky a odrážky se mění v sekci Stránky.
+const maTextyNaKarte = (kurz) => !['tandem', 'kurz'].includes(kurz.typ);
+
+function odkazNaStranku(kurz) {
+  const [adresa, nazev] = kurz.typ === 'tandem'
+    ? ['/admin/stranky/tandem', 'Stránky → Tandem'] : [`/admin/stranky/kurz-${kurz.id}`, `Stránky → ${kurz.nazev}`];
+  return globalniStav.ja?.prava?.obsah
+    ? `<p class="sekce__napoveda">Ostatní texty a kroky upravíš v sekci <a href="${adresa}" data-odkaz>${esc(nazev)}</a>.</p>`
+    : '<p class="sekce__napoveda">Ostatní texty stránky mění správce v sekci Stránky.</p>';
+}
 
 // Rozepsaný stav seznamů. Drží se mimo DOM, aby se při překreslení nepřišlo
 // o rozdělanou práci a aby šlo poznat, co se opravdu změnilo.
@@ -280,7 +290,8 @@ async function karta(koren, id) {
         ${sekceTexty(kurz)}
         ${sekceCena(kurz, sazby)}
         ${sekcePozadavky(kurz)}
-        ${maVlastniStranku(kurz) ? `${sekceSeznam('pozadavky')}${sekceSeznam('kroky')}${sekceFotky()}` : ''}
+        ${maTextyNaKarte(kurz) ? `${sekceSeznam('pozadavky')}${sekceSeznam('kroky')}` : ''}
+        ${maVlastniStranku(kurz) ? sekceFotky() : ''}
         ${sekceZverejneni(kurz)}
 
         ${muze ? `<div class="ulozit-lista">
@@ -405,29 +416,32 @@ function sekceTexty(kurz) {
       ${pole({ klic: 'nazev', popisek: 'Název', hodnota: kurz.nazev, povinne: true })}
       ${pole({ klic: 'perex', popisek: 'Krátký popis', typ: 'textarea', hodnota: kurz.perex ?? '',
                napoveda: 'Jedna až dvě věty pod názvem varianty.' })}
-      ${globalniStav.ja?.prava?.obsah ? `<p class="sekce__napoveda">Ostatní texty, kroky a fotky upravíš
-        v sekci <a href="/admin/stranky/tandem" data-odkaz>Stránky → Tandem</a>.</p>` : ''}`
+      ${odkazNaStranku(kurz)}`
     );
   }
   return sekce(
     'Texty',
-    'Název a krátký popis se ukážou na kartě kurzu ve výpisu. Podrobný popis a „co je v ceně“ jsou až na stránce kurzu.',
+    maTextyNaKarte(kurz)
+      ? 'Název a krátký popis se ukážou ve výpisu. Podrobný popis a „co je v ceně“ patří k podrobnostem.'
+      : 'Název a krátký popis se ukážou na kartě kurzu ve výpisu.',
     `
       ${pole({ klic: 'nazev', popisek: 'Název', hodnota: kurz.nazev, povinne: true,
-               napoveda: 'Podle názvu se vytvoří i adresa na webu.' })}
+               napoveda: kurz.typ === 'kurz' ? 'Adresa na webu se podle něj vytvoří jen při založení. Později se mění na stránce kurzu.' : '' })}
       ${pole({ klic: 'stitek', popisek: 'Štítek nad názvem', hodnota: kurz.stitek ?? '',
                napoveda: 'Krátké slovo navíc. Nechte prázdné, pokud žádný nechcete.' })}
       ${pole({ klic: 'perex', popisek: 'Krátký popis do výpisu', typ: 'textarea', hodnota: kurz.perex ?? '',
                napoveda: 'Dvě až tři věty. Tohle si člověk přečte, než se rozhodne kliknout.' })}
+      ${maTextyNaKarte(kurz) ? `
       ${pole({ klic: 'popis', popisek: 'Podrobný popis', typ: 'textarea', hodnota: kurz.popis ?? '',
-               napoveda: 'Celý text na stránce kurzu. Odstavce oddělte prázdným řádkem.' })}
+               napoveda: 'Odstavce oddělte prázdným řádkem.' })}
       ${pole({ klic: 'co_je_v_cene', popisek: 'Co je v ceně', typ: 'textarea', hodnota: kurz.co_je_v_cene ?? '',
-               napoveda: 'Každou položku na vlastní řádek.' })}
+               napoveda: 'Každou položku na vlastní řádek.' })}` : ''}
       <div class="mrizka mrizka--2">
         ${pole({ klic: 'delka_text', popisek: 'Jak dlouho trvá', hodnota: kurz.delka_text ?? '' })}
         ${pole({ klic: 'uroven_text', popisek: 'Pro koho je', hodnota: kurz.uroven_text ?? '' })}
       </div>
       <p class="sekce__napoveda">Délka a úroveň se na kartě ukážou jako dvojice drobných údajů nad cenou.</p>
+      ${maTextyNaKarte(kurz) ? '' : odkazNaStranku(kurz)}
     `
   );
 }
@@ -639,6 +653,10 @@ async function ulozFotky(koren, id) {
 function sekceZverejneni(kurz) {
   if (!maVlastniStranku(kurz)) {
     return sekce('Zveřejnění', 'Dokud není varianta zveřejněná, na webu ji nikdo neuvidí.',
+      pole({ klic: 'aktivni', popisek: 'Zveřejnit na webu', typ: 'prepinac', hodnota: kurz.aktivni }));
+  }
+  if (!maTextyNaKarte(kurz)) {
+    return sekce('Zveřejnění', 'Dokud není kurz zveřejněný, na webu ho nikdo neuvidí — ani přes přímou adresu.',
       pole({ klic: 'aktivni', popisek: 'Zveřejnit na webu', typ: 'prepinac', hodnota: kurz.aktivni }));
   }
   return sekce(
