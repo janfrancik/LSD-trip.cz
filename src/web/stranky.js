@@ -139,7 +139,7 @@ router.get('/tandemovy-seskok', asyncHandler(async (req, res) => {
 function radekKalendare(t) {
   const znacka = t.plno ? 'div' : 'a';
   const misto = [t.misto, casTerminu(t)].filter(Boolean).join(' · ');
-  const volno = t.volno === null ? 'volno' : t.plno ? 'obsazeno' : `volno ${t.volno} z ${t.kapacita}`;
+  const volno = t.volno === null ? 'volno' : t.plno ? 'obsazeno' : `volno ${t.volno}`;
   return `<${znacka} class="table__row"${t.plno ? '' : ` href="/tandem?termin=${t.id}"`}>
       <span><span class="cell__date">${escHtml(formatujDatum(t.datum))}</span><span class="cell__day">${escHtml(denVTydnu(t.datum))}</span></span>
       <span><span class="cell__type">${escHtml(t.nazev)}</span><span class="cell__sub">${escHtml(misto)}</span></span>

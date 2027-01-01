@@ -156,6 +156,7 @@ test('kalendář ukazuje volné i obsazené tandemy a filtr nechá jen volné', 
   assert.equal(html.match(/class="table__row"/g).length, 2);
   assert.ok(html.includes(`href="/tandem?termin=${volny.id}"`));
   assert.ok(!html.includes(`href="/tandem?termin=${plny.id}"`));
+  assert.deepEqual([...html.matchAll(/class="cell__spots">([^<]+)</g)].map((m) => m[1]), ['volno 4', 'obsazeno']);
 
   const { html: jenVolne } = await nacti('/kalendar?volne=1');
   assert.equal(jenVolne.match(/class="table__row"/g).length, 1);
