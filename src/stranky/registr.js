@@ -16,10 +16,12 @@
 
 const RADEK = 120;
 const ODSTAVEC = 600;
-const TEXT = 4000;
+const TEXT = 10000;
 
 const nadpis = (dalsi = {}) => ({ typ: 'radek', popisek: 'Nadpis', max: RADEK, ...dalsi });
 const text = (dalsi = {}) => ({ typ: 'text', popisek: 'Text', max: TEXT, udaje: true, ...dalsi });
+const odrazka = { typ: 'radek', popisek: 'Text', max: 500, povinne: true, udaje: true };
+const tlacitko = (popisek, dalsi = {}) => ({ typ: 'radek', popisek, max: 40, povinne: true, ...dalsi });
 
 export const SEKCE = {
   uvod: {
@@ -68,8 +70,8 @@ export const SEKCE = {
       kroky: {
         typ: 'seznam', popisek: 'Kroky', jedna: 'Krok', pridat: 'Přidat krok', min: 1, max: 20,
         pole: {
-          nadpis: nadpis({ popisek: 'Název kroku', povinne: true }),
-          text: text({ popisek: 'Popis', max: ODSTAVEC }),
+          nadpis: nadpis({ popisek: 'Název kroku', max: 160, povinne: true }),
+          text: text({ popisek: 'Popis', max: 2000 }),
         },
       },
     },
@@ -81,7 +83,7 @@ export const SEKCE = {
       nadpis: nadpis(),
       polozky: {
         typ: 'seznam', popisek: 'Odrážky', jedna: 'Odrážka', pridat: 'Přidat odrážku', min: 1, max: 30,
-        pole: { text: { typ: 'radek', popisek: 'Text', max: 300, povinne: true, udaje: true } },
+        pole: { text: odrazka },
       },
     },
   },
@@ -165,6 +167,99 @@ export const SEKCE = {
     },
   },
 
+  kurzy_uvod: {
+    nazev: 'Nadpis a úvod',
+    popis: 'Hlavní nadpis stránky, úvodní odstavec a případně velká fotka.',
+    povinna: true,
+    jednou: true,
+    pole: {
+      fotka: { typ: 'fotka', popisek: 'Fotka', napoveda: 'Nejlépe na šířku. Bez fotky začíná stránka rovnou nadpisem.' },
+      nadtitulek: { typ: 'radek', popisek: 'Malý text nad nadpisem', max: 80 },
+      nadpis: nadpis({ popisek: 'Hlavní nadpis', povinne: true }),
+      text: text({ popisek: 'Úvodní odstavec', max: 2000 }),
+    },
+  },
+  kurzy_karty: {
+    nazev: 'Karty kurzů',
+    popis: 'Zveřejněné kurzy z Nabídky, ve stejném pořadí. Název, krátký popis, cenu a fotku karty změníš tam.',
+    jednou: true,
+    automaticka: true,
+    pole: {
+      nadpis: nadpis(),
+      bez_nadpis: nadpis({ popisek: 'Nadpis, když žádný kurz není zveřejněný', povinne: true }),
+      bez_text: text({ popisek: 'Text, když žádný kurz není zveřejněný', max: ODSTAVEC }),
+      bez_tlacitko: tlacitko('Nápis na tlačítku do kontaktů', { povinne: false, napoveda: 'Prázdné pole tlačítko schová.' }),
+    },
+  },
+
+  kurz_uvod: {
+    nazev: 'Úvodní fotka s nadpisem',
+    popis: 'Prázdná pole se doplní z Nabídky: název, štítek a titulní fotka kurzu.',
+    povinna: true,
+    jednou: true,
+    pole: {
+      fotka: { typ: 'fotka', popisek: 'Jiná fotka než titulní', napoveda: 'Nejlépe na šířku. Ukáže se i při sdílení stránky.' },
+      nadtitulek: { typ: 'radek', popisek: 'Malý text nad nadpisem', max: 80, napoveda: 'Prázdné pole ukáže štítek z Nabídky.' },
+      nadpis: nadpis({ popisek: 'Hlavní nadpis', max: 200, napoveda: 'Prázdné pole ukáže název kurzu z Nabídky.' }),
+      podtitul: { typ: 'radek', popisek: 'Text pod nadpisem', max: 255, udaje: true },
+    },
+  },
+  kurz_pozadavky: {
+    nazev: 'Co potřebuješ',
+    popis: 'Věk, hmotnost, souhlas rodičů a lékař se doplní z Nabídky. Odrážky si napiš vlastní.',
+    jednou: true,
+    automaticka: true,
+    pole: {
+      nadpis: nadpis({ povinne: true }),
+      polozky: {
+        typ: 'seznam', popisek: 'Odrážky', jedna: 'Odrážka', pridat: 'Přidat odrážku', max: 30,
+        pole: { text: odrazka },
+      },
+    },
+  },
+  kurz_terminy: {
+    nazev: 'Termíny kurzu',
+    popis: 'Vypsané termíny se berou z Termínů.',
+    jednou: true,
+    automaticka: true,
+    pole: {
+      nadpis: nadpis({ povinne: true }),
+      text: text({ popisek: 'Text pod termíny', max: ODSTAVEC }),
+      pocet: {
+        typ: 'vyber', popisek: 'Kolik jich ukázat', vychozi: '8',
+        moznosti: { 3: 'Tři', 5: 'Pět', 8: 'Osm', 20: 'Dvacet' },
+      },
+      bez_nadpis: nadpis({ popisek: 'Nadpis, když žádný termín není', povinne: true }),
+      bez_text: text({ popisek: 'Text, když žádný termín není', max: ODSTAVEC, povinne: true }),
+    },
+  },
+  kurz_fotky: {
+    nazev: 'Fotky z Nabídky',
+    popis: 'Fotky z karty kurzu v Nabídce. Ukážou se, když má kurz aspoň dvě.',
+    jednou: true,
+    automaticka: true,
+    pole: { nadpis: nadpis({ povinne: true }) },
+  },
+  kurz_prihlaseni: {
+    nazev: 'Cena, přihláška a dotaz',
+    popis: 'Rámeček s cenou a formuláře dole na stránce. Cena a volná místa se berou z Nabídky a Termínů.',
+    povinna: true,
+    na_konci: true,
+    jednou: true,
+    automaticka: true,
+    pole: {
+      nadpis: nadpis({ popisek: 'Nadpis rámečku s cenou', povinne: true }),
+      tlacitko_koupit: tlacitko('Tlačítko na nákup', { napoveda: 'Ukáže se u kurzu, který se prodává i jako poukaz.' }),
+      text_koupit: text({ popisek: 'Vysvětlení pod tlačítkem na nákup', max: 300 }),
+      tlacitko_prihlaska: tlacitko('Tlačítko na přihlášku', { napoveda: 'Ukáže se, když je vypsaný volný termín.' }),
+      tlacitko_zajem: tlacitko('Tlačítko bez volného termínu'),
+      tlacitko_dotaz: tlacitko('Druhé tlačítko, když kurz jde koupit, ale nemá volný termín'),
+      dotaz_nadpis: nadpis({ popisek: 'Nadpis dotazu pod přihláškou', povinne: true }),
+      dotaz_nadpis_bez: nadpis({ popisek: 'Nadpis dotazu, když není volný termín', povinne: true }),
+      dotaz_text: text({ popisek: 'Text nad dotazem', max: ODSTAVEC }),
+    },
+  },
+
   // Texty stránky, jejíž rozvržení je pevné (formulář rezervace).
   rezervace_uvod: {
     nazev: 'Nadpis a úvod',
@@ -206,25 +301,55 @@ export const POLE_STRANKY = {
   },
 };
 
+const VOLNE_SEKCE = ['text', 'text_fotka', 'kroky', 'seznam', 'fotky', 'otazky', 'upozorneni', 'vyzva'];
+
 /**
  * Upravitelné stránky. `pevna` znamená, že se mění jen texty: sekce se
- * nepřidávají, neskrývají ani nepřesouvají.
+ * nepřidávají, neskrývají ani nepřesouvají. `limity` říká, čí limity se
+ * vkládají do textu jako údaje z Nabídky.
  */
 export const STRANKY = {
   tandem: {
     nazev: 'Tandem',
     adresa: '/tandemovy-seskok',
     popis: 'Jak tandem probíhá, pro koho je a kolik stojí.',
-    sekce: ['uvod', 'text', 'text_fotka', 'kroky', 'seznam', 'fotky', 'otazky', 'upozorneni', 'vyzva', 'cenik', 'terminy'],
+    limity: 'tandem',
+    sekce: ['uvod', ...VOLNE_SEKCE, 'cenik', 'terminy'],
     nahledy: { '': 'Stránka' },
   },
   'tandem-rezervace': {
     nazev: 'Rezervace tandemu',
     adresa: '/tandem',
     popis: 'Texty kolem rezervačního formuláře.',
+    limity: 'tandem',
     pevna: true,
     sekce: ['rezervace_uvod', 'rezervace_bez_terminu', 'rezervace_dole'],
     nahledy: { '': 'Běžně', voucher: 'S voucherem', 'bez-terminu': 'Bez termínů' },
+  },
+  kurzy: {
+    nazev: 'Přehled kurzů',
+    adresa: '/kurzy',
+    popis: 'Úvod a karty všech zveřejněných kurzů.',
+    limity: 'kurzy',
+    sekce: ['kurzy_uvod', ...VOLNE_SEKCE, 'kurzy_karty'],
+    nahledy: { '': 'Běžně', 'bez-kurzu': 'Bez zveřejněných kurzů' },
+  },
+};
+
+/** Společný popis stránky jednoho kurzu, klíč má podle id (katalog.js). */
+export const STRANKA_KURZU = {
+  limity: 'kurz',
+  sekce: ['kurz_uvod', ...VOLNE_SEKCE, 'kurz_pozadavky', 'kurz_terminy', 'kurz_fotky', 'kurz_prihlaseni'],
+  nahledy: { '': 'Jak je teď', 'bez-terminu': 'Bez termínů' },
+  pole_stranky: {
+    titulek: {
+      ...POLE_STRANKY.titulek, max: 200, povinne: false,
+      napoveda: 'Název záložky v prohlížeči a modrý nadpis na Googlu. Prázdné pole ukáže název kurzu.',
+    },
+    popis: {
+      ...POLE_STRANKY.popis, max: 400, povinne: false,
+      napoveda: 'Jedna až dvě věty pod nadpisem na Googlu. Prázdné pole ukáže krátký popis z Nabídky.',
+    },
   },
 };
 

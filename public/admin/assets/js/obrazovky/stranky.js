@@ -30,9 +30,20 @@ function stavTextem(s) {
   return `Verze ${s.verze}: ${[s.zverejnil, datumCas(s.zverejneno_at)].filter(Boolean).join(', ')}`;
 }
 
-const stitekStavu = (s) => (s.ma_koncept
-  ? '<span class="stitek stitek--prubeh">nezveřejněné změny</span>'
-  : '<span class="stitek stitek--hotovo">na webu</span>');
+const jeSkrytyKurz = (s) => Boolean(s.kurz && !s.kurz.aktivni);
+
+function stitekStavu(s) {
+  const koncept = s.ma_koncept ? '<span class="stitek stitek--prubeh">nezveřejněné změny</span>' : '';
+  if (jeSkrytyKurz(s)) return `${koncept}<span class="stitek">skrytý kurz</span>`;
+  return koncept || '<span class="stitek stitek--hotovo">na webu</span>';
+}
+
+const radekStranky = (s) => `
+      <a class="radek" href="/admin/stranky/${esc(s.klic)}" data-odkaz>
+        <span class="radek__hlava"><span class="radek__nazev">${esc(s.nazev)}</span>${stitekStavu(s)}</span>
+        <span class="radek__ukazka">${esc(s.popis)}</span>
+        <span class="radek__meta">${esc(s.adresa)} · ${esc(stavTextem(s))}</span>
+      </a>`;
 
 async function seznam(koren) {
   const { data } = await api.get('/stranky');
@@ -41,13 +52,13 @@ async function seznam(koren) {
     <p class="sekce__napoveda" style="margin-bottom:16px">
       Texty, fotky a skladba stránek. Ceny, limity a termíny se mění v Nabídce a v Termínech, stránky si je berou odtamtud.
     </p>
-    <div class="seznam-karty">${data.map((s) => `
-      <a class="radek" href="/admin/stranky/${esc(s.klic)}" data-odkaz>
-        <span class="radek__hlava"><span class="radek__nazev">${esc(s.nazev)}</span>${stitekStavu(s)}</span>
-        <span class="radek__ukazka">${esc(s.popis)}</span>
-        <span class="radek__meta">${esc(s.adresa)} · ${esc(stavTextem(s))}</span>
-      </a>`).join('')}
-    </div>`;
+    <div class="seznam-karty">${data.filter((s) => !s.kurz).map(radekStranky).join('')}</div>
+    <h2 class="sekce__nadpis" style="margin:26px 0 6px">Stránky kurzů</h2>
+    <p class="sekce__napoveda" style="margin-bottom:12px">
+      Nový kurz založíš v <a href="/admin/kurzy" data-odkaz>Nabídce</a>, jeho stránka se tu pak objeví sama.
+    </p>
+    <div class="seznam-karty">${data.filter((s) => s.kurz).map(radekStranky).join('')
+      || '<p class="text-faint">Zatím tu žádný kurz není.</p>'}</div>`;
 }
 
 // ------------------------------------------------------------------ editor
@@ -66,9 +77,16 @@ async function editor(koren, klic) {
       </div>
       <div class="karta-hlavicka__akce">
         <button type="button" class="btn btn--obrys" data-historie>Historie</button>
-        <a class="btn btn--obrys" href="${esc(popis.adresa)}" target="_blank" rel="noopener">Otevřít na webu</a>
+        ${popis.kurz ? `<button type="button" class="btn btn--obrys" data-adresa>Změnit adresu</button>
+        <a class="btn btn--obrys" href="/admin/kurzy/${popis.kurz.id}" data-odkaz>Kurz v Nabídce</a>` : ''}
+        ${jeSkrytyKurz(popis) ? ''
+          : `<a class="btn btn--obrys" data-na-webu href="${esc(popis.adresa)}" target="_blank" rel="noopener">Otevřít na webu</a>`}
       </div>
     </div>
+    ${popis.kurz ? `<p class="sekce__napoveda" style="margin-bottom:14px">
+      Adresa na webu: <span class="mono" data-adresa-textem>${esc(popis.adresa)}</span>.
+      ${jeSkrytyKurz(popis) ? 'Kurz je skrytý. Na web půjde, až ho zveřejníš v Nabídce.' : ''}
+    </p>` : ''}
 
     <div class="zalozky editor__prepinac" role="group" aria-label="Co je vidět">
       <button type="button" class="zalozka zalozka--aktivni" data-pohled="upravy" aria-pressed="true">Úpravy</button>
@@ -112,7 +130,7 @@ async function editor(koren, klic) {
     if (!upravy.isConnected) return;
     najdi('[data-stav]').textContent = text ?? (popis.ma_koncept
       ? 'Uloženo jako koncept. Na webu to bude, až to zveřejníš.'
-      : `Na webu je to, co vidíš. ${stavTextem(popis)}.`);
+      : `${jeSkrytyKurz(popis) ? 'Kurz je skrytý, návštěvníci stránku zatím nevidí.' : 'Na webu je to, co vidíš.'} ${stavTextem(popis)}.`);
     najdi('[data-stav]').classList.toggle('text-chyba', chyba);
     najdi('[data-stitek]').innerHTML = stitekStavu(popis);
     najdi('[data-zverejnit]').disabled = !popis.ma_koncept && !zmeneno;
@@ -207,12 +225,13 @@ async function editor(koren, klic) {
     const typ = popis.typy[s.typ];
     const ukazka = ukazkaSekce(s);
     const pred = obsah.sekce[i - 1];
-    const lzeNahoru = pred && !popis.typy[pred.typ].povinna;
+    const po = obsah.sekce[i + 1];
+    const lzePosunout = (soused) => soused && !popis.typy[soused.typ].povinna;
     const akce = popis.pevna || typ.povinna ? '' : `<div class="polozka__akce editor__akce">
-        <button type="button" class="btn btn--obrys btn--maly" data-sekce-posun="-1" data-id="${esc(s.id)}" ${lzeNahoru ? '' : 'disabled'}
+        <button type="button" class="btn btn--obrys btn--maly" data-sekce-posun="-1" data-id="${esc(s.id)}" ${lzePosunout(pred) ? '' : 'disabled'}
                 aria-label="${esc(typ.nazev)}: posunout nahoru">↑</button>
         <button type="button" class="btn btn--obrys btn--maly" data-sekce-posun="1" data-id="${esc(s.id)}"
-                ${i === obsah.sekce.length - 1 ? 'disabled' : ''} aria-label="${esc(typ.nazev)}: posunout dolů">↓</button>
+                ${lzePosunout(po) ? '' : 'disabled'} aria-label="${esc(typ.nazev)}: posunout dolů">↓</button>
         <button type="button" class="btn btn--obrys btn--maly" data-sekce-skryt="${esc(s.id)}">${s.skryta ? 'Ukázat' : 'Skrýt'}</button>
         <button type="button" class="btn btn--obrys btn--maly" data-sekce-smazat="${esc(s.id)}">Smazat</button>
       </div>`;
@@ -280,7 +299,9 @@ async function editor(koren, klic) {
       !(t.jednou && obsah.sekce.some((s) => s.typ === klicTypu))));
     if (!typ) return;
     const id = `s-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
-    obsah.sekce.push({ id, typ, skryta: false, data: prazdnaData(popis.typy[typ].pole) });
+    const posledniJePevna = popis.typy[obsah.sekce.at(-1)?.typ]?.na_konci;
+    obsah.sekce.splice(posledniJePevna ? -1 : obsah.sekce.length, 0,
+      { id, typ, skryta: false, data: prazdnaData(popis.typy[typ].pole) });
     otevrene.add(id);
     vykresliSekce();
     zmena();
@@ -352,11 +373,14 @@ async function editor(koren, klic) {
     if (!(await uloz())) return;
     const ano = await potvrd({
       nadpis: 'Zveřejnit stránku?',
-      text: 'Změny uvidí návštěvníci webu hned. Dnešní podoba zůstane v historii a dá se vrátit.',
+      text: jeSkrytyKurz(popis)
+        ? 'Kurz je skrytý, návštěvníci stránku uvidí, až ho zveřejníš v Nabídce. Dnešní podoba zůstane v historii.'
+        : 'Změny uvidí návštěvníci webu hned. Dnešní podoba zůstane v historii a dá se vrátit.',
       potvrzeni: 'Zveřejnit', nebezpecne: false,
     });
     if (!ano) return;
-    await provedNaServeru(() => api.post(`/stranky/${klic}/zverejnit`, { revize: popis.revize }), 'Zveřejněno, změny jsou na webu.');
+    await provedNaServeru(() => api.post(`/stranky/${klic}/zverejnit`, { revize: popis.revize }),
+      jeSkrytyKurz(popis) ? 'Podoba stránky je hotová. Kurz teď zveřejni v Nabídce.' : 'Zveřejněno, změny jsou na webu.');
   }
 
   async function zahod() {
@@ -382,6 +406,31 @@ async function editor(koren, klic) {
       hlaska(chyba.message, 'chyba');
     }
     return undefined;
+  }
+
+  async function zmenAdresu() {
+    const data = await formularModal({
+      nadpis: 'Změnit adresu stránky',
+      text: 'Nová adresa platí hned, nečeká na zveřejnění. Kdo přijde na starou, dostane se na novou.',
+      potvrzeni: 'Změnit',
+      polia: [{
+        klic: 'slug', popisek: 'Adresa za lomítkem /kurz/', hodnota: popis.kurz.slug, povinne: true,
+        napoveda: 'Háčky, čárky a mezery se upraví samy.',
+      }],
+      zkontroluj: (d) => (d.slug.trim() ? null : { slug: 'Napiš novou adresu.' }),
+    });
+    if (!data || data.slug.trim() === popis.kurz.slug) return;
+    try {
+      const { slug, adresa } = await api.post(`/stranky/${klic}/adresa`, { slug: data.slug.trim() });
+      popis.kurz.slug = slug;
+      popis.adresa = adresa;
+      najdi('[data-adresa-textem]').textContent = adresa;
+      najdi('[data-na-webu]')?.setAttribute('href', adresa);
+      hlaska(`Stránka má novou adresu ${adresa}.`);
+    } catch (chyba) {
+      if (!(chyba instanceof ChybaApi)) throw chyba;
+      hlaska(chyba.message, 'chyba');
+    }
   }
 
   async function historie() {
@@ -458,6 +507,7 @@ async function editor(koren, klic) {
   najdi('[data-zverejnit]').addEventListener('click', zverejni);
   najdi('[data-zahodit]').addEventListener('click', zahod);
   najdi('[data-historie]').addEventListener('click', historie);
+  najdi('[data-adresa]')?.addEventListener('click', zmenAdresu);
   koren.querySelectorAll('[data-pohled]').forEach((b) => b.addEventListener('click', () => {
     najdi('[data-editor]').dataset.ukazuje = b.dataset.pohled;
     koren.querySelectorAll('[data-pohled]').forEach((x) => {

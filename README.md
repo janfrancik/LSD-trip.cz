@@ -227,6 +227,7 @@ středník uvnitř těla (trigger, procedura), oddělte příkazy řádkem `-- >
 | `011_mista_a_terminy.sql` | místa, termíny kurzů, série a instruktoři |
 | `012_zakaznici_a_prihlasky.sql` | zákazníci, přihlášky, účastníci, položky, šablony e-mailů |
 | `030_stranky.sql` | stránky skládané v administraci: koncept, verze a použité fotky |
+| `031_adresy_kurzu.sql` | dřívější adresy produktů kvůli přesměrování |
 
 ## API
 
@@ -262,7 +263,7 @@ povinná hlavička `X-CSRF-Token` shodná s cookie `lsd_csrf`.
 | Sazby DPH | `GET /dph-sazby`, `PATCH /dph-sazby/:id` |
 | Soubory | `GET|POST /soubory`, `PATCH|DELETE /soubory/:id`, `PUT /produkty/:id/fotky` |
 | Fotogalerie | `GET|POST /galerie`, `PUT /galerie/poradi`, `PUT /galerie/:id/fotka`, `PATCH|DELETE /galerie/:id` |
-| Stránky | `GET /stranky`, `GET /stranky/:klic`, `PUT /stranky/:klic/koncept`, `POST /stranky/:klic/koncept/zahodit`, `POST /stranky/:klic/zverejnit`, `GET /stranky/:klic/verze`, `POST /stranky/:klic/verze/:cislo/obnovit` |
+| Stránky | `GET /stranky`, `GET /stranky/:klic`, `PUT /stranky/:klic/koncept`, `POST /stranky/:klic/koncept/zahodit`, `POST /stranky/:klic/zverejnit`, `GET /stranky/:klic/verze`, `POST /stranky/:klic/verze/:cislo/obnovit`, `POST /stranky/kurz-:id/adresa` |
 | Místa | `GET|POST /mista`, `PATCH|DELETE /mista/:id`, `POST /mista/:id/obnovit` |
 | Přihlášky | `GET|POST /rezervace`, `GET|PATCH|DELETE /rezervace/:id`, `POST /rezervace/:id/stav`, `POST /rezervace/:id/storno`, `POST /rezervace/:id/obnovit`, `PUT /rezervace/:id/ucastnici`, `GET /rezervace/export.csv` |
 | Poukazy | `GET|POST /poukazy`, `GET /poukazy/nabidka`, `GET /poukazy/:id`, `POST /poukazy/:id/zaplaceno|poslat|uplatnit|vratit|prodlouzit|storno` |
@@ -548,7 +549,8 @@ Neznámá adresa vrací stránku se stavem 404.
 
 ### Stránky z administrace
 
-Tandem a texty rezervace tandemu mění správce v sekci **Stránky** (`src/stranky/`).
+Tandem, texty rezervace tandemu, přehled kurzů a stránku každého kurzu mění správce v sekci
+**Stránky** (`src/stranky/`).
 Stránka je seznam sekcí; typy sekcí a jejich pole popisuje `src/stranky/registr.js`
 a podle něj se kreslí formulář v administraci i kontroluje vstup. HTML z nich skládá
 `src/web/sekce.js`, takže vzhled zůstává v kódu.
@@ -563,6 +565,12 @@ a podle něj se kreslí formulář v administraci i kontroluje vstup. HTML z nic
   HTML se nepouští.
 - **Údaje z Nabídky** se do textu vkládají značkou, například `{nejnižší věk}`. Věta
   s údajem, který v Nabídce chybí, se na webu vynechá.
+- **Stránka kurzu** má klíč `kurz-<id>` (`src/stranky/katalog.js`) a objeví se sama se založením
+  kurzu. Název, štítek, cena, limity, termíny a fotky karty jsou dál z Nabídky a Termínů. Dokud
+  stránku nikdo nezveřejnil, skládá se z textů, které se dřív psaly na kartu kurzu. Rámeček
+  s cenou a formuláře (`kurz_prihlaseni`) jsou vždycky na konci a skrýt nejdou.
+- **Změna adresy kurzu** platí hned. Stará adresa se uloží do `produkty_adresy`, přesměruje (301)
+  na dnešní a jiný kurz ji už nedostane.
 - **Fotka**, která je na webu nebo v konceptu, nejde smazat. Když smazaná fotka byla jen
   ve starší verzi, vrátí se ta verze bez ní.
 
@@ -694,8 +702,7 @@ i otevření v novém panelu tak fungují samy a není co hydratovat.
 **Nezveřejněný kurz vrací 404**, a to stejnou stránku jako kurz, který nikdy neexistoval —
 z odpovědi nemá jít poznat, co je skryté. Totéž platí pro `/api/produkty/:slug`.
 
-Nadpis a úvodní text stránky `/kurzy` jsou v **nastavení** (skupina „Texty na webu"),
-ne v kódu. Texty kurzů, fotky a termíny spravuje administrace.
+Nadpis, úvod i další části stránky `/kurzy` a stránek kurzů se mění v sekci **Stránky**.
 
 Hlavní tlačítko v detailu kurzu je „Koupit kurz" a vede na `/darkovy-poukaz?na=slug`.
 Když kurz v nabídce poukazů není, zůstává na jeho místě přihláška nebo „Mám zájem".

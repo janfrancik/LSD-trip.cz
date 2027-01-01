@@ -4,6 +4,8 @@
 // šly texty měnit v administraci. V historii je to „Původní podoba“.
 
 import { hodnota } from '../nastaveni.js';
+import { nactiKurzProEditor } from '../kurzy.js';
+import { idKurzu } from './katalog.js';
 
 const sekce = (id, typ, data) => ({ id, typ, skryta: false, data });
 
@@ -90,8 +92,68 @@ const VYCHOZI = {
       ],
     };
   },
+
+  kurzy: async () => {
+    // Nadpis a úvod se dřív měnily v Nastavení, upravené texty se nesmí ztratit.
+    const [nadpis, uvod] = await Promise.all([hodnota('web.kurzy_nadpis'), hodnota('web.kurzy_uvod')]);
+    return {
+      titulek: `${nadpis} — LSD`,
+      popis: uvod || nadpis,
+      sekce: [
+        sekce('uvod', 'kurzy_uvod', { fotka: null, nadtitulek: 'Vlastní licence', nadpis, text: uvod }),
+        sekce('karty', 'kurzy_karty', {
+          nadpis: '',
+          bez_nadpis: 'Kurzy právě chystáme',
+          bez_text: 'Napiš nám a ozveme se, jakmile budou vypsané.',
+          bez_tlacitko: 'Napsat nám',
+        }),
+      ],
+    };
+  },
 };
 
-export function vychoziObsah(klic) {
-  return VYCHOZI[klic]();
+/** Texty, které se dřív psaly na kartu kurzu v Nabídce. */
+function vychoziKurz(kurz) {
+  return {
+    titulek: kurz.seo_title ?? '',
+    popis: kurz.seo_description ?? '',
+    sekce: [
+      sekce('uvod', 'kurz_uvod', { fotka: null, nadtitulek: '', nadpis: '', podtitul: kurz.podtitul ?? '' }),
+      kurz.perex && sekce('uvodni-text', 'text', { nadpis: '', text: kurz.perex, velikost: 'velka' }),
+      kurz.popis && sekce('popis', 'text', { nadpis: '', text: kurz.popis, velikost: 'bezna' }),
+      kurz.co_je_v_cene
+        && sekce('v-cene', 'text', { nadpis: 'Co je v ceně', text: kurz.co_je_v_cene, velikost: 'bezna' }),
+      kurz.kroky.length > 0 && sekce('prubeh', 'kroky', {
+        nadpis: 'Jak kurz probíhá',
+        kroky: kurz.kroky.map((k) => ({ nadpis: k.nadpis, text: k.text ?? '' })),
+      }),
+      sekce('pozadavky', 'kurz_pozadavky', {
+        nadpis: 'Co potřebuješ', polozky: kurz.checklist.map((text) => ({ text })),
+      }),
+      sekce('terminy', 'kurz_terminy', {
+        nadpis: 'Nejbližší termíny',
+        text: 'Po odeslání přihlášky ti místo hned podržíme.',
+        pocet: '8',
+        bez_nadpis: 'Termíny',
+        bez_text: 'Termín zatím vypsaný není. Napiš nám a domluvíme ho podle tebe.',
+      }),
+      sekce('fotky', 'kurz_fotky', { nadpis: 'Fotky z kurzu' }),
+      sekce('prihlaseni', 'kurz_prihlaseni', {
+        nadpis: 'Cena a přihlášení',
+        tlacitko_koupit: 'Koupit kurz',
+        text_koupit: 'Kurz koupíš pro sebe i jako dárek. Dostaneš poukaz a termín si vybereš později.',
+        tlacitko_prihlaska: 'Přihlásit se',
+        tlacitko_zajem: 'Mám zájem',
+        tlacitko_dotaz: 'Nejdřív se zeptat',
+        dotaz_nadpis: 'Nebo se jen zeptej',
+        dotaz_nadpis_bez: 'Mám zájem o kurz',
+        dotaz_text: 'Poptávka je nezávazná. Ozveme se ti s volnými místy, potvrzením termínu i cenou.',
+      }),
+    ].filter(Boolean),
+  };
+}
+
+export async function vychoziObsah(klic, kurz) {
+  const id = idKurzu(klic);
+  return id ? vychoziKurz(kurz ?? await nactiKurzProEditor(id)) : VYCHOZI[klic]();
 }

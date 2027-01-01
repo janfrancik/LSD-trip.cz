@@ -169,6 +169,9 @@ a.table__row .cell__cta { color: var(--odkaz); }
 .blok { margin-bottom: 34px; }
 .blok > :last-child { margin-bottom: 0; }
 .blok__pod { margin-top: 16px; }
+.blok + .subhead, .blok__pod + .subhead { margin-top: 34px; }
+.uvod-kurzu { margin-bottom: 44px; }
+.uvod-kurzu > * + * { margin-top: 16px; }
 .odrazky { margin: 0 0 22px; padding-left: 22px; max-width: 72ch; color: var(--text-2); }
 .odrazky li + li { margin-top: 6px; }
 .step__text + .step__text, .step__text + .odrazky, .odrazky + .step__text { margin-top: 8px; }

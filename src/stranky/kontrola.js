@@ -8,7 +8,7 @@
 // Administrace podle něj chybu ukáže přímo u vstupu.
 
 import { chybaSpatnyVstup } from '../chyby.js';
-import { SEKCE, STRANKY, POLE_STRANKY, MAX_SEKCI, VESTAVENE_FOTKY } from './registr.js';
+import { SEKCE, POLE_STRANKY, MAX_SEKCI, VESTAVENE_FOTKY } from './registr.js';
 import { neznameUdaje } from './udaje.js';
 import { adresyOdkazu, povolenaAdresa } from './odkazy.js';
 
@@ -77,8 +77,7 @@ function zkontrolujPole(popis, vstup, predpona, volby) {
   return vysledek;
 }
 
-function zkontrolujSlozeni(klic, sekce) {
-  const stranka = STRANKY[klic];
+function zkontrolujSlozeni(stranka, sekce) {
   const typy = sekce.map((s) => s.typ);
   const ids = new Set(sekce.map((s) => s.id));
 
@@ -91,15 +90,15 @@ function zkontrolujSlozeni(klic, sekce) {
     if (SEKCE[typ].jednou && pocet > 1) {
       throw chybaSpatnyVstup(`Sekce „${SEKCE[typ].nazev}“ může být na stránce jen jednou.`);
     }
-    if (SEKCE[typ].povinna && (pocet === 0 || typy[0] !== typ)) {
-      throw chybaSpatnyVstup(`Stránka musí začínat sekcí „${SEKCE[typ].nazev}“.`);
+    const misto = SEKCE[typ].na_konci ? typy.at(-1) : typy[0];
+    if (SEKCE[typ].povinna && misto !== typ) {
+      throw chybaSpatnyVstup(`Stránka musí ${SEKCE[typ].na_konci ? 'končit' : 'začínat'} sekcí „${SEKCE[typ].nazev}“.`);
     }
   }
 }
 
 /** Vrátí obsah očištěný od neznámých polí, nebo vyhodí chybu s detaily po polích. */
-export function zkontrolujObsah(klic, vstup, { prisne = false } = {}) {
-  const stranka = STRANKY[klic];
+export function zkontrolujObsah(stranka, vstup, { prisne = false } = {}) {
   if (!jeObjekt(vstup) || !Array.isArray(vstup.sekce)) throw chybaSpatnyVstup('Chybí obsah stránky.');
   if (vstup.sekce.length > MAX_SEKCI) throw chybaSpatnyVstup(`Stránka může mít nejvýš ${MAX_SEKCI} sekcí.`);
 
@@ -113,10 +112,10 @@ export function zkontrolujObsah(klic, vstup, { prisne = false } = {}) {
     const data = zkontrolujPole(SEKCE[s.typ].pole, s.data, `sekce.${s.id}`, { prisne: prisne && !skryta, chyby });
     return { id: s.id, typ: s.typ, skryta, data };
   });
-  zkontrolujSlozeni(klic, sekce);
+  zkontrolujSlozeni(stranka, sekce);
 
   const obsah = {
-    ...Object.fromEntries(Object.entries(POLE_STRANKY).map(([jmeno, pole]) => [
+    ...Object.fromEntries(Object.entries(stranka.pole_stranky ?? POLE_STRANKY).map(([jmeno, pole]) => [
       jmeno, zkontrolujText(vstup[jmeno], pole, `stranka.${jmeno}`, { prisne, chyby }),
     ])),
     sekce,

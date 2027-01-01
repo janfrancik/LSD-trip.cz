@@ -9,6 +9,7 @@ import config from '../config.js';
 import { datum as formatujDatum } from '../cas.js';
 import { koruny } from '../castka.js';
 import { nactiVerejneKurzy, nactiVerejnyKurz, nactiVerejneTerminy } from '../kurzy.js';
+import { dnesniSlug } from '../adresy-kurzu.js';
 import { hodnota } from '../nastaveni.js';
 import { lzePlatitPrevodem } from '../platba-prevodem.js';
 import { nactiSazbyPriplatku, vetaOPriplatku } from '../priplatky.js';
@@ -61,7 +62,7 @@ function poptavkaTandemu(texty, maVoucher) {
  */
 export async function strankaRezervace(obsah, { maVoucher = false, bezTerminu = false, terminId = null, varianta = null } = {}) {
   const [varianty, terminy] = await Promise.all([nactiVerejneKurzy('tandem'), nactiVerejneTerminy('tandem')]);
-  const udaje = await nactiUdaje(varianty);
+  const udaje = await nactiUdaje(varianty, { tandem: true });
   const texty = (typ) => Object.fromEntries(
     Object.entries(obsah.sekce.find((s) => s.typ === typ).data).map(([pole, text]) => [pole, doplnUdaje(text, udaje)])
   );
@@ -138,7 +139,9 @@ router.get(
       vetaOProdavajicim(PRODAVAJICI_WEBU),
       lzePlatitPrevodem(PRODAVAJICI_WEBU),
     ]);
-    const vybrany = nabidka.find((p) => p.slug === req.query.na) ?? nabidka[0];
+    const podleSlugu = (slug) => slug && nabidka.find((p) => p.slug === slug);
+    const na = String(req.query.na ?? '');
+    const vybrany = podleSlugu(na) || podleSlugu(na && await dnesniSlug(na)) || nabidka[0];
     const vetaPriplatku = (p) => (p.typ === 'tandem' ? vetaOPriplatku(sazby) : '');
 
     const formular = vybrany && `

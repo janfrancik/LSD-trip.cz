@@ -1,6 +1,7 @@
 // src/web/sekce.js
 //
 // Vykreslení stránky složené v administraci ze sekcí (src/stranky/registr.js).
+// Sekce kurzů kreslí sekce-kurzu.js.
 
 import pool from '../db.js';
 import { nactiVerejneKurzy, nactiVerejneTerminy } from '../kurzy.js';
@@ -25,16 +26,17 @@ export async function nactiAdresyFotek(ids) {
 }
 
 /** Fotka k vykreslení, nebo null. Smazaný soubor stránku nerozbije, jen chybí. */
-function fotka(hodnota, { fotky }) {
+export function fotka(hodnota, { fotky }) {
   if (!hodnota) return null;
   const zdroj = hodnota.vestavena ? VESTAVENE_FOTKY[hodnota.vestavena] : fotky.get(hodnota.soubor_id);
   return zdroj ? { nahled: zdroj.url, ...zdroj, alt: hodnota.alt } : null;
 }
 
 const obrazek = (f, atributy) =>
-  `<img ${atributy.trida ? `class="${atributy.trida}" ` : ''}src="${escHtml(f.url)}" width="${f.sirka}" height="${f.vyska}" alt="${escHtml(f.alt)}" ${atributy.nacitani} />`;
-const podnadpis = (text) => (text ? `<h2 class="subhead">${escHtml(text)}</h2>` : '');
-const tlacitko = (napis, adresa, trida, styl = '') =>
+  `<img ${atributy.trida ? `class="${atributy.trida}" ` : ''}src="${escHtml(f.url)}"${
+    f.sirka ? ` width="${f.sirka}" height="${f.vyska}"` : ''} alt="${escHtml(f.alt)}" ${atributy.nacitani} />`;
+export const podnadpis = (text) => (text ? `<h2 class="subhead">${escHtml(text)}</h2>` : '');
+export const tlacitko = (napis, adresa, trida, styl = '') =>
   (napis ? `<a class="btn ${trida}"${styl ? ` style="${styl}"` : ''} href="${escHtml(adresa)}">${escHtml(napis)}</a>` : '');
 
 // Úvod a ceník mají na stránce vlastní místo, ostatní jdou pod sebou.
@@ -87,15 +89,13 @@ const VYKRESLENI = {
   },
 };
 
-function uvod(d, k) {
-  const f = fotka(d.fotka, k);
-  const nadtitulek = k.udaje(d.nadtitulek);
-  const podtitul = k.udaje(d.podtitul);
+/** Úvodní pruh přes celou šířku. `f` je fotka { url, alt }, nebo null. */
+export function pruhSNadpisem(f, { nadtitulek, nadpis, podtitul }) {
   return `<section class="hero">
   ${f ? obrazek(f, { trida: 'hero__media', nacitani: 'fetchpriority="high"' }) : ''}
   <div class="container hero__content">
     ${nadtitulek ? `<p class="hero__eyebrow">${escHtml(nadtitulek)}</p>` : ''}
-    <h1 class="hero__title">${escHtml(d.nadpis)}</h1>
+    <h1 class="hero__title">${escHtml(nadpis)}</h1>
     ${podtitul ? `<p class="hero__text">${escHtml(podtitul)}</p>` : ''}
   </div>
 </section>`;
@@ -126,22 +126,41 @@ function cenik(d, k) {
   </aside>`;
 }
 
-/** Obsah stránky do <main> a adresa fotky pro sdílení (nebo null). */
+/** Podklady společné všem sekcím: nahrané fotky a údaje z Nabídky. */
+export async function pripravPodklady(obsah, produkty, volby) {
+  const [fotky, hodnoty] = await Promise.all([
+    nactiAdresyFotek([...fotkyObsahu(obsah).keys()]), nactiUdaje(produkty, volby),
+  ]);
+  return { fotky, udaje: (text) => doplnUdaje(text, hodnoty) };
+}
+
+export const viditelne = (obsah) => obsah.sekce.filter((s) => !s.skryta);
+
+/** Sekce pod sebou. Ty, které mají na stránce vlastní místo, se vynechají. */
+export async function vykresliPodSebou(sekce, k, vlastni = {}) {
+  const kresleni = { ...VYKRESLENI, ...vlastni };
+  const html = await Promise.all(sekce
+    .filter((s) => Object.hasOwn(kresleni, s.typ))
+    .map((s) => kresleni[s.typ](s.data, k)));
+  return html.join('\n    ');
+}
+
+/** Obsah stránky Tandem do <main> a adresa fotky pro sdílení (nebo null). */
 export async function vykresliSekce(obsah) {
   const varianty = await nactiVerejneKurzy('tandem');
-  const [fotky, hodnotyUdaju] = await Promise.all([nactiAdresyFotek([...fotkyObsahu(obsah).keys()]), nactiUdaje(varianty)]);
-  const k = { varianty, fotky, udaje: (text) => doplnUdaje(text, hodnotyUdaju) };
+  const k = { varianty, ...(await pripravPodklady(obsah, varianty, { tandem: true })) };
 
-  const videt = obsah.sekce.filter((s) => !s.skryta);
+  const videt = viditelne(obsah);
   const najdi = (typ) => videt.find((s) => s.typ === typ)?.data;
   const ceny = najdi('cenik');
   const hlavni = najdi('uvod');
-  const telo = (await Promise.all(videt
-    .filter((s) => Object.hasOwn(VYKRESLENI, s.typ))
-    .map((s) => VYKRESLENI[s.typ](s.data, k)))).join('\n    ');
+  const uvodniFotka = fotka(hlavni?.fotka, k);
+  const telo = await vykresliPodSebou(videt, k);
 
   return {
-    html: `${hlavni ? uvod(hlavni, k) : ''}
+    html: `${hlavni ? pruhSNadpisem(uvodniFotka, {
+      nadtitulek: k.udaje(hlavni.nadtitulek), nadpis: hlavni.nadpis, podtitul: k.udaje(hlavni.podtitul),
+    }) : ''}
 
 <div class="container section--first${ceny ? ' split' : ''}">
   <div>
@@ -150,6 +169,6 @@ export async function vykresliSekce(obsah) {
   </div>
   ${ceny ? cenik(ceny, k) : ''}
 </div>`,
-    obrazek: fotka(hlavni?.fotka, k)?.url ?? null,
+    obrazek: uvodniFotka?.url ?? null,
   };
 }
