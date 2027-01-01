@@ -176,7 +176,9 @@ export function potvrd({
 }
 
 // Modál s formulářem. `polia` je pole { klic, popisek, typ, hodnota, napoveda, moznosti }.
-export function formularModal({ nadpis, text = '', polia, potvrzeni = 'Uložit' }) {
+// `zkontroluj` dostane vyplněná data a vrátí chyby po polích, nebo null.
+// S chybou zůstane okno otevřené, takže se vyplněné údaje neztratí.
+export function formularModal({ nadpis, text = '', polia, potvrzeni = 'Uložit', zkontroluj = null }) {
   return new Promise((vyres) => {
     const nadoba = document.getElementById('modal');
     nadoba.innerHTML = `
@@ -207,6 +209,11 @@ export function formularModal({ nadpis, text = '', polia, potvrzeni = 'Uložit' 
       for (const p of polia) {
         const prvek = form.querySelector(`[name="${p.klic}"]`);
         data[p.klic] = p.typ === 'prepinac' ? prvek.checked : prvek.value;
+      }
+      const chyby = zkontroluj?.(data);
+      if (chyby) {
+        ukazChybyPoli(form, chyby);
+        return;
       }
       zavri(data);
     });

@@ -10,6 +10,7 @@ import { prepinacRezimu, sledujPrepinac } from './den-noc.js';
 
 import * as prihlaseni from './obrazovky/prihlaseni.js';
 import * as noveHeslo from './obrazovky/nove-heslo.js';
+import * as zmenaHesla from './obrazovky/zmena-hesla.js';
 import * as dashboard from './obrazovky/dashboard.js';
 import * as poptavky from './obrazovky/poptavky.js';
 import * as kurzy from './obrazovky/kurzy.js';
@@ -110,6 +111,17 @@ export async function vykresli() {
     return prihlaseni.vykresli(app(), async () => {
       await nactiJa();
       jdiNa('', true);
+    });
+  }
+
+  if (stav.ja.zmenit_heslo) {
+    return zmenaHesla.vykresli(app(), {
+      jmeno: stav.ja.uzivatel.jmeno,
+      poZmene: async () => {
+        await nactiJa();
+        vykresli();
+      },
+      odhlasit: odhlas,
     });
   }
 
@@ -345,6 +357,8 @@ async function nactiJa() {
 
 // Počty pro odznaky v menu. Chyba tady nesmí shodit celou administraci.
 export async function nactiPocty() {
+  if (stav.ja?.zmenit_heslo) return;
+
   if (stav.ja?.prava?.poptavky) {
     try {
       const data = await api.get('/poptavky?na_strane=1&stav=nova');

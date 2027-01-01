@@ -1,14 +1,17 @@
 // src/api/admin/uzivatele.js
 //
-// Správa uživatelů administrace. Heslo nikdy nenastavuje správce - nový člověk
-// dostane e-mailem odkaz na pozvánku a heslo si zvolí sám. Nikde se tedy
-// neposílá ani nezapisuje heslo v čitelné podobě.
+// Správa uživatelů administrace. Nový člověk dostane e-mailem odkaz a heslo si
+// zvolí sám, nebo mu ho správce zadá a člověk si ho při přihlášení změní.
+// V čitelné podobě se heslo nikde neposílá ani nezapisuje.
 
 import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
 import { asyncHandler, chybaNenalezeno, chybaSpatnyVstup, chybaKonflikt } from '../../chyby.js';
-import { zvaliduj, schemaEmail, schemaJmeno, schemaTelefon, schemaRole, schemaSeznam } from '../../validace.js';
+import {
+  zvaliduj, schemaEmail, schemaHeslo, schemaJmeno, schemaTelefon, schemaRole, schemaSeznam,
+} from '../../validace.js';
+import { zahashujHeslo } from '../../auth/hesla.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit, rozdil } from '../../audit.js';
 import { zrusVsechnySession } from '../../auth/session.js';
@@ -18,7 +21,7 @@ const router = express.Router();
 
 const SLOUPCE = `id, email, jmeno, telefon, role, aktivni,
                  totp_potvrzeno_at IS NOT NULL AS ma_totp,
-                 heslo_hash IS NOT NULL AS ma_heslo,
+                 heslo_hash IS NOT NULL AS ma_heslo, zmenit_heslo,
                  posledni_prihlaseni_at, zamceno_do, smazano_at, created_at`;
 
 // GET /api/admin/uzivatele
@@ -52,11 +55,16 @@ router.get(
   })
 );
 
+// Mezery na krajích se zahodí: při předávání hesla se snadno zkopírují s ním
+// a člověk by se pak nepřihlásil.
+const schemaHesloOdSpravce = z.string({ error: 'Heslo je povinné.' }).trim().pipe(schemaHeslo);
+
 const schemaNovy = z.object({
   email: schemaEmail,
   jmeno: schemaJmeno,
   telefon: schemaTelefon,
   role: schemaRole,
+  heslo: schemaHesloOdSpravce.optional(),
   poslat_pozvanku: z.boolean().default(true),
 });
 
@@ -80,9 +88,17 @@ router.post(
     }
 
     const [vysledek] = await pool.query(
-      `INSERT INTO uzivatele (email, jmeno, telefon, role, vytvoril_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [vstup.email, vstup.jmeno, vstup.telefon, vstup.role, req.uzivatel.id]
+      `INSERT INTO uzivatele (email, jmeno, telefon, role, heslo_hash, zmenit_heslo, vytvoril_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        vstup.email,
+        vstup.jmeno,
+        vstup.telefon,
+        vstup.role,
+        vstup.heslo ? await zahashujHeslo(vstup.heslo) : null,
+        vstup.heslo ? 1 : 0,
+        req.uzivatel.id,
+      ]
     );
     const id = vysledek.insertId;
 
@@ -95,8 +111,13 @@ router.post(
       po: { email: vstup.email, jmeno: vstup.jmeno, role: vstup.role },
     });
 
+    if (vstup.heslo) {
+      await zapisAudit({ req, akce: 'heslo_zadano', entita: 'uzivatel', entitaId: id, popis: vstup.jmeno });
+    }
+
+    // Se zadaným heslem by pozvánka jen mátla: odkaz v ní by ho přepsal.
     let pozvanka = null;
-    if (vstup.poslat_pozvanku) {
+    if (vstup.poslat_pozvanku && !vstup.heslo) {
       pozvanka = await posliOdkazNaHeslo(
         { id, jmeno: vstup.jmeno, email: vstup.email },
         'pozvanka',
@@ -274,6 +295,40 @@ router.post(
           : 'E-mail se neodeslal — odesílání e-mailů není nastavené. Předej odkaz níž osobně.',
       ...(vysledek.odeslano || vysledek.doSchranky ? {} : { odkaz_na_heslo: vysledek.url }),
     });
+  })
+);
+
+// POST /api/admin/uzivatele/:id/heslo - správce zadá heslo ručně
+router.post(
+  '/:id/heslo',
+  vyzaduje('uzivatele', 'menit'),
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    if (id === req.uzivatel.id) {
+      throw chybaSpatnyVstup('Svoje heslo si změň v části Můj účet.');
+    }
+    const { heslo } = zvaliduj(z.object({ heslo: schemaHesloOdSpravce }), req.body ?? {});
+
+    const [rows] = await pool.query(
+      'SELECT id, jmeno FROM uzivatele WHERE id = ? AND smazano_at IS NULL AND aktivni = 1',
+      [id]
+    );
+    if (!rows[0]) throw chybaNenalezeno('Uživatel nenalezen.');
+
+    await pool.query(
+      `UPDATE uzivatele SET heslo_hash = ?, zmenit_heslo = 1, zamceno_do = NULL, upravil_id = ?
+        WHERE id = ?`,
+      [await zahashujHeslo(heslo), req.uzivatel.id, id]
+    );
+    // Dřív poslaný odkaz by zadané heslo přepsal.
+    await pool.query(
+      'UPDATE reset_hesla SET pouzito_at = NOW() WHERE uzivatel_id = ? AND pouzito_at IS NULL',
+      [id]
+    );
+    await zrusVsechnySession(id);
+    await zapisAudit({ req, akce: 'heslo_zadano', entita: 'uzivatel', entitaId: id, popis: rows[0].jmeno });
+
+    res.json({ ok: true, zprava: 'Heslo je nastavené. Při prvním přihlášení bude potřeba ho změnit.' });
   })
 );
 

@@ -58,7 +58,8 @@ export async function nactiSession(req) {
 
   const [rows] = await pool.query(
     `SELECT s.id AS session_id, s.expires_at,
-            u.id, u.email, u.jmeno, u.role, u.aktivni, u.totp_potvrzeno_at
+            u.id, u.email, u.jmeno, u.role, u.aktivni, u.totp_potvrzeno_at,
+            u.zmenit_heslo
        FROM sessions s
        JOIN uzivatele u ON u.id = s.uzivatel_id
       WHERE s.id = ? AND s.expires_at > NOW()
@@ -77,6 +78,7 @@ export async function nactiSession(req) {
       jmeno: r.jmeno,
       role: r.role,
       maTotp: Boolean(r.totp_potvrzeno_at),
+      zmenitHeslo: Boolean(r.zmenit_heslo),
     },
   };
 }

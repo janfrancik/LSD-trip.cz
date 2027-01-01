@@ -177,6 +177,21 @@ ukoly:
       pozvánka odešla e-mailem, nebo jestli je potřeba odkaz poslat ručně -
       nikdy netvrdí, že e-mail odešel, když je odesílání vypnuté.
 
+  - kod: uzivatele-zadani-hesla
+    nazev: Ruční zadání hesla
+    oblast: uzivatele
+    odkaz: /admin/uzivatele
+    postup: |
+      1. U „Testovacího instruktora“ klikněte na „Zadat heslo“ a zadejte
+         heslo (alespoň 10 znaků).
+      2. Odhlaste se a přihlaste se pod ním tímhle heslem.
+      3. Zvolte si nové heslo a pokračujte.
+      4. Odhlaste se a přihlaste se zpátky pod sebou.
+    vysledek: |
+      Po přihlášení se místo administrace ukáže výzva ke změně hesla a bez ní
+      se nejde dostat dál. Stejné heslo znovu použít nejde. Po změně se
+      otevře Přehled a zadané heslo už neplatí.
+
   - kod: uzivatele-role
     nazev: Instruktor vidí jen to svoje
     oblast: uzivatele

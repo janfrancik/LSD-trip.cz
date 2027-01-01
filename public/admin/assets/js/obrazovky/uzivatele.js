@@ -1,5 +1,5 @@
-// Uživatelé administrace a jejich role. Heslo nenastavuje správce - nový člověk
-// dostane e-mailem odkaz a heslo si zvolí sám.
+// Uživatelé administrace a jejich role. Nový člověk dostane e-mailem odkaz
+// a heslo si zvolí sám, nebo mu ho správce zadá a při přihlášení si ho změní.
 
 import { api, dotaz } from '../api.js';
 import {
@@ -18,6 +18,17 @@ const ROLE = [
 const POPIS_ROLE = Object.fromEntries(
   ROLE.map((r) => [r.hodnota, r.popis.split(' — ')[0]])
 );
+
+// Heslo je při zadávání vidět schválně: správce ho bude předávat dál a překlep
+// by jinak poznal až ten, kdo se s ním nepřihlásí.
+const NEJKRATSI_HESLO = 10;
+const NAPOVEDA_HESLA = `Alespoň ${NEJKRATSI_HESLO} znaků. Předej ho osobně nebo po telefonu, e-mailem ho neposíláme.`;
+
+function chybaHesla(heslo) {
+  return heslo.trim().length < NEJKRATSI_HESLO
+    ? { heslo: `Heslo musí mít alespoň ${NEJKRATSI_HESLO} znaků.` }
+    : null;
+}
 
 const filtr = { q: '', smazane: '' };
 
@@ -49,7 +60,8 @@ export async function vykresli(koren) {
 
     <p class="text-faint" style="margin-top:18px">
       Nový člověk dostane e-mailem odkaz, kterým si nastaví heslo. Odkaz platí tři dny
-      a jde použít jednou — heslo nikdy neposíláme e-mailem ani ho nikde nezapisujeme.
+      a jde použít jednou. Heslo můžeš zadat i ručně, při prvním přihlášení si ho pak
+      člověk musí změnit. E-mailem heslo nikdy neposíláme.
     </p>`;
 
   koren.querySelectorAll('[data-smazane]').forEach((b) =>
@@ -71,6 +83,12 @@ export async function vykresli(koren) {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       posliOdkaz(koren, JSON.parse(b.dataset.akceHeslo));
+    })
+  );
+  koren.querySelectorAll('[data-zadat-heslo]').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      zadejHeslo(koren, JSON.parse(b.dataset.zadatHeslo));
     })
   );
   koren.querySelectorAll('[data-smazat]').forEach((b) =>
@@ -100,6 +118,7 @@ function stavUzivatele(u) {
   if (u.zamceno_do && okamzik(u.zamceno_do) > new Date()) {
     return '<span class="stitek stitek--chyba">zamčený</span>';
   }
+  if (u.zmenit_heslo) return '<span class="stitek stitek--prubeh">čeká na změnu hesla</span>';
   return '<span class="stitek stitek--hotovo">aktivní</span>';
 }
 
@@ -117,6 +136,9 @@ function akce(u, muzeMenit) {
     <button type="button" class="btn btn--obrys btn--maly" data-akce-heslo="${data(u)}">
       ${u.ma_heslo ? 'Reset hesla' : 'Poslat pozvánku'}
     </button>
+    ${u.aktivni && u.id !== globalniStav.ja.uzivatel.id
+      ? `<button type="button" class="btn btn--obrys btn--maly" data-zadat-heslo="${data(u)}">Zadat heslo</button>`
+      : ''}
     <button type="button" class="btn btn--nebezpecny btn--maly" data-smazat="${data(u)}">Smazat</button>`;
 }
 
@@ -151,21 +173,32 @@ function radekTabulky(u, muzeMenit) {
 async function novyUzivatel(koren) {
   const vstup = await formularModal({
     nadpis: 'Přidat člověka do administrace',
-    text: 'Pošleme mu e-mail s odkazem, kterým si nastaví heslo. Odkaz platí tři dny.',
-    potvrzeni: 'Přidat a poslat pozvánku',
+    text: `Bez hesla pošleme e-mail s odkazem, kterým si ho člověk nastaví. Odkaz platí tři dny.
+           Když heslo vyplníš, pozvánka se neposílá a při prvním přihlášení bude potřeba ho změnit.`,
+    potvrzeni: 'Přidat',
+    zkontroluj: ({ heslo }) => (heslo.trim() ? chybaHesla(heslo) : null),
     polia: [
       { klic: 'jmeno', popisek: 'Jméno a příjmení', povinne: true },
       { klic: 'email', popisek: 'E-mail', typ: 'email', povinne: true },
       { klic: 'telefon', popisek: 'Telefon (nepovinné)', typ: 'telefon' },
       { klic: 'role', popisek: 'Role', typ: 'vyber', hodnota: 'provoz', moznosti: ROLE },
+      { klic: 'heslo', popisek: 'Heslo (nepovinné)', napoveda: NAPOVEDA_HESLA },
     ],
   });
   if (!vstup) return;
 
   try {
-    const u = await api.post('/uzivatele', { ...vstup, poslat_pozvanku: true });
+    const { heslo, ...udaje } = vstup;
+    const sHeslem = Boolean(heslo.trim());
+    const u = await api.post('/uzivatele', {
+      ...udaje,
+      ...(sHeslem ? { heslo } : {}),
+      poslat_pozvanku: !sHeslem,
+    });
 
-    if (u.pozvanka_odeslana) {
+    if (sHeslem) {
+      hlaska('Účet je založený. Předej heslo, při prvním přihlášení bude potřeba ho změnit.', 'ok');
+    } else if (u.pozvanka_odeslana) {
       hlaska(`${u.jmeno} je přidaný, pozvánka odešla na ${u.email}.`, 'ok');
     } else if (u.email_do_schranky) {
       // Na testu pozvánka nikam neodchází, ale dá se otevřít ve schránce
@@ -247,6 +280,27 @@ async function posliOdkaz(koren, u) {
     const odpoved = await api.post(`/uzivatele/${u.id}/reset-hesla`);
     if (odpoved.odeslano || odpoved.email_do_schranky) await vysledekEmailu(odpoved);
     else await ukazOdkaz(u.jmeno, u.email, odpoved.odkaz_na_heslo);
+  } catch (err) {
+    hlaska(err.message, 'chyba');
+  }
+}
+
+async function zadejHeslo(koren, u) {
+  const vstup = await formularModal({
+    nadpis: 'Zadat heslo',
+    text: `<strong>${esc(u.jmeno)}</strong> · ${esc(u.email)}<br />
+           Dosavadní heslo přestane platit a účet se odhlásí na všech zařízeních.
+           Při prvním přihlášení bude potřeba zadané heslo změnit.`,
+    potvrzeni: 'Nastavit heslo',
+    zkontroluj: ({ heslo }) => chybaHesla(heslo),
+    polia: [{ klic: 'heslo', popisek: 'Nové heslo', napoveda: NAPOVEDA_HESLA, povinne: true }],
+  });
+  if (!vstup) return;
+
+  try {
+    const odpoved = await api.post(`/uzivatele/${u.id}/heslo`, vstup);
+    hlaska(odpoved.zprava, 'ok');
+    vykresli(koren);
   } catch (err) {
     hlaska(err.message, 'chyba');
   }
