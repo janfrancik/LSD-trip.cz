@@ -7,10 +7,11 @@
 import express from 'express';
 import { z } from 'zod';
 import pool from '../../db.js';
-import { asyncHandler, chybaNenalezeno } from '../../chyby.js';
+import { asyncHandler, chybaKonflikt, chybaNenalezeno } from '../../chyby.js';
 import { zvaliduj, schemaSeznam } from '../../validace.js';
 import { vyzaduje } from '../../auth/opravneni.js';
 import { zapisAudit } from '../../audit.js';
+import { strankySFotkou } from '../../stranky/uloziste.js';
 import { ulozSoubor, srovnejFotkyProduktu, verzeProWeb, MAX_BAJTU } from '../../soubory.js';
 
 const router = express.Router();
@@ -134,6 +135,13 @@ router.delete(
     const spojeni = await pool.getConnection();
     try {
       await spojeni.beginTransaction();
+      // Zámek stejný jako při ukládání stránky, jinak by fotku mohla začít
+      // používat mezi touhle kontrolou a smazáním.
+      await spojeni.query('SELECT id FROM soubory WHERE id = ? FOR UPDATE', [id]);
+      const stranky = await strankySFotkou(spojeni, id);
+      if (stranky.length) {
+        throw chybaKonflikt(`Fotka je na stránce ${stranky.join(' a ')}. Nejdřív ji tam vyměň nebo odeber v sekci Stránky.`);
+      }
       await spojeni.query('DELETE FROM produkt_fotky WHERE soubor_id = ?', [id]);
       await spojeni.query(
         'UPDATE galerie SET smazano_at = NOW(), upravil_id = ? WHERE soubor_id = ? AND smazano_at IS NULL',

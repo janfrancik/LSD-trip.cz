@@ -80,13 +80,15 @@ async function overSoubor(spojeni, fotky, souborId) {
 }
 
 // Fotka odebraná z galerie nemá zůstat dostupná ani přes přímou adresu.
-// Výjimkou je soubor, který zároveň používá některý kurz.
+// Výjimkou je soubor, který zároveň používá některý kurz nebo stránka webu
+// (i starší verze, jinak by po obnovení chyběl).
 async function smazNepouzitySoubor(spojeni, souborId) {
   if (!souborId) return;
   await spojeni.query(
     `UPDATE soubory s SET s.smazano_at = NOW()
       WHERE s.id = ? AND s.smazano_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM produkt_fotky f WHERE f.soubor_id = s.id)
+        AND NOT EXISTS (SELECT 1 FROM stranky_fotky w WHERE w.soubor_id = s.id)
         AND NOT EXISTS (SELECT 1 FROM galerie g WHERE g.soubor_id = s.id AND g.smazano_at IS NULL)`,
     [souborId]
   );

@@ -21,6 +21,7 @@ export const OBLASTI = [
   // Odeslané e-maily: na testu schránka, v produkci log s doručením.
   'emaily_log',
   'galerie',
+  // Texty a skladba stránek webu. Mění je jen správce.
   'obsah',
   'poptavky',
   'zakaznici',
@@ -50,7 +51,6 @@ export const PRAVA = {
     emaily_odeslat: 'menit',
     emaily_log: 'cist',
     galerie: 'menit',
-    obsah: 'menit',
     poptavky: 'menit',
     zakaznici: 'menit',
     akceptace: 'menit',

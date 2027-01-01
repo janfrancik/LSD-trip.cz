@@ -780,6 +780,51 @@ select.pole {
   font-size: 13px; color: var(--text-3); padding: 10px 0;
 }
 
+/* -------------------------------------------------------- editor stránek */
+
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.editor__sekce { padding: 0 18px; }
+.editor__sekce[open] { padding-bottom: 18px; }
+.editor__sekce summary { display: flex; align-items: baseline; gap: 12px; padding: 15px 0; cursor: pointer; list-style: none; }
+.editor__sekce summary::-webkit-details-marker { display: none; }
+.editor__sekce summary::after { content: '+'; margin-left: auto; font-size: 22px; line-height: 1; color: var(--text-akcent); }
+.editor__sekce[open] summary::after { content: '−'; }
+.editor__nazev { flex: none; font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+.editor__ukazka { min-width: 0; overflow: hidden; font-size: 14px; color: var(--text-3); text-overflow: ellipsis; white-space: nowrap; }
+.editor__sekce--skryta { border-style: dashed; background: var(--panel-2); }
+.editor__sekce--skryta .polozka { background: var(--panel); }
+.editor__akce { flex-wrap: wrap; justify-content: flex-start; margin-bottom: 12px; }
+.editor__popis { margin: 0 0 14px; }
+.editor__pridat { margin-bottom: 16px; }
+.editor__lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.editor__lista .zalozky { margin: 0; }
+.editor__lista .pole { width: auto; }
+.editor__ram { position: relative; height: 72vh; overflow: hidden; border: 1.5px solid var(--linka); border-radius: var(--radius-panel); background: var(--panel-2); }
+.editor__ram iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: var(--panel); }
+@media (max-width: 1099px) {
+  .editor[data-ukazuje="upravy"] .editor__nahled, .editor[data-ukazuje="nahled"] .editor__upravy { display: none; }
+}
+@media (min-width: 1100px) {
+  .editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+  .editor__prepinac { display: none; }
+  .editor__nahled { position: sticky; top: 74px; }
+  .editor__ram { height: calc(100vh - 220px); }
+}
+
+.editor__ulozeni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.editor__stav { flex: 1 1 260px; margin: 0; font-size: 15px; color: var(--text-2); }
+
+.polozka__hlava { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.editor .polozky, .editor .polozka { grid-template-columns: minmax(0, 1fr); }
+.editor .pole-skupina { min-width: 0; }
+.polozka .pole-skupina { margin-bottom: 4px; }
+.text-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.text-lista--pod { margin: 6px 0 0; }
+.text-lista__udaj { flex: 0 1 300px; width: 100%; min-width: 0; min-height: 38px; padding-block: 6px; font-size: 16px; }
+.tlacitka-vedle { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fotka__ztracena { padding: 16px; font-size: 14px; color: var(--chyba); }
+.text-chyba { color: var(--chyba); font-weight: 600; }
+
 /* ----------------------------------------------------------------- fotky */
 
 .fotky-misto {

@@ -236,6 +236,10 @@ async function novyKurz(koren) {
 // přemýšlet nad tím, který blok má vlastní "uložit".
 // ==========================================================================
 
+// Tandemy mají jednu společnou stránku, která se skládá v sekci Stránky.
+// Popis, kroky ani fotky jednotlivé varianty web nikde neukazuje.
+const maVlastniStranku = (kurz) => kurz.typ !== 'tandem';
+
 // Rozepsaný stav seznamů. Drží se mimo DOM, aby se při překreslení nepřišlo
 // o rozdělanou práci a aby šlo poznat, co se opravdu změnilo.
 let praceNaKurzu = null;
@@ -252,6 +256,7 @@ async function karta(koren, id) {
 
   praceNaKurzu = {
     id,
+    typ: kurz.typ,
     fotky: kurz.fotky.map((f) => ({ ...f })),
     pozadavky: kurz.pozadavky.map((p) => p.text),
     kroky: kurz.kroky.map((k) => ({ nadpis: k.nadpis, text: k.text ?? '' })),
@@ -275,9 +280,7 @@ async function karta(koren, id) {
         ${sekceTexty(kurz)}
         ${sekceCena(kurz, sazby)}
         ${sekcePozadavky(kurz)}
-        ${sekceSeznam('pozadavky')}
-        ${sekceSeznam('kroky')}
-        ${sekceFotky()}
+        ${maVlastniStranku(kurz) ? `${sekceSeznam('pozadavky')}${sekceSeznam('kroky')}${sekceFotky()}` : ''}
         ${sekceZverejneni(kurz)}
 
         ${muze ? `<div class="ulozit-lista">
@@ -394,6 +397,18 @@ function sekce(nadpis, napoveda, vnitrek) {
 }
 
 function sekceTexty(kurz) {
+  if (!maVlastniStranku(kurz)) {
+    return sekce(
+      'Texty',
+      'Název a krátký popis se ukážou v ceníku na stránce Tandem a při rezervaci.',
+      `
+      ${pole({ klic: 'nazev', popisek: 'Název', hodnota: kurz.nazev, povinne: true })}
+      ${pole({ klic: 'perex', popisek: 'Krátký popis', typ: 'textarea', hodnota: kurz.perex ?? '',
+               napoveda: 'Jedna až dvě věty pod názvem varianty.' })}
+      ${globalniStav.ja?.prava?.obsah ? `<p class="sekce__napoveda">Ostatní texty, kroky a fotky upravíš
+        v sekci <a href="/admin/stranky/tandem" data-odkaz>Stránky → Tandem</a>.</p>` : ''}`
+    );
+  }
   return sekce(
     'Texty',
     'Název a krátký popis se ukážou na kartě kurzu ve výpisu. Podrobný popis a „co je v ceně“ jsou až na stránce kurzu.',
@@ -622,6 +637,10 @@ async function ulozFotky(koren, id) {
 }
 
 function sekceZverejneni(kurz) {
+  if (!maVlastniStranku(kurz)) {
+    return sekce('Zveřejnění', 'Dokud není varianta zveřejněná, na webu ji nikdo neuvidí.',
+      pole({ klic: 'aktivni', popisek: 'Zveřejnit na webu', typ: 'prepinac', hodnota: kurz.aktivni }));
+  }
   return sekce(
     'Zveřejnění a vyhledávače',
     'Dokud není kurz zveřejněný, na webu ho nikdo neuvidí — ani přes přímou adresu. Texty pro vyhledávače se ukážou ve výsledcích na Googlu.',
@@ -769,7 +788,7 @@ function navazSeznamy(koren) {
 
 function nahledObal(kurz) {
   return `<div class="nahled-obal${kurz.aktivni ? '' : ' nahled-obal--skryty'}" data-nahled-obal>
-      <div class="nahled-obal__popisek">Takhle kurz uvidí návštěvník</div>
+      <div class="nahled-obal__popisek">Takhle ${maVlastniStranku(kurz) ? 'kurz' : 'variantu'} uvidí návštěvník</div>
       ${nahledKarty(kurz)}
       <div class="nahled-obal__skryto" data-skryto ${kurz.aktivni ? 'hidden' : ''}>
         Kurz je skrytý — na webu se zatím neukáže.
@@ -785,9 +804,9 @@ function nahledKarty(k) {
   const titulni = praceNaKurzu?.fotky?.[0] ?? null;
 
   return `<article class="nk" data-nk>
-      <div class="nk__media"${titulni ? ` style="background-image:url(${esc(titulni.url)})"` : ''}>
+      ${maVlastniStranku(k) ? `<div class="nk__media"${titulni ? ` style="background-image:url(${esc(titulni.url)})"` : ''}>
         ${titulni ? '' : 'Zatím bez fotky'}
-      </div>
+      </div>` : ''}
       <div class="nk__telo">
         ${k.stitek ? `<span class="nk__stitek">${esc(k.stitek)}</span>` : ''}
         <h3 class="nk__nazev">${esc(k.nazev || 'Název kurzu')}</h3>
@@ -795,7 +814,7 @@ function nahledKarty(k) {
         ${meta.length ? `<div class="nk__meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
         <div class="nk__pata">
           <span class="nk__cena">${esc(cena)}</span>
-          <span class="nk__cta">Detail →</span>
+          ${maVlastniStranku(k) ? '<span class="nk__cta">Detail →</span>' : ''}
         </div>
       </div>
     </article>`;
@@ -814,6 +833,7 @@ function navazNahled(koren) {
 
     const naDotaz = zaskrtnuto('cena_na_dotaz');
     const kurz = {
+      typ: praceNaKurzu.typ,
       nazev: hod('nazev'),
       stitek: hod('stitek'),
       perex: hod('perex'),
@@ -881,7 +901,7 @@ function navazFormular(koren, kurz, id) {
     const prepinac = (klic) => formular.querySelector(`[name="${klic}"]`).checked;
     const cislo = (klic) => (hodnota(klic) === '' ? null : Number(hodnota(klic)));
 
-    const telo = {
+    const vsechna = {
       nazev: hodnota('nazev'),
       stitek: hodnota('stitek'),
       perex: hodnota('perex'),
@@ -903,6 +923,9 @@ function navazFormular(koren, kurz, id) {
       seo_title: hodnota('seo_title'),
       seo_description: hodnota('seo_description'),
     };
+    // Co karta neukazuje, to se neposílá, jinak by se uložené texty vymazaly.
+    const telo = Object.fromEntries(Object.entries(vsechna)
+      .filter(([klic]) => klic === 'cena_hal' || formular.querySelector(`[name="${klic}"]`)));
     const duvod = hodnota('duvod_zmeny_ceny');
     if (duvod) telo.duvod_zmeny_ceny = duvod;
 

@@ -213,6 +213,9 @@ export const REGISTR = {
       'na poukaz k vytištění. Termín si obdarovaný vybere sám.',
   },
   'web.tandem_uvod': {
+    // Mění se v sekci Stránky. Uložená hodnota je výchozí text, dokud stránku
+    // rezervace nikdo nezveřejnil, a starý klient administrace ji ještě posílá.
+    presunuto: true,
     skupina: 'web', typ: 'textarea', popisek: 'Úvodní odstavec rezervace tandemu',
     vychozi: 'Vyber den a variantu, vyplň účastníky a máš hotovo. Místo ti hned podržíme.',
   },
@@ -318,7 +321,7 @@ export async function registrProKlienta() {
   const hodnoty = await nactiNastaveni();
   return {
     skupiny: SKUPINY,
-    polozky: Object.entries(REGISTR).map(([klic, popis]) => ({
+    polozky: Object.entries(REGISTR).filter(([, popis]) => !popis.presunuto).map(([klic, popis]) => ({
       klic,
       ...popis,
       hodnota: hodnoty[klic],
