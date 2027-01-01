@@ -7,6 +7,7 @@ import { api, ChybaApi } from '../api.js';
 import { esc, hlaska, potvrd, datumCas, formularModal, ukazChybyPoli } from '../ui.js';
 import { nahrajFotku } from '../obrazky.js';
 import { jdiNa } from '../admin.js';
+import { vykresliNavod } from './stranky-navod.js';
 import { htmlPoli, prazdnaData, vlozDoPole, vybranyText, ztucni, prepniOdrazky } from '../stranky-pole.js';
 
 const PRODLEVA_ULOZENI_MS = 900;
@@ -19,6 +20,7 @@ let dopisRozepsane = async () => {};
 
 export async function vykresli(koren, { parametr }) {
   await dopisRozepsane();
+  if (parametr === 'navod') return vykresliNavod(koren);
   return parametr ? editor(koren, parametr) : seznam(koren);
 }
 
@@ -38,17 +40,23 @@ function stitekStavu(s) {
   return koncept || '<span class="stitek stitek--hotovo">na webu</span>';
 }
 
+const stitekUpozorneni = ({ upozorneni }) =>
+  (upozorneni.length ? '<span class="stitek stitek--prubeh">doplnit fotky a popisy</span>' : '');
+
 const radekStranky = (s) => `
       <a class="radek" href="/admin/stranky/${esc(s.klic)}" data-odkaz>
-        <span class="radek__hlava"><span class="radek__nazev">${esc(s.nazev)}</span>${stitekStavu(s)}</span>
+        <span class="radek__hlava"><span class="radek__nazev">${esc(s.nazev)}</span><span>${stitekUpozorneni(s)} ${stitekStavu(s)}</span></span>
         <span class="radek__ukazka">${esc(s.popis)}</span>
-        <span class="radek__meta">${esc(s.adresa)} · ${esc(stavTextem(s))}</span>
+        <span class="radek__meta">${s.adresa ? `${esc(s.adresa)} · ` : ''}${esc(stavTextem(s))}</span>
       </a>`;
 
 async function seznam(koren) {
   const { data } = await api.get('/stranky');
   koren.innerHTML = `
-    <h1 class="nadpis" style="margin-bottom:10px">Stránky</h1>
+    <div class="radek__hlava" style="margin-bottom:10px">
+      <h1 class="nadpis">Stránky</h1>
+      <a class="btn btn--obrys btn--maly" href="/admin/stranky/navod" data-odkaz>Jak na to</a>
+    </div>
     <p class="sekce__napoveda" style="margin-bottom:16px">
       Texty, fotky a skladba stránek. Ceny, limity a termíny se mění v Nabídce a v Termínech, stránky si je berou odtamtud.
     </p>
@@ -79,14 +87,17 @@ async function editor(koren, klic) {
         <button type="button" class="btn btn--obrys" data-historie>Historie</button>
         ${popis.kurz ? `<button type="button" class="btn btn--obrys" data-adresa>Změnit adresu</button>
         <a class="btn btn--obrys" href="/admin/kurzy/${popis.kurz.id}" data-odkaz>Kurz v Nabídce</a>` : ''}
-        ${jeSkrytyKurz(popis) ? ''
+        <a class="btn btn--obrys" href="/admin/stranky/navod" target="_blank" rel="noopener">Návod</a>
+        ${jeSkrytyKurz(popis) || !popis.adresa ? ''
           : `<a class="btn btn--obrys" data-na-webu href="${esc(popis.adresa)}" target="_blank" rel="noopener">Otevřít na webu</a>`}
       </div>
     </div>
     ${popis.kurz ? `<p class="sekce__napoveda" style="margin-bottom:14px">
       Adresa na webu: <span class="mono" data-adresa-textem>${esc(popis.adresa)}</span>.
       ${jeSkrytyKurz(popis) ? 'Kurz je skrytý. Na web půjde, až ho zveřejníš v Nabídce.' : ''}
+      Prázdná pole se šedým textem ukazují <a href="/admin/stranky/kurzy-spolecne" data-odkaz>společné texty kurzů</a>.
     </p>` : ''}
+    <div data-upozorneni></div>
 
     <div class="zalozky editor__prepinac" role="group" aria-label="Co je vidět">
       <button type="button" class="zalozka zalozka--aktivni" data-pohled="upravy" aria-pressed="true">Úpravy</button>
@@ -135,6 +146,25 @@ async function editor(koren, klic) {
     najdi('[data-stitek]').innerHTML = stitekStavu(popis);
     najdi('[data-zverejnit]').disabled = !popis.ma_koncept && !zmeneno;
     najdi('[data-zahodit]').disabled = !popis.ma_koncept && !zmeneno;
+    ukazUpozorneni();
+  }
+
+  function ukazUpozorneni() {
+    const polozka = (u) => `<li>${esc(u.text)} ${u.kurz_id
+      ? `<a href="/admin/kurzy/${u.kurz_id}" data-odkaz>Otevřít kurz v Nabídce</a>`
+      : `<button type="button" class="odkaz-tlacitko" data-otevrit="${esc(u.sekce)}">Otevřít</button>`}</li>`;
+    najdi('[data-upozorneni]').innerHTML = popis.upozorneni.length
+      ? `<div class="panel panel--tesny panel--pozor"><strong>Ještě by to chtělo doplnit</strong>
+          <ul class="upozorneni-stranky">${popis.upozorneni.map(polozka).join('')}</ul></div>`
+      : '';
+  }
+
+  function otevriSekci(id) {
+    najdi('[data-pohled="upravy"]').click();
+    const sekce = upravy.querySelector(`[data-sekce="${id}"]`);
+    if (!sekce) return;
+    sekce.open = true;
+    sekce.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /** Uloží koncept. Běží nejvýš jedno ukládání, další změny počkají na jeho konec. */
@@ -218,7 +248,8 @@ async function editor(koren, klic) {
 
   function ukazkaSekce(s) {
     const { nadpis, text, polozky } = s.data;
-    return String(nadpis || text || polozky?.[0]?.text || '').replace(/[*[\]]/g, '').slice(0, 70);
+    const spolecny = popis.typy[s.typ].pole.nadpis?.zastupny;
+    return String(nadpis || text || spolecny || polozky?.[0]?.text || '').replace(/[*[\]]/g, '').slice(0, 70);
   }
 
   function htmlSekce(s, i) {
@@ -252,10 +283,10 @@ async function editor(koren, klic) {
       ${obsah.sekce.map(htmlSekce).join('')}
       ${popis.pevna || obsah.sekce.length >= popis.max_sekci ? ''
         : '<button type="button" class="btn btn--obrys btn--blok editor__pridat" data-sekce-pridat>+ Přidat sekci</button>'}
-      <details class="sekce editor__sekce" data-sekce="stranka"${otevrene.has('stranka') ? ' open' : ''}>
+      ${Object.keys(popis.pole_stranky).length === 0 ? '' : `<details class="sekce editor__sekce" data-sekce="stranka"${otevrene.has('stranka') ? ' open' : ''}>
         <summary><span class="editor__nazev">Vyhledávače</span><span class="editor__ukazka">${esc(obsah.titulek)}</span></summary>
         ${htmlPoli(popis.pole_stranky, obsah, 'stranka', popis)}
-      </details>`;
+      </details>`}`;
   }
 
   function ukazChyby(detaily) {
@@ -503,6 +534,10 @@ async function editor(koren, klic) {
     } else if ('polozkaSmazat' in d) upravSeznam(d.seznam, (p) => p.splice(poradi, 1));
   });
 
+  najdi('[data-upozorneni]').addEventListener('click', (e) => {
+    const { otevrit } = e.target.dataset;
+    if (otevrit) otevriSekci(otevrit);
+  });
   najdi('[data-zpet]').addEventListener('click', () => jdiNa('stranky'));
   najdi('[data-zverejnit]').addEventListener('click', zverejni);
   najdi('[data-zahodit]').addEventListener('click', zahod);

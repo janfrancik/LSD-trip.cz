@@ -8,11 +8,14 @@ import { asyncHandler } from '../chyby.js';
 import { nactiSession } from '../auth/session.js';
 import { maPravo } from '../auth/opravneni.js';
 import { nactiKurzProEditor } from '../kurzy.js';
-import { overStranku } from '../stranky/katalog.js';
-import { nactiRozdelany, nactiVerzi } from '../stranky/uloziste.js';
+import { klicKurzu, overStranku, vsechnyStranky } from '../stranky/katalog.js';
+import { SPOLECNE_TEXTY } from '../stranky/registr.js';
+import { podleSekceKurzu } from '../stranky/spolecne.js';
+import { nactiRozdelany, nactiVerzi, nactiZverejneny } from '../stranky/uloziste.js';
 import { strankaTandemu } from './stranky.js';
-import { strankaRezervace } from './nakup.js';
+import { strankaRezervace, strankaPoukazu } from './nakup.js';
 import { strankaPrehledu, strankaKurzu } from './kurzy.js';
+import { stranka } from './layout.js';
 
 const router = express.Router();
 
@@ -22,11 +25,26 @@ const VYKRESLENI = {
     maVoucher: podoba === 'voucher', bezTerminu: podoba === 'bez-terminu',
   }),
   kurzy: (obsah, podoba) => strankaPrehledu(obsah, { bezKurzu: podoba === 'bez-kurzu' }),
+  poukaz: (obsah, podoba) => strankaPoukazu(obsah, { bezNabidky: podoba === 'bez-nabidky' }),
+  [SPOLECNE_TEXTY]: vykresliSpolecne,
 };
 
-async function vykresliKurz(id, obsah, podoba) {
+async function vykresliKurz(id, obsah, podoba, spolecne) {
   const kurz = await nactiKurzProEditor(id);
-  return strankaKurzu(obsah, podoba === 'bez-terminu' ? { ...kurz, terminy: [] } : kurz);
+  return strankaKurzu(obsah, podoba === 'bez-terminu' ? { ...kurz, terminy: [] } : kurz, spolecne);
+}
+
+/** Společné texty nemají vlastní stránku, ukážou se na prvním kurzu. */
+async function vykresliSpolecne(obsah, podoba) {
+  const kurzy = (await vsechnyStranky()).filter((s) => s.kurz);
+  const ukazka = (kurzy.find((s) => s.kurz.aktivni) ?? kurzy[0])?.kurz;
+  if (ukazka) {
+    return vykresliKurz(ukazka.id, await nactiZverejneny(klicKurzu(ukazka.id)), podoba, podleSekceKurzu(obsah));
+  }
+  return stranka({
+    stranka: 'kurz', cesta: '/kurzy', titulek: 'Společné texty kurzů', popis: '',
+    obsah: '<div class="container section--first"><p class="lead">Náhled se ukáže, až bude v Nabídce aspoň jeden kurz.</p></div>',
+  });
 }
 
 // Administrace náhled vkládá do rámu. Zákaz rámování zůstává pro všechny

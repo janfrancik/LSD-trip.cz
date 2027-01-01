@@ -12,10 +12,14 @@ const PRIJIMANE_TYPY = 'image/jpeg,image/png,image/webp';
 
 const idPole = (klic) => `pole-${klic.replace(/\./g, '-')}`;
 
+const dodatek = (pole) => {
+  if (pole.povinne) return '';
+  return ` <span class="text-faint">(${pole.spolecne ? 'prázdné = společný text' : 'nepovinné'})</span>`;
+};
+
 function obal(klic, pole, vnitrek) {
   return `<div class="pole-skupina" data-pole="${esc(klic)}">
-      <label class="pole-skupina__popisek" for="${idPole(klic)}">${esc(pole.popisek)}${
-        pole.povinne ? '' : ' <span class="text-faint">(nepovinné)</span>'}</label>
+      <label class="pole-skupina__popisek" for="${idPole(klic)}">${esc(pole.popisek)}${dodatek(pole)}</label>
       ${vnitrek}
       ${pole.napoveda ? `<div class="pole-skupina__napoveda">${esc(pole.napoveda)}</div>` : ''}
       <div class="pole-skupina__chyba" role="alert" hidden></div>
@@ -23,7 +27,8 @@ function obal(klic, pole, vnitrek) {
 }
 
 function atributy(klic, pole) {
-  return `class="pole" id="${idPole(klic)}" data-klic="${esc(klic)}"${pole.max ? ` maxlength="${pole.max}"` : ''}`;
+  return `class="pole" id="${idPole(klic)}" data-klic="${esc(klic)}"${pole.max ? ` maxlength="${pole.max}"` : ''}${
+    pole.zastupny ? ` placeholder="${esc(pole.zastupny)}"` : ''}`;
 }
 
 function nabidkaUdaju(klic, { udaje }) {
@@ -69,7 +74,7 @@ function poleVyber(klic, pole, hodnota) {
 function poleFotka(klic, pole, hodnota, popis) {
   const adresa = hodnota && (hodnota.vestavena ? popis.vestavene_fotky[hodnota.vestavena] : popis.fotky[hodnota.soubor_id]);
   return `<div class="pole-skupina fotka" data-pole="${esc(klic)}">
-      <span class="pole-skupina__popisek">${esc(pole.popisek)}${pole.povinne ? '' : ' <span class="text-faint">(nepovinné)</span>'}</span>
+      <span class="pole-skupina__popisek">${esc(pole.popisek)}${dodatek(pole)}</span>
       ${hodnota ? `<div class="fotka__obrazek">${adresa
         ? `<img src="${esc(adresa)}" alt="" loading="lazy" />`
         : '<p class="fotka__ztracena">Fotka už neexistuje. Nahraj ji prosím znovu.</p>'}</div>

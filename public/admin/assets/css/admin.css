@@ -795,6 +795,10 @@ select.pole {
 .editor__sekce--skryta .polozka { background: var(--panel); }
 .editor__akce { flex-wrap: wrap; justify-content: flex-start; margin-bottom: 12px; }
 .editor__popis { margin: 0 0 14px; }
+.upozorneni-stranky { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.5; }
+.navod__nazev { flex: 1; }
+.navod__kroky { margin: 0 0 12px; padding-left: 24px; line-height: 1.5; }
+.navod__kroky li + li { margin-top: 8px; }
 .editor__pridat { margin-bottom: 16px; }
 .editor__lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
 .editor__lista .zalozky { margin: 0; }

@@ -129,17 +129,25 @@ export function zkontrolujObsah(stranka, vstup, { prisne = false } = {}) {
   return obsah;
 }
 
+/** Zavolá `prace({ sekce, pole, hodnota, klic })` pro každé pole s fotkou, i prázdné. */
+export function projdiFotky(obsah, prace) {
+  const projdi = (sekce, popis, data, predpona) => {
+    for (const [jmeno, pole] of Object.entries(popis)) {
+      const klic = `${predpona}.${jmeno}`;
+      const hodnota = data[jmeno];
+      if (pole.typ === 'fotka') prace({ sekce, pole, hodnota, klic });
+      if (pole.typ === 'seznam') (hodnota ?? []).forEach((p, i) => projdi(sekce, pole.pole, p, `${klic}.${i}`));
+    }
+  };
+  for (const s of obsah.sekce) projdi(s, SEKCE[s.typ].pole, s.data, `sekce.${s.id}`);
+}
+
 /** Id nahraných fotek, které stránka používá, včetně skrytých sekcí. */
 export function fotkyObsahu(obsah) {
   const nalezene = new Map();
-  const projdi = (popis, data, klic) => {
-    for (const [jmeno, pole] of Object.entries(popis)) {
-      const hodnota = data[jmeno];
-      if (pole.typ === 'fotka' && hodnota?.soubor_id) nalezene.set(hodnota.soubor_id, `${klic}.${jmeno}`);
-      if (pole.typ === 'seznam') (hodnota ?? []).forEach((p, i) => projdi(pole.pole, p, `${klic}.${jmeno}.${i}`));
-    }
-  };
-  for (const s of obsah.sekce) projdi(SEKCE[s.typ].pole, s.data, `sekce.${s.id}`);
+  projdiFotky(obsah, ({ hodnota, klic }) => {
+    if (hodnota?.soubor_id) nalezene.set(hodnota.soubor_id, klic);
+  });
   return nalezene;
 }
 

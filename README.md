@@ -552,8 +552,9 @@ Neznámá adresa vrací stránku se stavem 404.
 
 ### Stránky z administrace
 
-Tandem, texty rezervace tandemu, přehled kurzů a stránku každého kurzu mění správce v sekci
-**Stránky** (`src/stranky/`).
+Tandem, texty rezervace tandemu a dárkového poukazu, přehled kurzů a stránku každého kurzu
+mění správce v sekci **Stránky** (`src/stranky/`). Návod pro něj je v administraci na
+`/admin/stranky/navod`.
 Stránka je seznam sekcí; typy sekcí a jejich pole popisuje `src/stranky/registr.js`
 a podle něj se kreslí formulář v administraci i kontroluje vstup. HTML z nich skládá
 `src/web/sekce.js`, takže vzhled zůstává v kódu.
@@ -572,6 +573,10 @@ a podle něj se kreslí formulář v administraci i kontroluje vstup. HTML z nic
   kurzu. Název, štítek, cena, limity, termíny a fotky karty jsou dál z Nabídky a Termínů. Dokud
   stránku nikdo nezveřejnil, skládá se z textů, které se dřív psaly na kartu kurzu. Rámeček
   s cenou a formuláře (`kurz_prihlaseni`) jsou vždycky na konci a skrýt nejdou.
+- **Společné texty kurzů** (`kurzy-spolecne`) jsou nadpisy, tlačítka a texty formulářů stejné
+  u všech kurzů. Prázdné pole na stránce kurzu ukáže společný text, vyplněné ho přepíše
+  (`src/stranky/spolecne.js`).
+- **Upozornění** na chybějící fotky a popisy (`src/stranky/upozorneni.js`) zveřejnění nebrání.
 - **Změna adresy kurzu** platí hned. Stará adresa se uloží do `produkty_adresy`, přesměruje (301)
   na dnešní a jiný kurz ji už nedostane.
 - **Fotka**, která je na webu nebo v konceptu, nejde smazat. Když smazaná fotka byla jen

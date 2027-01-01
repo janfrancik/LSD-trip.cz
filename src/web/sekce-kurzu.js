@@ -4,6 +4,7 @@
 // a fotky karty jsou z Nabídky a Termínů, texty z editoru stránek.
 
 import { datum as formatujDatum } from '../cas.js';
+import { nactiSpolecne, doplnSpolecne } from '../stranky/spolecne.js';
 import { nactiNabidkuPoukazu } from '../poukazy.js';
 import { vetaOProdavajicim } from '../prodavajici.js';
 import { escHtml } from './layout.js';
@@ -209,12 +210,16 @@ async function formularNaKurz({ kurz, volne }) {
   return formularPrihlasky(kurz, volne, souhlasy, { prodavajici });
 }
 
-/** Obsah stránky kurzu do <main> a adresa fotky pro sdílení (nebo null). */
-export async function vykresliKurz(obsah, kurz) {
+/**
+ * Obsah stránky kurzu do <main> a adresa fotky pro sdílení (nebo null).
+ * `spolecne` předává jen náhled rozdělaných společných textů.
+ */
+export async function vykresliKurz(obsah, kurz, spolecne) {
   const k = {
     kurz, volne: kurz.terminy.filter((t) => !t.plno), ...(await pripravPodklady(obsah, [kurz])),
   };
-  const videt = viditelne(obsah);
+  const texty = spolecne ?? await nactiSpolecne();
+  const videt = viditelne(obsah).map((s) => ({ ...s, data: doplnSpolecne(s, texty) }));
   const data = (typ) => videt.find((s) => s.typ === typ).data;
   const uvod = data('kurz_uvod');
   const prihlaseni = data('kurz_prihlaseni');
